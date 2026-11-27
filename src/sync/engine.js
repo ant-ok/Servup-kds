@@ -34,13 +34,15 @@ export class SyncEngine extends EventEmitter {
     this.stationFor = () => null;
     this.queue = new Set();
     this.working = false;
-    this.missing = new Map(); // check id → how many times Poster answered "not found"
+    this.missing = new Map();
+    this.timeZone = config.timezone; // the venue's own zone once its settings are read // check id → how many times Poster answered "not found"
     this.timers = {};
     this.health = { lastPollOkAt: null, lastFullOkAt: null, lastCatalogAt: null, lastError: null, lastErrorAt: null, lastWebhookAt: null };
   }
 
   async start() {
     this.startedAt = new Date();
+    this.timeZone = venueTimeZone(await getSettings(this.accountId));
     await this.loadCatalogFromDb();
     this.syncCatalog().catch(() => {});
     this.loop('open', config.sync.pollOpenMs, () => this.pollOpen());
@@ -117,6 +119,7 @@ export class SyncEngine extends EventEmitter {
     // so the currency comes from Poster too.
     const tz = posterSettings?.timezones;
     const venue = { timezone: tz && isTimeZone(tz) ? tz : null, currency: currencyCode(posterSettings?.currency) };
+    if (venue.timezone) this.timeZone = venue.timezone;
     for (const [key, value] of Object.entries(venue)) {
       if (!value) continue;
       await query(
@@ -246,7 +249,7 @@ export class SyncEngine extends EventEmitter {
 
   async applyList(list, fetchedAt = null) {
     for (const raw of list) {
-      const t = this.adapter.normalizeTransaction(raw);
+      const t = this.adapter.normalizeTransaction(raw, { timeZone: this.timeZone });
       if (!t.id) continue;
       if (!Array.isArray(raw.products)) { this.enqueue(t.id); continue; }
       await this.apply(t, { fetchedAt });
@@ -270,7 +273,7 @@ export class SyncEngine extends EventEmitter {
           const raw = await this.poster.getTransaction(id);
           if (raw) {
             this.missing.delete(id);
-            await this.apply(this.adapter.normalizeTransaction(raw), { historyFallback: true, fetchedAt });
+            await this.apply(this.adapter.normalizeTransaction(raw, { timeZone: this.timeZone }), { historyFallback: true, fetchedAt });
           } else {
             await this.gone(id, fetchedAt);
           }
@@ -295,7 +298,7 @@ export class SyncEngine extends EventEmitter {
     const row = (await query('SELECT raw, status FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2',
       [this.accountId, id])).rows[0];
     if (!row || row.status !== 1) return;
-    const t = { ...this.adapter.normalizeTransaction(row.raw ?? { transaction_id: id }), id, status: 3, products: [], closedAt: new Date() };
+    const t = { ...this.adapter.normalizeTransaction(row.raw ?? { transaction_id: id }, { timeZone: this.timeZone }), id, status: 3, products: [], closedAt: new Date() };
     await this.apply(t, { fetchedAt });
   }
 
@@ -342,7 +345,7 @@ export class SyncEngine extends EventEmitter {
       const list = await this.poster.getTransactions({ from: d, to: d, status: 0 });
       for (const raw of list) {
         if (!Array.isArray(raw.products) || Number(raw.status) === 1) continue;
-        await this.apply(this.adapter.normalizeTransaction(raw), { createUnits: false });
+        await this.apply(this.adapter.normalizeTransaction(raw, { timeZone: this.timeZone }), { createUnits: false });
         count++;
       }
     }

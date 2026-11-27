@@ -10,7 +10,8 @@ const store = {
 // ---- device pairing: admin gives a link /kds/#pair=TOKEN ----------------
 const pair = new URLSearchParams(location.hash.slice(1)).get('pair');
 if (pair) { store.set('kds_device', pair); history.replaceState(null, '', location.pathname + location.search); }
-const deviceToken = store.get('kds_device', null);
+// Inside the Poster register the frame may be denied storage: the link's token still works for this load.
+const deviceToken = store.get('kds_device', null) ?? pair ?? null;
 // ?embed=1: shown inside the Poster register — no fullscreen, starts at once.
 const EMBED = new URLSearchParams(location.search).has('embed');
 if (EMBED) document.documentElement.classList.add('embed');

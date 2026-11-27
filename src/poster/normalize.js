@@ -9,19 +9,40 @@ const first = (obj, ...keys) => {
 
 const int = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
-export function parseDate(v) {
+// Offset of a time zone at a given instant, in ms (positive east of UTC).
+function tzOffsetMs(ts, timeZone) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ts));
+  const g = (t) => Number(parts.find((x) => x.type === t).value);
+  return Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute'), g('second')) - ts;
+}
+
+// Poster sends either unix time (seconds or ms) or a wall-clock string in the
+// venue's own zone ("2026-07-01 10:00:00"); the latter is read in that zone.
+export function parseDate(v, timeZone = config.timezone) {
   if (v === undefined || v === null || v === '' || v === '0' || v === 0) return null;
   const n = Number(v);
   if (!Number.isNaN(n)) return new Date(n > 1e12 ? n : n * 1000);
-  const d = new Date(String(v).replace(' ', 'T'));
-  return Number.isNaN(d.getTime()) ? null : d;
+  const str = String(v).trim();
+  const m = str.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (m && timeZone) {
+    const [, y, mo, d, h, mi, sec] = m.map(Number);
+    const guess = Date.UTC(y, mo - 1, d, h, mi, sec || 0);
+    let off = tzOffsetMs(guess, timeZone);
+    off = tzOffsetMs(guess - off, timeZone); // second pass settles a DST edge
+    return new Date(guess - off);
+  }
+  const dt = new Date(str.replace(' ', 'T'));
+  return Number.isNaN(dt.getTime()) ? null : dt;
 }
 
 const money = (v) => (int(v) === null ? null : Number(v) / config.poster.moneyDivisor);
 
+// A product carries its modification as an id; a dish carries a list [{m, a}]
+// in `modification` while the id fields read "0". Skip the empty ids.
 export function modificationKey(p) {
-  const raw = first(p, 'modification_id', 'modificator_id', 'modification');
-  if (raw === undefined || raw === '0' || raw === 0 || raw === '[]') return '0';
+  const empty = (v) => v === undefined || v === null || v === '' || v === '0' || v === 0 || v === '[]' || (Array.isArray(v) && !v.length);
+  const raw = ['modification_id', 'modificator_id', 'modification'].map((k) => p?.[k]).find((v) => !empty(v));
+  if (empty(raw)) return '0';
   return typeof raw === 'string' ? raw : JSON.stringify(raw);
 }
 
@@ -41,17 +62,17 @@ export function normalizeProductLine(p) {
 // History of a check (dash.getTransaction with include_history): open, additem,
 // changeitemcount, deleteitem, sendtokitchen, print, comment, settable, close...
 // null when the payload has no history at all, [] when it is empty.
-export function normalizeHistory(t) {
+export function normalizeHistory(t, timeZone = config.timezone) {
   if (!Array.isArray(t?.history)) return null;
   return t.history.map((h) => ({
     type: String(first(h, 'type_history', 'type') ?? ''),
-    time: parseDate(first(h, 'time')),
+    time: parseDate(first(h, 'time'), timeZone),
     tabletId: int(first(h, 'spot_tablet_id')),
   }));
 }
 
-export function normalizeTransaction(t) {
-  const history = normalizeHistory(t);
+export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
+  const history = normalizeHistory(t, timeZone);
   return {
     id: int(first(t, 'transaction_id', 'id')),
     status: int(first(t, 'status')) ?? 1,
@@ -64,8 +85,8 @@ export function normalizeTransaction(t) {
     tabletId: int(first(t, 'spot_tablet_id', 'tablet_id')) ?? history?.find((h) => h.type === 'open')?.tabletId ?? null,
     guests: int(first(t, 'guests_count', 'guests')),
     comment: first(t, 'transaction_comment', 'comment') ?? null,
-    openedAt: parseDate(first(t, 'date_start', 'date_create')),
-    closedAt: parseDate(first(t, 'date_close')),
+    openedAt: parseDate(first(t, 'date_start', 'date_create'), timeZone),
+    closedAt: parseDate(first(t, 'date_close'), timeZone),
     sum: money(first(t, 'sum', 'total_sum')),
     payedSum: money(first(t, 'payed_sum')),
     products: (Array.isArray(t.products) ? t.products : []).map(normalizeProductLine),

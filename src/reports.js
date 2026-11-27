@@ -6,9 +6,11 @@ import { query, getSettings } from './db.js';
 import { venueTimeZone } from './sync/engine.js';
 
 async function period({ accountId, from, to }) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(from ?? '') || !/^\d{4}-\d{2}-\d{2}$/.test(to ?? '')) {
+  const realDate = (v) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(v ?? '')) return false; const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; };
+  if (!realDate(from) || !realDate(to)) {
     throw Object.assign(new Error('Укажите период: from и to в формате ГГГГ-ММ-ДД'), { status: 400 });
   }
+  if (from > to) throw Object.assign(new Error('Начало периода позже конца'), { status: 400 });
   const s = await getSettings(accountId);
   const h = Number(s.day_start_hour ?? 6);
   const { rows } = await query(
@@ -18,7 +20,11 @@ async function period({ accountId, from, to }) {
   return { a: rows[0].a, b: rows[0].b, creditRemoved: s.credit_made_then_removed !== false };
 }
 
-const station = (v) => (v ? Number(v) : null);
+const station = (v) => {
+  if (v === undefined || v === null || v === '') return null;
+  if (!/^\d+$/.test(String(v))) throw Object.assign(new Error('Неверный идентификатор'), { status: 400 });
+  return Number(v);
+};
 
 // A portion counts for its maker if it was made and is still on a check,
 // or (by default) if it was made and the waiter removed it afterwards.
@@ -177,8 +183,10 @@ export function toCsv(rows, columns, timeZone = config.timezone) {
   const esc = (v) => {
     if (v === null || v === undefined) return '';
     if (v instanceof Date) v = v.toLocaleString('ru-RU', { timeZone });
-    let s = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
-    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    // pg hands back count()/sum()/round() as strings: they are numbers for Excel too.
+    const numeric = typeof v === 'number' || (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
+    let s = numeric ? String(v).replace('.', ',') : String(v);
+    if (!numeric && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const head = columns.map(([, title]) => esc(title)).join(';');

@@ -12,11 +12,21 @@ test('parseDate: ms, seconds, SQL datetime, empty and "0"', () => {
   assert.equal(n.parseDate('1700000000000').toISOString(), '2023-11-14T22:13:20.000Z');
   assert.equal(n.parseDate(1700000000).toISOString(), '2023-11-14T22:13:20.000Z');
   assert.equal(n.parseDate('2024-01-02 03:04:05').getFullYear(), 2024);
+  // a wall-clock string is the venue's local time, not the server's
+  assert.equal(n.parseDate('2026-07-01 10:00:00', 'Europe/Tallinn').toISOString(), '2026-07-01T07:00:00.000Z', 'summer: UTC+3');
+  assert.equal(n.parseDate('2026-01-15 10:00:00', 'Europe/Tallinn').toISOString(), '2026-01-15T08:00:00.000Z', 'winter: UTC+2');
+  assert.equal(n.parseDate('2026-01-15 10:00', 'Asia/Almaty').toISOString(), '2026-01-15T05:00:00.000Z');
+  const tx = n.normalizeTransaction({ transaction_id: '1', date_start: '2026-07-01 23:30:00' }, { timeZone: 'Europe/Tallinn' });
+  assert.equal(tx.openedAt.toISOString(), '2026-07-01T20:30:00.000Z');
   for (const v of [null, undefined, '', '0', 0, 'nonsense']) assert.equal(n.parseDate(v), null, String(v));
 });
 
 test('modificationKey: none, variant id, dish JSON', () => {
   assert.equal(n.modificationKey({ modification_id: '0' }), '0');
+  // a dish: the id fields read "0" while the modifier list sits in `modification`
+  assert.equal(n.modificationKey({ modification_id: '0', modificator_id: '0', modification: '[{"m":5,"a":1}]' }), '[{"m":5,"a":1}]');
+  assert.equal(n.modificationKey({ modification_id: '0', modification: [{ m: 5, a: 1 }] }), '[{"m":5,"a":1}]');
+  assert.equal(n.modificationKey({ modification_id: '0', modification: [] }), '0');
   assert.equal(n.modificationKey({}), '0');
   assert.equal(n.modificationKey({ modification_id: '7' }), '7');
   assert.equal(n.modificationKey({ modification: '[]' }), '0');

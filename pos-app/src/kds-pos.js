@@ -113,6 +113,10 @@
     document.getElementById('kdsp-pair').onsubmit = function (e) {
       e.preventDefault();
       var url = document.getElementById('kdsp-url').value.trim().replace(/\/+$/, '');
+      if (!/^https?:\/\/[^\s/]+/.test(url)) {
+        document.getElementById('kdsp-err').textContent = 'Укажите адрес KDS, например https://kds.example.com или http://192.168.1.10';
+        return;
+      }
       conn = { url: url, token: '' };
       request('POST', '/api/pair', { code: document.getElementById('kdsp-code').value, tablet: settings.spotTabletId })
         .then(function (data) {
@@ -192,6 +196,9 @@
       };
       refresh();
       timer = setInterval(refresh, 3000);
+    }).catch(function (err) {
+      root().innerHTML = '<div class="kdsp"><h2>Заказ не выбран</h2><p class="muted">Откройте заказ и нажмите «Готовность» ещё раз.'
+        + (err && err.message ? ' (' + esc(err.message) + ')' : '') + '</p></div>';
     });
   }
 

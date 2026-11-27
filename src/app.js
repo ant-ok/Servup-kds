@@ -16,7 +16,7 @@ import { applyAction, serveTicket, startSession, endSession, dismissTicket, getB
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
-import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay } from './accounts.js';
+import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay, PRESETS } from './accounts.js';
 import { stationResolver } from './sync/reconcile.js';
 import { venueTimeZone, venueCurrency } from './sync/engine.js';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
@@ -33,7 +33,6 @@ const CLIENT_VERSION = (() => {
   }
   return h.digest('hex').slice(0, 12);
 })();
-const PRESETS = ['bar', 'restaurant', 'fastfood'];
 
 export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, exchangeManage = exchangeManageCode, telegram = null }) {
   const app = express();

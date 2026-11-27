@@ -37,7 +37,11 @@ export function cleanStationDisplay(raw = {}) {
 }
 
 // preset 'bar': one bar screen. 'restaurant': kitchen + bar + expo pass. 'fastfood': kitchen + pickup counter.
+export const PRESETS = ['bar', 'restaurant', 'fastfood'];
+
 export async function createAccount({ name, posterAccount = null, token = null, password = null, preset = 'bar', posKind = 'poster' }, client) {
+  preset = String(preset ?? 'bar').trim().toLowerCase();
+  if (!PRESETS.includes(preset)) throw new Error(`Неизвестный тип заведения «${preset}»: bar, restaurant или fastfood`);
   const run = async (c) => {
     const acc = (await c.query(
       `INSERT INTO accounts (name, poster_account, poster_token, admin_password, pos_kind) VALUES ($1,$2,$3,$4,$5) RETURNING id, name`,

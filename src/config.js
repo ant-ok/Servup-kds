@@ -42,7 +42,7 @@ export const config = {
     bootstrapToken: env('POSTER_TOKEN', ''),
     bootstrapAccount: env('POSTER_ACCOUNT', ''),
     bootstrapAdminPassword: env('ADMIN_PASSWORD', ''),
-    bootstrapPreset: env('VENUE_TYPE', 'bar'), // bar | restaurant | fastfood
+    bootstrapPreset: env('VENUE_TYPE', 'bar').trim().toLowerCase(), // bar | restaurant | fastfood
     // Reject webhooks with a bad signature. Off by default: a webhook only
     // triggers a re-fetch from the Poster API, so a forged one can't inject data.
     webhookStrict: env('POSTER_WEBHOOK_STRICT', 'false') === 'true',

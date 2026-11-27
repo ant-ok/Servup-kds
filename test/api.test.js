@@ -220,6 +220,9 @@ test('reports: every kind answers, bad period is 400, unknown kind 404, CSV is E
     assert.equal(r.status, 200, kind);
   }
   assert.equal((await v.admin('/api/admin/reports/makers?from=2024-13-01&to=x')).status, 400);
+  assert.equal((await v.admin('/api/admin/reports/makers?from=2026-02-30&to=2026-02-30')).status, 400, 'a date that does not exist');
+  assert.equal((await v.admin(`/api/admin/reports/makers?from=${today()}&to=2020-01-01`)).status, 400, 'from after to');
+  assert.equal((await v.admin(`/api/admin/reports/makers?from=${today()}&to=${today()}&station_id=abc`)).status, 400, 'non-numeric id');
   assert.equal((await v.admin('/api/admin/reports/makers')).status, 400);
   assert.equal((await v.admin(`/api/admin/reports/toCsv?from=${today()}&to=${today()}`)).status, 404);
   const csv = await v.admin(`/api/admin/reports/makers?from=${today()}&to=${today()}&format=csv`, { raw: true });
@@ -453,6 +456,9 @@ test('CSV export neutralises spreadsheet formulas in names', async () => {
   const csv = toCsv([{ name: '=HYPERLINK("http://x")', n: -5 }], [['name', 'Имя'], ['n', 'N']]);
   assert.match(csv, /'=HYPERLINK/);
   assert.match(csv, /;-5/);
+  // pg returns sums and counts as strings: still numbers for Excel (comma decimal, no apostrophe)
+  const nums = toCsv([{ earned: '12.50', n: '-3', phone: '+372 555' }], [['earned', 'E'], ['n', 'N'], ['phone', 'P']]);
+  assert.match(nums, /12,50;-3;'\+372 555/);
 });
 
 // ---- sync edge cases found in review ----------------------------------------------------

@@ -52,10 +52,15 @@ const views = {};
 const render = run(() => views[tab]());
 
 // ---- period picker shared by reports -----------------------------------------
-// Business day: before 06:00 still counts as the previous day.
-const bizToday = () => { const d = new Date(Date.now() - 6 * 3600e3); return d.toLocaleDateString('sv-SE'); };
+// Business day: before the venue's day start (06:00 unless changed in Settings)
+// still counts as the previous day, in the venue's own time zone.
+const venue = { dayStartHour: 6, timeZone: undefined };
+const bizToday = () => {
+  const d = new Date(Date.now() - venue.dayStartHour * 3600e3);
+  try { return d.toLocaleDateString('sv-SE', { timeZone: venue.timeZone }); } catch { return d.toLocaleDateString('sv-SE'); }
+};
 const shift = (iso, days) => { const d = new Date(`${iso}T12:00:00`); d.setDate(d.getDate() + days); return d.toLocaleDateString('sv-SE'); };
-const period = { from: bizToday(), to: bizToday(), employee: '', station: '' };
+const period = { from: '', to: '', employee: '', station: '' };
 let stationsCache = [];
 const prepStations = () => stationsCache.filter((s) => s.kind === 'prep');
 function periodBar(onChange) {
@@ -354,7 +359,8 @@ views.devices = async () => {
   view.appendChild(c);
 
   const showCode = (d, kind) => {
-    const link = d.token ? `${location.origin}/kds/#pair=${d.token}` : null;
+    // A register pairs by code only; the link would turn a browser into a stray screen on its token.
+    const link = d.token && kind !== 'pos' ? `${location.origin}/kds/#pair=${d.token}` : null;
     c.querySelector('#newDev').innerHTML = `<div class="card">
       <p>Код подключения (действует 15 минут, один раз):</p>
       <p style="font-size:40px;letter-spacing:8px;font-weight:700;margin:8px 0">${esc(d.pair_code)}</p>
@@ -661,7 +667,12 @@ async function checkBanner() {
 }
 
 async function boot() {
-  try { await checkBanner(); stationsCache = await api('/stations'); currency = (await api('/settings')).currency ?? null; } catch { return; }
+  let st;
+  try { await checkBanner(); stationsCache = await api('/stations'); st = await api('/settings'); } catch { return; }
+  currency = st.currency ?? null;
+  venue.dayStartHour = Number(st.day_start_hour ?? 6);
+  venue.timeZone = st.timezone || undefined;
+  period.from = period.to = bizToday();
   $('app').classList.remove('hidden');
   render();
   setInterval(() => checkBanner().catch(() => {}), 30000);

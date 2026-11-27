@@ -27,7 +27,9 @@ if (-not (Test-Path .env)) {
   $token = Read-Host 'Токен Poster («Доступ» -> «Интеграция»). Enter — пропустить и добавить позже'
   $account = Read-Host 'Имя аккаунта Poster (то, что стоит перед .joinposter.com)'
   $type = Read-Host 'Тип заведения: bar, restaurant или fastfood [fastfood]'
+  $type = $type.Trim().ToLower()
   if (-not $type) { $type = 'fastfood' }
+  if ($type -notin @('bar', 'restaurant', 'fastfood')) { Write-Host "Неизвестный тип «$type», беру fastfood"; $type = 'fastfood' }
   $set = @{
     APP_SECRET = (Rand 40); DB_PASSWORD = (Rand 32); PLATFORM_PASSWORD = (Rand 12); ADMIN_PASSWORD = (Rand 10)
     PUBLIC_URL = "http://$ip"; DOMAIN = ''; POSTER_TOKEN = $token.Trim(); POSTER_ACCOUNT = $account.Trim(); VENUE_TYPE = $type.Trim()
