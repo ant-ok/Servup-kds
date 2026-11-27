@@ -26,7 +26,8 @@ const LANGS = {
     touchSound: 'Коснитесь экрана, чтобы включить звук', undoLate: 'Время на отмену вышло — обратитесь к администратору', onlyOwner: 'Отметку поставил(а) {name}: вернуть в работу может только он(а)',
     notYours: 'Отметки здесь поставили не те, кто сейчас на смене', backBoard: 'Вернуть заказ {what} в работу?', backPass: 'Вернуть заказ {what} на раздачу?', backPassWho: 'Кто возвращает {what} на раздачу?',
     inHall: 'В зале', takeaway: 'С собой', delivery: 'Доставка', summary: 'Σ Сводка', staff: '+ {t}', other: 'Другой сотрудник — по PIN', cancelBtn: 'Отмена', pin: 'Введите свой PIN',
-    scale: 'Масштаб', lang: 'Язык', holdToEnd: 'Чтобы завершить смену, удерживайте имя', endShift: 'Завершить смену: {name}?', guestWaits: 'ждёт {t}', paid: 'оплачен', guests: 'гостей {n}', register: 'касса {n}', changed: 'ИЗМЕНЁН' },
+    scale: 'Масштаб', lang: 'Язык', holdToEnd: 'Чтобы завершить смену, удерживайте имя', endShift: 'Завершить смену: {name}?', guestWaits: 'ждёт {t}', paid: 'оплачен', guests: 'гостей {n}', register: 'касса {n}', changed: 'ИЗМЕНЁН',
+    yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура' },
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
@@ -36,7 +37,8 @@ const LANGS = {
     touchSound: 'Puuduta ekraani, et heli sisse lülitada', undoLate: 'Tühistamise aeg on läbi — pöördu administraatori poole', onlyOwner: 'Märke tegi {name}: tagasi saab võtta ainult tema',
     notYours: 'Märked tegid need, kes praegu vahetuses pole', backBoard: 'Panna tellimus {what} tagasi töösse?', backPass: 'Panna tellimus {what} tagasi väljastusse?', backPassWho: 'Kes paneb {what} tagasi väljastusse?',
     inHall: 'Saalis', takeaway: 'Kaasa', delivery: 'Kuller', summary: 'Σ Kokkuvõte', staff: '+ {t}', other: 'Teine töötaja — PIN-iga', cancelBtn: 'Loobu', pin: 'Sisesta oma PIN',
-    scale: 'Suurus', lang: 'Keel', holdToEnd: 'Vahetuse lõpetamiseks hoia nime all', endShift: 'Lõpetada vahetus: {name}?', guestWaits: 'ootab {t}', paid: 'makstud', guests: 'külalisi {n}', register: 'kassa {n}', changed: 'MUUDETUD' },
+    scale: 'Suurus', lang: 'Keel', holdToEnd: 'Vahetuse lõpetamiseks hoia nime all', endShift: 'Lõpetada vahetus: {name}?', guestWaits: 'ootab {t}', paid: 'makstud', guests: 'külalisi {n}', register: 'kassa {n}', changed: 'MUUDETUD',
+    yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept' },
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
@@ -46,7 +48,8 @@ const LANGS = {
     touchSound: 'Touch the screen to enable sound', undoLate: 'Undo window has passed — ask a manager', onlyOwner: 'Marked by {name}: only they can undo it',
     notYours: 'These marks belong to people not on shift here', backBoard: 'Put order {what} back in progress?', backPass: 'Put order {what} back on the pass?', backPassWho: 'Who puts {what} back on the pass?',
     inHall: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', summary: 'Σ Summary', staff: '+ {t}', other: 'Someone else — by PIN', cancelBtn: 'Cancel', pin: 'Enter your PIN',
-    scale: 'Size', lang: 'Language', holdToEnd: 'Hold a name to end their shift', endShift: 'End shift: {name}?', guestWaits: 'waiting {t}', paid: 'paid', guests: '{n} guests', register: 'register {n}', changed: 'CHANGED' },
+    scale: 'Size', lang: 'Language', holdToEnd: 'Hold a name to end their shift', endShift: 'End shift: {name}?', guestWaits: 'waiting {t}', paid: 'paid', guests: '{n} guests', register: 'register {n}', changed: 'CHANGED',
+    yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
 let lang = store.get('kds_lang', null) || 'ru';
@@ -56,6 +59,8 @@ const t = (key, vars = {}) => (LANGS[lang][key] ?? LANGS.ru[key] ?? key).replace
 const state = {
   tickets: [],
   summaryOpen: store.get('kds_summary', false),
+  summaryForced: false,
+  overdueCount: 0,
   summaryTab: 'items',
   summary: null,
   filterKey: null,
@@ -148,7 +153,9 @@ async function loadBoard() {
       state.tickets = data.tickets;
       state.station = data.station;
       state.quickService = data.quickService === true;
-      if (data.station?.display?.summary_open && !state.summaryOpen) { state.summaryOpen = true; store.set('kds_summary', true); renderSummary(); }
+      // "Summary always open" is the venue's choice, not the device's: follow the flag both ways.
+      const forced = data.station?.display?.summary_open === true;
+      if (forced !== state.summaryForced) { state.summaryForced = forced; state.summaryOpen = forced || store.get('kds_summary', false); if (!state.summaryOpen) state.filterKey = null; renderSummary(); }
       if (state.summaryOpen) loadSummary();
       state.online = true;
       render();
@@ -391,14 +398,14 @@ function renderSummary() {
   if (!state.summaryOpen || !state.summary) return;
   const s = state.summary;
   document.querySelectorAll('[data-st]').forEach((b) => b.classList.toggle('active', b.dataset.st === state.summaryTab));
-  $('sumTotal').textContent = s.total ? `Всего к приготовлению: ${s.total}` : 'Всё приготовлено';
+  $('sumTotal').textContent = s.total ? t('sumTotal', { n: s.total }) : t('sumDone');
   const body = $('sumBody');
   body.innerHTML = '';
   if (state.summaryTab === 'items') {
     for (const i of s.items) {
       const b = document.createElement('button');
       b.className = `sum-row${state.filterKey === i.item_key ? ' active' : ''}`;
-      b.innerHTML = `<span class="n">${i.portions}</span><span class="t">${esc(i.name)}${i.modifiers ? `<small>${esc(i.modifiers)}</small>` : ''}${i.taken ? `<em>в работе: ${i.taken}</em>` : ''}</span>`;
+      b.innerHTML = `<span class="n">${i.portions}</span><span class="t">${esc(i.name)}${i.modifiers ? `<small>${esc(i.modifiers)}</small>` : ''}${i.taken ? `<em>${esc(t('inWorkN', { n: i.taken }))}</em>` : ''}</span>`;
       // Tap: highlight the orders that contain this item.
       b.onclick = () => { state.filterKey = state.filterKey === i.item_key ? null : i.item_key; render(); renderSummary(); };
       body.appendChild(b);
@@ -410,14 +417,14 @@ function renderSummary() {
       row.innerHTML = `<span class="n" style="min-width:90px;font-size:20px">${Number(i.amount).toLocaleString('ru-RU')} ${esc(i.unit)}</span><span class="t">${esc(i.name)}</span>`;
       body.appendChild(row);
     }
-    if (!s.ingredients.length) body.innerHTML = '<p class="sum-note">Нет данных техкарт для открытых позиций.</p>';
-    if (s.withoutRecipe.length) body.insertAdjacentHTML('beforeend', `<p class="sum-note">Без техкарты в Poster: ${s.withoutRecipe.map(esc).join(', ')}</p>`);
+    if (!s.ingredients.length) body.innerHTML = `<p class="sum-note">${esc(t('noRecipeData'))}</p>`;
+    if (s.withoutRecipe.length) body.insertAdjacentHTML('beforeend', `<p class="sum-note">${esc(t('noRecipeFor', { list: s.withoutRecipe.join(', ') }))}</p>`);
   }
 }
 
 function toggleSummary(open = !state.summaryOpen) {
   state.summaryOpen = open;
-  store.set('kds_summary', open);
+  if (!state.summaryForced) store.set('kds_summary', open);
   if (!open) state.filterKey = null;
   renderSummary();
   render();
@@ -437,10 +444,10 @@ async function openRecipe(productId, portions) {
       return `<tr><td>${esc(i.name)}</td><td class="amt">${amount.toLocaleString('ru-RU')} ${esc(i.unit)}</td></tr>`;
     }).join('');
     $('recipeBody').innerHTML = `
-      ${rows ? `<table>${rows}</table>` : '<p class="recipe-meta">В Poster нет техкарты для этой позиции.</p>'}
-      ${r.description ? `<p class="recipe-meta">Технология (из Poster)</p><div class="recipe-note">${esc(r.description)}</div>` : ''}
-      ${r.note ? `<p class="recipe-meta">Заметка заведения</p><div class="recipe-note">${esc(r.note)}</div>` : ''}
-      ${r.normSeconds ? `<p class="recipe-meta">Норма приготовления: ${fmt(r.normSeconds)}</p>` : ''}`;
+      ${rows ? `<table>${rows}</table>` : `<p class="recipe-meta">${esc(t('noRecipe'))}</p>`}
+      ${r.description ? `<p class="recipe-meta">${esc(t('tech'))}</p><div class="recipe-note">${esc(r.description)}</div>` : ''}
+      ${r.note ? `<p class="recipe-meta">${esc(t('venueNote'))}</p><div class="recipe-note">${esc(r.note)}</div>` : ''}
+      ${r.normSeconds ? `<p class="recipe-meta">${esc(t('norm', { t: fmt(r.normSeconds) }))}</p>` : ''}`;
     $('recipe').classList.remove('hidden');
   } catch (err) {
     toast(err.message);
@@ -485,7 +492,7 @@ function unitRow(group, { expo }) {
     ? `<span class="rtimer" data-taken="${esc(u.taken_at)}" data-norm="${u.norm_seconds ?? ''}"></span>` : '';
   if (state.filterKey && u.item_key === state.filterKey) li.classList.add('hl');
   const meta = `${who ? `<span class="who">${esc(who)}</span>` : ''}${timer}${station}`;
-  li.innerHTML = `<span class="box"></span><span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info" title="Рецептура" aria-label="Рецептура">i</button>`;
+  li.innerHTML = `<span class="box"></span><span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
   li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); };
   if (!expo) li.onclick = () => onRowTap(group);
   return li;
@@ -630,6 +637,9 @@ function tick() {
     if (card.getBoundingClientRect().top > vh) hidden++;
   }
   const more = $('moreHint'); if (more) more.textContent = hidden ? t('more', { n: hidden }) : '';
+  // Crossing the overdue line changes the order and the strip count: redraw once, not every second.
+  const overdueNow = document.querySelectorAll('#board .ticket.crit').length;
+  if (overdueNow !== state.overdueCount) { state.overdueCount = overdueNow; if (state.started) { render(); return; } }
   // Overdue orders keep calling until someone takes them.
   const rep = Number(state.station.display?.alert_repeat_min || 0);
   if (rep && anyOverdue && now - state.lastOverdueBeep > rep * 60e3) { state.lastOverdueBeep = now; play('overdue'); }
@@ -646,7 +656,7 @@ setInterval(tick, 1000);
 // Not connected yet: type the 6-digit code from the admin panel (Экраны).
 function showUnpaired() {
   $('start').classList.remove('hidden');
-  $('startMsg').innerHTML = 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):';
+  $('startMsg').innerHTML = t('unpaired');
   $('startBtn').classList.add('hidden');
   $('pairForm').classList.remove('hidden');
   $('pairCode').focus();
@@ -685,6 +695,7 @@ async function start() {
   applyScale();
   // Bump bar / any USB keyboard: 1-9 = that order's main button, Enter = the first order, Backspace = bring back the last finished one.
   document.addEventListener('keydown', (e) => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     if (document.querySelector('.overlay:not(.hidden)') || e.target.tagName === 'INPUT') return;
     const cards = [...document.querySelectorAll('#board .ticket')];
     const n = /^[1-9]$/.test(e.key) ? Number(e.key) : e.key === 'Enter' ? 1 : null;
@@ -734,10 +745,18 @@ function applyScale() {
   $('langBtn').textContent = lang.toUpperCase();
   $('summaryBtn').textContent = t('summary');
   $('addStaff').textContent = t('staff', { t: state.settings.makerTitle });
+  for (const [id, key] of [['startBtn', 'start'], ['pairBtn', 'connect'], ['pinCancel', 'cancelBtn'], ['pickOther', 'other'], ['pickCancel', 'cancelBtn'], ['confirmYes', 'yes'], ['confirmNo', 'no'], ['empty', 'noOrders']]) {
+    const el = $(id); if (el) el.textContent = t(key);
+  }
+  document.querySelector('#pinpad .pin-title').textContent = t('pin');
+  document.querySelector('[data-st=items]').textContent = t('tabItems');
+  document.querySelector('[data-st=ingredients]').textContent = t('tabIngredients');
+  if (!state.started) $('startMsg').innerHTML = deviceToken ? esc(t('startShift')) : t('unpaired');
   document.documentElement.lang = lang;
+  if (state.started) { render(); renderSummary(); }
 }
 $('scaleBtn').onclick = () => { const s = [100, 125, 150, 175]; const cur = store.get('kds_scale', 100); store.set('kds_scale', s[(s.indexOf(cur) + 1) % s.length]); applyScale(); };
-$('langBtn').onclick = () => { const l = Object.keys(LANGS); lang = l[(l.indexOf(lang) + 1) % l.length]; store.set('kds_lang', lang); applyScale(); if (state.started) render(); };
+$('langBtn').onclick = () => { const l = Object.keys(LANGS); lang = l[(l.indexOf(lang) + 1) % l.length]; store.set('kds_lang', lang); applyScale(); };
 applyScale();
 $('summaryBtn').onclick = () => toggleSummary();
 $('summaryClose').onclick = () => toggleSummary(false);

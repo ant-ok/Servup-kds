@@ -125,15 +125,23 @@ test('station display settings: defaults, validation, merge, and what the screen
   assert.deepEqual((await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).display, defaults, 'a fresh station shows the defaults');
   // one key at a time, the way the admin form saves; unknown keys and bad values are dropped, not stored
   await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { tap_mode: 'ready' } } });
-  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { quick_first: true, alert_repeat_min: 2, order: 'nonsense', sound: 'loud', bogus: 1 } } });
-  const saved = (await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).display;
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { quick_first: true, alert_repeat_min: 2 } } });
+  // a bad value is refused as a whole, and nothing else in that request is written either
+  for (const bad of [{ order: 'nonsense' }, { sound: 'loud' }, { bogus: 1 }, { alert_repeat_min: 999 }]) {
+    const r = await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { name: 'Не должно сохраниться', display: bad } });
+    assert.equal(r.status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: 'x' } })).status, 400);
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { name: ' ' } })).status, 400);
+  const st = (await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id);
+  const saved = st.display;
+  assert.equal(st.name, 'Бар', 'a refused request writes nothing');
   assert.equal(saved.tap_mode, 'ready', 'an earlier key survives a later partial save');
   assert.equal(saved.quick_first, true);
   assert.equal(saved.alert_repeat_min, 2);
   assert.equal(saved.order, 'oldest');
   assert.equal(saved.sound, 'on');
   assert.equal('bogus' in saved, false);
-  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: 'x' } })).status, 400);
   const { rows } = await s.db.query(`SELECT display FROM stations WHERE id = $1`, [bar.id]);
   assert.deepEqual(Object.keys(rows[0].display).sort(), ['alert_repeat_min', 'quick_first', 'tap_mode'], 'only chosen keys are stored; defaults can change later');
   const d = await screen(v, 'Бар');

@@ -450,15 +450,23 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   admin.patch('/stations/:id', async (req, res) => {
     const b = req.body ?? {};
     const id = Number(req.params.id);
-    const fields = { name: b.name, workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items, sort: b.sort };
+    // Check everything first: nothing is written when any part of the request is wrong.
+    if (b.name !== undefined && !String(b.name).trim()) throw new ActionError('Укажите название станции', 400);
+    let display = null;
+    if (b.display !== undefined) {
+      if (typeof b.display !== 'object' || b.display === null || Array.isArray(b.display)) throw new ActionError('display: ожидается объект', 400);
+      display = cleanStationDisplay(b.display);
+      const rejected = Object.keys(b.display).filter((k) => !(k in display));
+      if (rejected.length) throw new ActionError(`display: недопустимое значение ${rejected.join(', ')}`, 400);
+    }
+    const fields = { name: b.name === undefined ? undefined : String(b.name).trim(), workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items, sort: b.sort };
     for (const [k, v] of Object.entries(fields)) {
       if (v !== undefined) await query(`UPDATE stations SET ${k} = $3 WHERE id = $1 AND account_id = $2`, [id, A(req), v]);
     }
     // Screen behaviour: merged into what is stored, so the admin can change one knob at a time.
-    if (b.display !== undefined) {
-      if (typeof b.display !== 'object' || b.display === null) throw new ActionError('display: ожидается объект', 400);
+    if (display) {
       await query(`UPDATE stations SET display = display || $3::jsonb WHERE id = $1 AND account_id = $2`,
-        [id, A(req), JSON.stringify(cleanStationDisplay(b.display))]);
+        [id, A(req), JSON.stringify(display)]);
     }
     await stationChanged(A(req));
     res.json({ ok: true });

@@ -68,6 +68,8 @@ const L = {
   en: { title: 'Order pickup', prep: 'Preparing', ready: 'Ready — please collect', none: 'No orders in progress', nothing: 'Nothing to collect yet', tap: 'Tap the screen to enable sound and full screen', enable: 'Enable' },
   ru: { title: 'Выдача заказов', prep: 'Готовится', ready: 'Готово — заберите', none: 'Нет заказов в работе', nothing: 'Пока нечего забирать', tap: 'Коснитесь экрана, чтобы включить звук и полный экран', enable: 'Включить' },
 };
+const langParam = new URLSearchParams(location.hash.slice(1)).get('lang');
+if (langParam && L[langParam]) store.set('pickup_lang', langParam);
 let lang = store.get('pickup_lang') || 'et';
 if (!L[lang]) lang = 'et';
 const tr = (k) => L[lang][k];
@@ -75,8 +77,6 @@ function applyLang() { document.documentElement.lang = lang; $('hPrep').textCont
 document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'l') { const ks = Object.keys(L); lang = ks[(ks.indexOf(lang) + 1) % ks.length]; store.set('pickup_lang', lang); applyLang(); load(); } });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fromHash = new URLSearchParams(location.hash.slice(1)).get('k');
-const langParam = new URLSearchParams(location.hash.slice(1)).get('lang');
-if (langParam) store.set('pickup_lang', langParam);
 if (fromHash) { store.set('pickup_token', fromHash); history.replaceState(null, '', location.pathname); }
 const token = fromHash || store.get('pickup_token');
 

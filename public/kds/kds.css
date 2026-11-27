@@ -23,7 +23,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .board .unit .mod { font-size: calc(15px * var(--scale)); }
 .board .unit .who, .board .unit .rtimer { font-size: calc(12px * var(--scale)); }
 .board .t-actions button { font-size: calc(17px * var(--scale)); }
-.board { grid-template-columns: repeat(auto-fill, minmax(calc(280px * var(--scale)), 1fr)); }
 .dev-btn { padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font: 600 12px var(--mono); }
 .strip { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; padding: 8px 14px 0; color: var(--muted); font-weight: 500; }
 .strip b { color: var(--text); font-family: var(--mono); }
@@ -63,7 +62,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* ---- board ---- */
 .layout { display: flex; align-items: flex-start; }
 .main-col { flex: 1; min-width: 0; }
-.board { display: grid; gap: 12px; padding: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
+.board { display: grid; gap: 12px; padding: 14px; grid-template-columns: repeat(auto-fill, minmax(calc(280px * var(--scale)), 1fr)); align-items: start; }
 .ticket { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transition: border-color .2s, opacity .2s; }
 .ticket.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .ticket.crit { border-color: var(--crit); }
@@ -126,7 +125,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .t-actions button.dismiss { background: transparent; color: var(--crit); border: 1px solid var(--crit); }
 
 .done-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 16px; }
-.done { flex: none; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font: 500 13px var(--mono); }
+.done { flex: none; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font: 500 calc(13px * var(--scale)) var(--mono); }
 .done b { color: var(--ok); }
 .empty { position: fixed; inset: 42% 0 auto; text-align: center; color: var(--muted); font-size: 20px; }
 
