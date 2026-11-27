@@ -1,5 +1,5 @@
 'use strict';
-// Bar KDS screen. Plain JS, no build step: runs on any tablet, phone or TV browser.
+// Station screen. Plain JS, no build step: runs on any tablet, phone or TV browser.
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -11,9 +11,6 @@ const store = {
 const pair = new URLSearchParams(location.hash.slice(1)).get('pair');
 if (pair) { store.set('kds_device', pair); history.replaceState(null, '', location.pathname + location.search); }
 const deviceToken = store.get('kds_device', null);
-// ?embed=1: shown inside the Poster register — no fullscreen, starts at once.
-const EMBED = new URLSearchParams(location.search).has('embed');
-if (EMBED) document.documentElement.classList.add('embed');
 
 const state = {
   tickets: [],
@@ -572,7 +569,7 @@ async function pairWithCode(e) {
 
 async function start() {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ }
-  if (!EMBED) document.documentElement.requestFullscreen?.().catch(() => {});
+  document.documentElement.requestFullscreen?.().catch(() => {});
   navigator.wakeLock?.request('screen').catch(() => {});
   $('start').classList.add('hidden');
   state.started = true;
@@ -629,5 +626,5 @@ $('addStaff').onclick = () => askPin();
 $('startBtn').onclick = start;
 $('pairForm').onsubmit = pairWithCode;
 if (!deviceToken) showUnpaired();
-else if (EMBED || store.get('kds_autostart', false)) start();
+else if (store.get('kds_autostart', false)) start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

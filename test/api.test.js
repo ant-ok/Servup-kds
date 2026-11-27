@@ -475,6 +475,18 @@ test('the sync loops keep one timer each, however long they run', async () => {
   e.stop();
 });
 
+test('a venue records its POS; a screen is the only device kind', async () => {
+  const v = await s.venue();
+  const p = await s.platform();
+  const acc = (await p('/api/platform/accounts', { method: 'POST', body: { name: 'Other POS', pos_kind: 'square', token: 'x', password: 'password-123' } })).data;
+  const row = (await s.db.query('SELECT pos_kind FROM accounts WHERE id = $1', [acc.id])).rows[0];
+  assert.equal(row.pos_kind, 'poster', 'an unknown POS falls back to the default adapter');
+  assert.ok((await p('/api/platform/accounts')).data.every((a) => a.pos_kind));
+  const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'x', kind: 'pos' } })).data;
+  assert.equal(d.kind, 'screen');
+  assert.equal((await s.client()('/api/pos/order-status', { raw: true })).status, 404, 'the register API is gone');
+});
+
 // ---- platform, onboarding, health ------------------------------------------------------
 
 test('platform: name required, list shows health and counts, impersonation opens the venue admin', async () => {

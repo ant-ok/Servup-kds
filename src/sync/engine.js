@@ -6,8 +6,7 @@
 import { EventEmitter } from 'node:events';
 import { config } from '../config.js';
 import { query, tx, getSettings } from '../db.js';
-import { createPosterClient } from '../poster/client.js';
-import { normalizeTransaction, normalizeCatalogProduct, normalizeRecipe, cookingSeconds } from '../poster/normalize.js';
+import { posAdapter } from '../pos/index.js';
 import { reconcileTransaction, stationResolver } from './reconcile.js';
 
 export const isTimeZone = (tz) => {
@@ -26,10 +25,11 @@ export const venueTimeZone = (settings) => (settings.timezone && isTimeZone(sett
 
 // Syncs one venue.
 export class SyncEngine extends EventEmitter {
-  constructor({ accountId, poster }) {
+  constructor({ accountId, poster, adapter = posAdapter('poster') }) {
     super();
     this.accountId = accountId;
-    this.poster = poster;
+    this.poster = poster;     // the POS client (kept under its old name: tests and the fake use it)
+    this.adapter = adapter;   // how that POS's data is read
     this.catalog = new Map();
     this.stationFor = () => null;
     this.queue = new Set();
@@ -125,7 +125,7 @@ export class SyncEngine extends EventEmitter {
     }
     await tx(async (c) => {
       for (const raw of products) {
-        const p = normalizeCatalogProduct(raw);
+        const p = this.adapter.normalizeCatalogProduct(raw);
         if (!p.id) continue;
         await c.query(
           `INSERT INTO products (account_id, poster_product_id, name, category_name, workshop_id, modifications, hidden, photo,
@@ -175,12 +175,12 @@ export class SyncEngine extends EventEmitter {
       try {
         const raw = await this.poster.getProduct(id);
         const p = Array.isArray(raw) ? raw[0] : raw;
-        const recipe = normalizeRecipe(p);
+        const recipe = this.adapter.normalizeRecipe(p);
         await query(
           `UPDATE products SET recipe = $3, recipe_fetched_at = now(),
              cooking_seconds = COALESCE($4, cooking_seconds), description = COALESCE($5, description)
            WHERE account_id = $1 AND poster_product_id = $2`,
-          [this.accountId, id, JSON.stringify(recipe), cookingSeconds(p?.cooking_time), p?.product_production_description || null]);
+          [this.accountId, id, JSON.stringify(recipe), this.adapter.cookingSeconds(p?.cooking_time), p?.product_production_description || null]);
       } catch (err) {
         this.fail(`recipe ${id}`, err);
       }
@@ -243,7 +243,7 @@ export class SyncEngine extends EventEmitter {
 
   async applyList(list, fetchedAt = null) {
     for (const raw of list) {
-      const t = normalizeTransaction(raw);
+      const t = this.adapter.normalizeTransaction(raw);
       if (!t.id) continue;
       if (!Array.isArray(raw.products)) { this.enqueue(t.id); continue; }
       await this.apply(t, { fetchedAt });
@@ -265,7 +265,7 @@ export class SyncEngine extends EventEmitter {
         try {
           const fetchedAt = new Date();
           const raw = await this.poster.getTransaction(id);
-          if (raw) await this.apply(normalizeTransaction(raw), { historyFallback: true, fetchedAt });
+          if (raw) await this.apply(this.adapter.normalizeTransaction(raw), { historyFallback: true, fetchedAt });
         } catch (err) {
           this.fail(`transaction ${id}`, err);
           // The pollers will pick it up again; no tight retry loop here.
@@ -319,7 +319,7 @@ export class SyncEngine extends EventEmitter {
       const list = await this.poster.getTransactions({ from: d, to: d, status: 0 });
       for (const raw of list) {
         if (!Array.isArray(raw.products) || Number(raw.status) === 1) continue;
-        await this.apply(normalizeTransaction(raw), { createUnits: false });
+        await this.apply(this.adapter.normalizeTransaction(raw), { createUnits: false });
         count++;
       }
     }
@@ -327,9 +327,10 @@ export class SyncEngine extends EventEmitter {
   }
 }
 
-// All venues of this installation: one SyncEngine per account with a Poster token.
+// All venues of this installation: one SyncEngine per account with a POS token.
 export class EngineManager extends EventEmitter {
-  constructor({ posterFor = createPosterClient } = {}) {
+  // posterFor: test hook that replaces the POS client for every venue.
+  constructor({ posterFor = null } = {}) {
     super();
     this.posterFor = posterFor;
     this.engines = new Map();
@@ -344,9 +345,10 @@ export class EngineManager extends EventEmitter {
   async restart(accountId) {
     this.engines.get(accountId)?.stop();
     this.engines.delete(accountId);
-    const acc = (await query('SELECT poster_token, active FROM accounts WHERE id = $1', [accountId])).rows[0];
+    const acc = (await query('SELECT poster_token, active, pos_kind FROM accounts WHERE id = $1', [accountId])).rows[0];
     if (!acc?.active || !acc.poster_token) return null;
-    const engine = new SyncEngine({ accountId, poster: this.posterFor(acc.poster_token) });
+    const adapter = posAdapter(acc.pos_kind);
+    const engine = new SyncEngine({ accountId, poster: (this.posterFor ?? adapter.createClient)(acc.poster_token), adapter });
     engine.on('changed', (e) => this.emit('changed', { accountId, ...e }));
     engine.on('health', (h) => this.emit('health', { accountId, health: h }));
     this.engines.set(accountId, engine);
@@ -357,7 +359,7 @@ export class EngineManager extends EventEmitter {
   get(accountId) { return this.engines.get(accountId) ?? null; }
 
   health(accountId) {
-    return this.get(accountId)?.getHealth() ?? { ok: false, lastError: 'Poster не подключён', queue: 0 };
+    return this.get(accountId)?.getHealth() ?? { ok: false, lastError: 'Касса не подключена', queue: 0 };
   }
 
   stopAll() { for (const e of this.engines.values()) e.stop(); }

@@ -43,7 +43,7 @@ jobs:
         run: |
           ssh -i ~/.ssh/id_deploy "$USER_AT@$HOST" "mkdir -p '$DIR'"
           rsync -az --delete -e "ssh -i ~/.ssh/id_deploy" \
-            --exclude .git --exclude node_modules --exclude .env --exclude backups --exclude 'pos-app/.cert' \
+            --exclude .git --exclude node_modules --exclude .env --exclude backups \
             ./ "$USER_AT@$HOST:$DIR/"
       - name: Update and restart
         run: ssh -i ~/.ssh/id_deploy "$USER_AT@$HOST" "cd '$DIR' && chmod +x install.sh scripts/*.sh && sudo ./install.sh"

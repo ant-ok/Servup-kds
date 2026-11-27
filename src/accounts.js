@@ -14,11 +14,11 @@ export const DEFAULT_SETTINGS = {
 };
 
 // preset 'bar': one bar screen. 'restaurant': kitchen + bar + expo pass. 'fastfood': kitchen + pickup counter.
-export async function createAccount({ name, posterAccount = null, token = null, password = null, preset = 'bar' }, client) {
+export async function createAccount({ name, posterAccount = null, token = null, password = null, preset = 'bar', posKind = 'poster' }, client) {
   const run = async (c) => {
     const acc = (await c.query(
-      `INSERT INTO accounts (name, poster_account, poster_token, admin_password) VALUES ($1,$2,$3,$4) RETURNING id, name`,
-      [name, posterAccount, token, password ? await hashPassword(password) : null])).rows[0];
+      `INSERT INTO accounts (name, poster_account, poster_token, admin_password, pos_kind) VALUES ($1,$2,$3,$4,$5) RETURNING id, name`,
+      [name, posterAccount, token, password ? await hashPassword(password) : null, posKind])).rows[0];
     const settings = { ...DEFAULT_SETTINGS, kds_started_at: new Date().toISOString(),
       maker_title: { restaurant: 'Сотрудник', fastfood: 'Повар' }[preset] ?? 'Бармен',
       quick_service: preset === 'fastfood' };

@@ -195,3 +195,12 @@ test('delivery services are recognised by comment, employee or client; the first
   assert.equal(aggregatorOf({ comment: 'Курьер Wolt' }, rules).name, 'Своя доставка');
   assert.equal(aggregatorOf({ comment: 'wolt' }, []), null, 'rules switched off');
 });
+
+test('POS adapters: Poster is registered; an unknown POS is refused', async () => {
+  const { posAdapter, POS_KINDS, posLabel } = await import('../src/pos/index.js');
+  assert.deepEqual(POS_KINDS, ['poster']);
+  const a = posAdapter('poster');
+  for (const f of ['createClient', 'normalizeTransaction', 'normalizeCatalogProduct', 'normalizeRecipe', 'cookingSeconds']) assert.equal(typeof a[f], 'function', f);
+  assert.equal(posLabel('poster'), 'Poster');
+  assert.throws(() => posAdapter('square'), /Неизвестная касса/);
+});

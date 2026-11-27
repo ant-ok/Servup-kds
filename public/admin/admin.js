@@ -335,16 +335,13 @@ views.devices = async () => {
   const list = await api('/devices');
   const view = $('view');
   view.innerHTML = '';
-  const c = card('Экраны и кассы', '<button class="small" id="addDev">+ Экран</button> <button class="light small" id="addPos">+ Касса Poster</button>');
+  const c = card('Экраны', '<button class="small" id="addDev">+ Экран</button>');
   const stOptions = (sel) => `<option value="">Все станции</option>${stationsCache.map((st) =>
     `<option value="${st.id}" ${st.id === sel ? 'selected' : ''}>${esc(st.name)}${st.kind === 'expo' ? ' (раздача)' : ''}</option>`).join('')}`;
-  c.insertAdjacentHTML('beforeend', `<p class="muted"><b>Экран</b> — планшет или ТВ на станции. <b>Касса Poster</b> — кнопка «KDS» прямо в терминале
-    Poster: официант видит готовность заказа, а бармен у кассы может работать с экраном станции, не отходя от неё.
-    Нужно, чтобы приложение KDS было установлено в Poster.</p>
+  c.insertAdjacentHTML('beforeend', `<p class="muted">Планшет или телевизор на станции. Заказы на него приходят с кассы заведения сами; кассиру отдельный экран не нужен.</p>
     <p class="muted">Новое устройство будет показывать: <select id="newStation">${stOptions(stationsCache[0]?.id)}</select></p><div id="newDev"></div>`);
   c.appendChild(table([
     { key: 'name', title: 'Название' },
-    { key: 'kind', title: 'Тип', fmt: (v, r) => (v === 'pos' ? `Касса Poster${r.poster_tablet_id ? ` №${r.poster_tablet_id}` : ''}` : 'Экран') },
     { key: 'station_id', title: 'Показывает', html: (r) => `<select data-dst="${r.id}">${stOptions(r.station_id)}</select>` },
     { key: 'last_seen_at', title: 'Последняя связь', fmt: dt },
     { key: 'active', title: '', html: (r) => (r.active
@@ -353,32 +350,28 @@ views.devices = async () => {
   ], list));
   view.appendChild(c);
 
-  const showCode = (d, kind) => {
+  const showCode = (d) => {
     const link = d.token ? `${location.origin}/kds/#pair=${d.token}` : null;
     c.querySelector('#newDev').innerHTML = `<div class="card">
       <p>Код подключения (действует 15 минут, один раз):</p>
       <p style="font-size:40px;letter-spacing:8px;font-weight:700;margin:8px 0">${esc(d.pair_code)}</p>
-      <p class="muted">${kind === 'pos'
-        ? 'В кассе Poster нажмите кнопку «KDS» и введите этот код.'
-        : 'Откройте на устройстве адрес <code>' + esc(location.origin) + '/kds/</code> и введите код.'}</p>
+      <p class="muted">Откройте на устройстве адрес <code>${esc(location.origin)}/kds/</code> и введите код.</p>
       ${link ? `<p class="muted">Или откройте на устройстве ссылку (покажется один раз): <code>${esc(link)}</code>
         <button class="light small" id="copy">Копировать</button></p>` : ''}</div>`;
     c.querySelector('#copy')?.addEventListener('click', () => navigator.clipboard?.writeText(link).then(() => toast('Скопировано')));
   };
-  const add = (kind) => run(async () => {
-    const name = prompt(kind === 'pos' ? 'Название кассы' : 'Название экрана',
-      kind === 'pos' ? 'Касса у бара' : `${stationsCache[0]?.name ?? 'Экран'} — планшет`);
+  const add = () => run(async () => {
+    const name = prompt('Название экрана', `${stationsCache[0]?.name ?? 'Экран'} — планшет`);
     if (!name) return;
-    const d = await api('/devices', { method: 'POST', body: { name, kind, station_id: c.querySelector('#newStation').value || null } });
-    showCode(d, kind);
+    const d = await api('/devices', { method: 'POST', body: { name, station_id: c.querySelector('#newStation').value || null } });
+    showCode(d);
   });
-  c.querySelector('#addDev').onclick = add('screen');
-  c.querySelector('#addPos').onclick = add('pos');
+  c.querySelector('#addDev').onclick = add();
   c.querySelectorAll('[data-code]').forEach((b) => {
     b.onclick = run(async () => {
       if (!confirm('Выдать новый код? После подключения по нему старое устройство отключится.')) return;
       const d = await api(`/devices/${b.dataset.code}/code`, { method: 'POST', body: {} });
-      showCode(d, list.find((x) => String(x.id) === b.dataset.code)?.kind);
+      showCode(d);
     });
   });
   c.querySelectorAll('[data-dst]').forEach((el) => {

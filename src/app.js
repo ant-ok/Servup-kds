@@ -10,7 +10,7 @@ import {
   hashPassword, pinAttemptAllowed, pinFailed, pinLookup, newToken, hmac, oauthState, checkOauthState,
   newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed,
 } from './auth.js';
-import { orderStatus } from './pos.js';
+import { POS_KINDS } from './pos/index.js';
 import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
@@ -62,7 +62,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   };
-  app.use(['/api/kds', '/api/pos', '/api/pair'], cors);
+  app.use(['/api/kds', '/api/pair'], cors);
   // Cookie-authenticated areas: a write must be a JSON request. Browsers let
   // another site send forms and text/plain, never application/json, without CORS.
   app.use(['/api/admin', '/api/platform'], (req, res, next) => {
@@ -285,26 +285,6 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   app.use('/api/kds', kds);
-
-  // ---- Poster register app ------------------------------------------------------
-  const pos = express.Router();
-  pos.use(requireDevice);
-  const ids = (v) => String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-  pos.get('/order-status', async (req, res) => {
-    res.json(await orderStatus(req.device.account_id, { ids: ids(req.query.ids), table: req.query.table || null, tablet: req.query.tablet ?? null }));
-  });
-  // The register tells us a check changed (closed, sent): fetch it now instead
-  // of waiting for the webhook or the next poll.
-  pos.post('/event', async (req, res) => {
-    const engine = engines.get(req.device.account_id);
-    const list = ids((req.body?.ids ?? []).join?.(',') ?? req.body?.ids).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (engine) {
-      for (const id of list.slice(0, 20)) engine.enqueue(id);
-      if (!list.length) engine.pollOpen().catch((err) => engine.fail('pos event', err));
-    }
-    res.json({ ok: true, queued: list.length });
-  });
-  app.use('/api/pos', pos);
 
   // ---- Venue admin --------------------------------------------------------------
   // Sign in by Poster account name (or venue id) and password; or via Poster OAuth.
@@ -595,12 +575,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (!s) throw new ActionError('Станция не найдена', 404);
     return s.id;
   };
-  // A new screen or register gets both a link (with a token) and a 6-digit
+  // A new screen gets both a link (with a token) and a 6-digit
   // code valid for 15 minutes: open the link on the device, or type the code.
   admin.post('/devices', async (req, res) => {
     const token = newToken();
-    const kind = req.body?.kind === 'pos' ? 'pos' : 'screen';
-    const name = String(req.body?.name ?? '').trim() || (kind === 'pos' ? 'Касса Poster' : 'Экран');
+    const kind = 'screen';
+    const name = String(req.body?.name ?? '').trim() || 'Экран';
     const stationId = await ownStation(A(req), req.body?.station_id);
     const code = newPairCode();
     const { rows } = await query(
@@ -731,7 +711,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   platform.use(requirePlatform);
   platform.get('/accounts', async (req, res) => {
     const { rows } = await query(
-      `SELECT a.id, a.name, a.poster_account, a.active, a.created_at, a.poster_token IS NOT NULL AS connected,
+      `SELECT a.id, a.name, a.poster_account, a.pos_kind, a.active, a.created_at, a.poster_token IS NOT NULL AS connected,
          (SELECT count(*) FROM devices d WHERE d.account_id = a.id AND d.active) AS devices,
          (SELECT max(d.last_seen_at) FROM devices d WHERE d.account_id = a.id) AS last_screen_at,
          (SELECT count(*) FROM units u WHERE u.account_id = a.id AND u.created_at > now() - interval '1 day') AS portions_24h
@@ -744,6 +724,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const acc = await createAccount({
       name: String(b.name).trim(), posterAccount: b.poster_account ? String(b.poster_account).trim() : null,
       token: b.token || null, password: b.password || null, preset: PRESETS.includes(b.preset) ? b.preset : 'bar',
+      posKind: POS_KINDS.includes(b.pos_kind) ? b.pos_kind : 'poster',
     });
     await engines.restart(acc.id);
     res.json(acc);

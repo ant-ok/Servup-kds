@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KDS для Poster — демо</title>
+<title>Servup KDS — демо</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
@@ -49,12 +49,12 @@ h1, h2, h3 { text-wrap: balance; margin: 0; font-weight: 600; }
 .rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
   margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
-.rail-in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 14px 20px; min-height: 56px; }
+.rail-in { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 14px 20px; min-height: 56px; }
 .mark { display: flex; align-items: baseline; gap: 8px; font: 700 17px var(--f-mono); letter-spacing: .04em; }
 .mark small { font: 400 13px var(--f-ui); letter-spacing: 0; color: var(--muted); }
 .live { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); align-self: center; box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 60%, transparent); animation: pulse 2.4s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
-.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .tabs::-webkit-scrollbar { display: none; }
 .tab { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; white-space: nowrap; font-weight: 500; }
 .tab:hover { color: var(--fg); background: var(--surface); }
@@ -169,45 +169,6 @@ button.sum-row:hover { background: var(--surface-2); }
 .sum-row .t em { display: block; font: normal 400 12px var(--f-ui); color: var(--accent); }
 .sum-note { color: var(--muted); font-size: 12px; }
 
-/* ---- Poster register mock (light, like the real one) ---- */
-.pos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.pos-pane { background: #F5F6F8; color: #1B2130; border-radius: 14px; padding: 16px; }
-.pos-pane h2 { font-size: 16px; color: #1B2130; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.pos-pane h2 span { font: 500 11px var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: #77808F; }
-.pos-pane select, .pos-pane input { background: #fff; color: #1B2130; border-color: #D8DCE3; }
-.pos-fields { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.pos-fields label { display: grid; gap: 4px; font-size: 12px; color: #6B7485; }
-.pos-fields label.grow { flex: 1; min-width: 140px; }
-.menu-group { margin-bottom: 12px; }
-.menu-group h3 { font: 500 11px var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: #77808F; margin-bottom: 6px; }
-.menu { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
-.prod { background: #fff; border: 1px solid #E2E5EA; border-radius: 10px; padding: 10px; text-align: left; color: #1B2130; display: grid; gap: 2px; }
-.prod:hover { border-color: #3D6FE0; }
-.prod b { font-weight: 500; font-size: 14px; }
-.prod span { font: 500 12px var(--f-mono); color: #6B7485; }
-.cart { list-style: none; margin: 0; padding: 0; }
-.cart li { display: flex; gap: 8px; align-items: center; padding: 9px 0; border-bottom: 1px solid #E5E7EC; font-size: 14px; }
-.cart li .q { font: 700 13px var(--f-mono); min-width: 28px; }
-.cart li .nm { flex: 1; min-width: 0; }
-.cart li .nm small { display: block; color: #7A8394; }
-.cart li .pr { font: 500 13px var(--f-mono); }
-.cart li button { color: #B42318; font-weight: 700; padding: 2px 8px; }
-.cart-total { display: flex; justify-content: space-between; margin: 12px 0; font-weight: 600; }
-.pos-btn { width: 100%; padding: 13px; border-radius: 10px; background: #2FA866; color: #fff; font-weight: 600; font-size: 16px; }
-.pos-btn:disabled { background: #BCC3CD; cursor: not-allowed; }
-.checks { display: grid; gap: 8px; margin-top: 16px; }
-.check { background: #fff; border: 1px solid #E2E5EA; border-radius: 10px; padding: 10px 12px; }
-.check-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-.check-row b { font-weight: 600; }
-.check .mini { color: #6B7485; font: 500 12px var(--f-mono); }
-.check .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.check .acts button { padding: 7px 10px; border-radius: 8px; background: #EEF1F6; font-size: 13px; font-weight: 500; color: #1B2130; }
-.check .acts button.kds { background: #1B2130; color: #fff; }
-.check .acts button.pay { background: #2FA866; color: #fff; }
-.check .lines { margin-top: 6px; font-size: 13px; color: #404858; display: grid; gap: 2px; }
-.check .lines span { display: flex; justify-content: space-between; gap: 8px; }
-.check .lines button { color: #B42318; font-size: 12px; }
-
 /* ---- reports ---- */
 .reports { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); align-items: start; }
 .rcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
@@ -259,6 +220,8 @@ tfoot td { font-weight: 600; border-bottom: 0; }
 .badge.agg { color: #fff; }
 .tab.pulse, .pulse-btn { box-shadow: 0 0 0 2px var(--accent); animation: ring 1.4s infinite; }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 10px transparent; } }
+.new-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); color: var(--fg); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.new-btn:hover { border-color: var(--accent); }
 .tour-btn { padding: 7px 12px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 13px; white-space: nowrap; }
 .tour { position: fixed; z-index: 15; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   width: 340px; max-width: calc(100vw - 32px); background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 14px 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
@@ -296,8 +259,9 @@ body.touring { padding-bottom: 320px; }
   .summary { width: 100%; position: static; }
 }
 @media (max-width: 700px) {
-  .rail-in { grid-template-columns: 1fr auto auto; grid-template-areas: "mark tour demo" "tabs tabs tabs"; gap: 6px 10px; padding-top: 10px; }
-  .mark { grid-area: mark; } .demo { grid-area: demo; } .tour-btn { grid-area: tour; } .tabs { grid-area: tabs; margin-inline: -4px; padding-bottom: 8px; }
+  .rail-in { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "mark demo" "btns btns" "tabs tabs"; gap: 8px 10px; padding-top: 10px; }
+  .mark { grid-area: mark; } .demo { grid-area: demo; justify-self: end; } .tabs { grid-area: tabs; min-width: 0; margin-inline: -4px; padding-bottom: 8px; }
+  .new-btn { grid-area: btns; justify-self: start; } .tour-btn { grid-area: btns; justify-self: end; }
   .tour { left: max(16px, env(safe-area-inset-left, 0px)); width: auto; padding: 10px 12px; }
   .tour li:not(.now) { display: none; }
   .tour ol { margin-top: 6px; }
@@ -314,9 +278,8 @@ body.touring { padding-bottom: 320px; }
 
 <header class="rail">
   <div class="rail-in">
-    <div class="mark"><span class="live" aria-hidden="true"></span>KDS<small>для Poster</small></div>
+    <div class="mark"><span class="live" aria-hidden="true"></span>KDS<small>демо</small></div>
     <nav class="tabs" id="tabs" aria-label="Экраны">
-      <a class="tab" href="#pos" data-view="pos">Касса</a>
       <a class="tab" href="#bar" data-view="bar">Бар <span class="count" id="c-bar">0</span></a>
       <a class="tab" href="#kitchen" data-view="kitchen">Кухня <span class="count" id="c-kitchen">0</span></a>
       <a class="tab" href="#pass" data-view="pass">Раздача <span class="count" id="c-pass">0</span></a>
@@ -324,6 +287,7 @@ body.touring { padding-bottom: 320px; }
       <a class="tab" href="#reports" data-view="reports">Отчёты</a>
     </nav>
     <button class="tour-btn" id="tourBtn">▶ Путь заказа</button>
+    <button class="new-btn" id="newOrder" title="Так приходит заказ с кассы">+ Заказ с кассы</button>
     <details class="demo" id="demo"><summary>Демо</summary>
       <div class="demo-pop">
         <div class="toggle"><span id="lbl-auto">Новые заказы сами</span><button class="switch" id="auto" aria-pressed="true" aria-labelledby="lbl-auto"></button></div>
@@ -373,7 +337,7 @@ const MIN = 60e3;
 
 function emptyState() {
   return { seq: 1, checks: [], tickets: [], units: [], shift: { bar: ['Иван', 'Кристьян'], kitchen: ['Мария', 'Кадри'], pass: ['Анна', 'Март'] },
-    auto: true, bots: false, filter: null, summary: { bar: true, kitchen: false }, sumTab: 'items', cart: [], log: [] };
+    auto: true, bots: false, filter: null, summary: { bar: true, kitchen: false }, sumTab: 'items', log: [] };
 }
 
 // ---- domain ------------------------------------------------------------------
@@ -478,11 +442,10 @@ function seed() {
   const tk = openCheck('', 'Анна', '', t0 - 3 * MIN, 'takeaway');
   punch(tk, [{ pid: 'lat', qty: 1 }], t0 - 3 * MIN);
   const ut = S.units.filter((u) => u.checkId === tk.id); act('ready', ut, 'Иван'); ut.forEach((u) => { u.takenAt = t0 - 150e3; u.readyAt = t0 - 60e3; });
-  S.cart = [{ pid: 'neg', qty: 2 }, { pid: 'fri', qty: 1 }];
 }
 
 // ---- persistence (per viewer, optional) ---------------------------------------------
-const KEY = 'kds-demo-v3';
+const KEY = 'kds-demo-v4';
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* demo works without it */ } }
 function load() {
   try {
@@ -542,42 +505,8 @@ function recipeDialog(pid, portions) {
     ${p.how ? `<div class="note">${esc(p.how)}</div>` : ''}
     <p class="nodata" style="margin-top:10px">Норма: ${mmss(p.norm * 1000)} · ставка за порцию: ${eur(p.rate)} · состав из техкарты Poster</p>` });
 }
-function readinessDialog(check) {
-  let timer;
-  const d = dialog({ title: 'Готовность заказа', light: true, onClose: () => clearInterval(timer) });
-  const draw = () => {
-    const us = S.units.filter((u) => u.checkId === check.id && u.status !== 'cancelled');
-    const ready = us.filter((u) => u.status === 'ready').length;
-    const tks = S.tickets.filter((t) => t.checkId === check.id && S.units.some((u) => u.ticketId === t.id && u.status !== 'cancelled'));
-    const served = tks.length && tks.every((t) => t.servedAt);
-    const head = served ? `<div class="ready-big ok">Отдано</div>` : ready === us.length && us.length
-      ? `<div class="ready-big ok">Всё готово — можно забирать</div>` : `<div class="ready-big wait">Готово ${ready} из ${us.length}</div>`;
-    const stations = ['kitchen', 'bar'].map((st) => {
-      const x = us.filter((u) => stOf(u) === st);
-      if (!x.length) return '';
-      const r = x.filter((u) => u.status === 'ready').length;
-      const tk = x.filter((u) => u.status === 'taken').length;
-      return `<div class="stbox"><div style="display:flex;justify-content:space-between"><b>${STATIONS[st]}</b><span>${r}/${x.length}${tk ? ` · готовят ${tk}` : ''}${x.length - r - tk ? ` · ждут ${x.length - r - tk}` : ''}</span></div>
-        <div class="bar"><i style="width:${Math.round((r / x.length) * 100)}%"></i></div></div>`;
-    }).join('');
-    const list = us.map((u) => {
-      const who = u.status === 'ready' ? u.readyBy : u.status === 'taken' ? u.takenBy : '';
-      return `<li><span>${esc(unitLabel(u))}${u.mod ? ` <small style="color:#7A8394">${esc(u.mod)}</small>` : ''}</span>
-        <span class="s-${u.status}">${{ ready: 'готово', taken: 'готовят', new: 'ждёт' }[u.status]}${who ? ` · ${esc(who)}` : ''}</span></li>`;
-    }).join('');
-    const first = Math.min(...us.map((u) => u.createdAt));
-    d.body.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px">${esc(titleOf(check))}</b>
-      <span style="color:#6B7485;font-size:13px" class="num">${us.length ? mmss(now() - first) : '0:00'} с заказа</span></div>${head}${stations}<ul class="ulist">${list}</ul>
-      <p style="color:#6B7485;font-size:12px;margin:10px 0 0">Так это окно выглядит по кнопке «Готовность» в кассе Poster. Обновляется само.</p>`;
-  };
-  draw();
-  timer = setInterval(() => { if (!$('#ov')) return clearInterval(timer); draw(); }, 1000);
-}
-
-// ---- views ----------------------------------------------------------------------------------
 const HINTS = {
-  pos: 'Соберите заказ и нажмите <b>«Пробить»</b>: он появится на экранах бара и кухни. Тип заказа «С собой», Wolt или Bolt — номер вместо стола.',
-  bar: 'Касание по позиции — <b>взял</b>, ещё касание — <b>готово</b>. Порция записывается на того, кто взял.',
+  bar: 'Заказы приходят с кассы сами (кнопка <b>«+ Заказ с кассы»</b> изображает это). Касание по позиции — <b>взял</b>, ещё касание — <b>готово</b>. Порция записывается на того, кто взял.',
   kitchen: 'Одинаковые блюда собраны в одну строку. Таймер у позиции идёт от «взял» до нормы.',
   pass: 'Здесь весь заказ целиком. Когда всё готово, карточка зеленеет — нажмите <b>«Отдано»</b>.',
   tv: 'Телевизор у стойки: номера заказов «с собой» и доставки. Готовый номер переходит вправо — коснитесь его, когда гость забрал.',
@@ -585,6 +514,7 @@ const HINTS = {
 };
 let view = 'bar';
 function setView(v) {
+  if (v === 'pos') v = 'bar';
   view = HINTS[v] ? v : 'bar';
   document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-current', t.dataset.view === view ? 'page' : 'false'));
   S.filter = null;
@@ -594,8 +524,7 @@ function setView(v) {
 function render() {
   $('#hint').innerHTML = HINTS[view];
   const v = $('#view');
-  if (view === 'pos') renderPos(v);
-  else if (view === 'reports') renderReports(v);
+  if (view === 'reports') renderReports(v);
   else if (view === 'pass') renderPass(v);
   else if (view === 'tv') renderTv(v);
   else renderStation(v, view);
@@ -830,79 +759,27 @@ function renderTv(v) {
   v.querySelectorAll('[data-take]').forEach((b) => { b.onclick = () => { const c = checkOf(+b.dataset.take); pickWho('pass', `Кто отдаёт: ${titleOf(c)}?`, (who) => { serve(c, who); render(); }); }; });
 }
 
-// Register: build an order and send it, manage open checks.
-let posTable = '6';
-let posWaiter = 'Анна';
-let posComment = '';
-let posMode = 'hall';
-function renderPos(v) {
-  const cartSum = S.cart.reduce((s, i) => s + P[i.pid].price * i.qty, 0);
-  const open = S.checks.filter((c) => c.status === 'open');
-  v.innerHTML = `<div class="pos">
-    <section class="pos-pane" aria-label="Новый заказ">
-      <h2>Новый заказ <span>так выглядит касса Poster</span></h2>
-      <div class="pos-fields">
-        <label>Заказ<select id="f-mode">${Object.entries(MODES).map(([k, n]) => `<option value="${k}" ${k === posMode ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-        ${posMode === 'hall' ? `<label>Стол<select id="f-table">${Array.from({ length: 14 }, (_, i) => String(i + 1)).map((n) => `<option ${n === posTable ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
-        <label>Официант<select id="f-waiter">${WAITERS.map((n) => `<option ${n === posWaiter ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
-        <label class="grow">Комментарий<input id="f-comment" value="${esc(posComment)}" placeholder="например: аллергия на орехи"></label>
-      </div>
-      ${['bar', 'kitchen'].map((st) => `<div class="menu-group"><h3>${st === 'bar' ? 'Бар' : 'Кухня'}</h3><div class="menu">
-        ${PRODUCTS.filter((p) => p.st === st).flatMap((p) => [{ p, mod: null }, ...(p.mods || []).map((m) => ({ p, mod: m }))])
-          .map(({ p, mod }) => `<button class="prod" data-pid="${p.id}" data-mod="${esc(mod || '')}"><b>${esc(p.name)}</b>${mod ? `<span style="color:#B7791F">${esc(mod)}</span>` : ''}<span>${eur(p.price)}</span></button>`).join('')}
-      </div></div>`).join('')}
-    </section>
-    <section class="pos-pane" aria-label="Чек">
-      <h2>${posMode === 'hall' ? `Стол ${esc(posTable)}` : MODES[posMode]} <span>${posMode !== 'hall' ? 'номер заказа вместо стола' : S.checks.some((c) => c.status === 'open' && isHall(c) && c.table === posTable) ? 'добавится к открытому чеку как дозаказ' : 'новый чек'}</span></h2>
-      <ul class="cart">${S.cart.map((i, idx) => `<li><span class="q">${i.qty}×</span><span class="nm">${esc(P[i.pid].name)}${i.mod ? `<small>${esc(i.mod)}</small>` : ''}</span>
-        <span class="pr">${eur(P[i.pid].price * i.qty)}</span><button data-rm="${idx}" aria-label="Убрать">−</button></li>`).join('') || '<li style="color:#7A8394">Нажмите на позиции слева</li>'}</ul>
-      <div class="cart-total"><span>Итого</span><span class="num">${eur(cartSum)}</span></div>
-      <button class="pos-btn" id="send" ${S.cart.length ? '' : 'disabled'}>Пробить и отправить на KDS</button>
-      <div class="checks">${open.map((c) => {
-        const us = S.units.filter((u) => u.checkId === c.id && u.status !== 'cancelled');
-        const ready = us.filter((u) => u.status === 'ready').length;
-        const lines = new Map();
-        for (const u of us) { const k = `${u.pid}|${u.mod || ''}`; lines.set(k, { pid: u.pid, mod: u.mod, n: (lines.get(k)?.n || 0) + 1 }); }
-        return `<div class="check"><div class="check-row"><b>${esc(titleOf(c))} · чек ${c.id}</b><span class="mini">${esc(c.waiter)} · ${eur(checkSum(c))} · готово ${ready}/${us.length}</span></div>
-          <div class="lines">${[...lines.values()].map((l) => `<span><span>${l.n}× ${esc(P[l.pid].name)}${l.mod ? ` (${esc(l.mod)})` : ''}</span>
-            <button data-del="${c.id}|${l.pid}|${esc(l.mod || '')}">убрать 1</button></span>`).join('')}</div>
-          <div class="acts"><button class="kds" data-ready="${c.id}">Готовность</button><button class="pay" data-pay="${c.id}">Оплатить и закрыть</button></div></div>`;
-      }).join('')}</div>
-    </section></div>`;
-  $('#f-mode').onchange = (e) => { posMode = e.target.value; render(); };
-  const ft = $('#f-table'); if (ft) ft.onchange = (e) => { posTable = e.target.value; render(); };
-  $('#f-waiter').onchange = (e) => { posWaiter = e.target.value; };
-  $('#f-comment').oninput = (e) => { posComment = e.target.value; };
-  v.querySelectorAll('[data-pid]').forEach((b) => {
-    b.onclick = () => {
-      const mod = b.dataset.mod || null;
-      const it = S.cart.find((i) => i.pid === b.dataset.pid && (i.mod || null) === mod);
-      if (it) it.qty++; else S.cart.push({ pid: b.dataset.pid, mod, qty: 1 });
-      render();
-    };
-  });
-  v.querySelectorAll('[data-rm]').forEach((b) => { b.onclick = () => { const i = S.cart[+b.dataset.rm]; if (--i.qty <= 0) S.cart.splice(+b.dataset.rm, 1); render(); }; });
-  $('#send').onclick = () => {
-    let c = posMode === 'hall' ? S.checks.find((x) => x.status === 'open' && isHall(x) && x.table === posTable) : null;
-    const addition = !!c;
-    if (!c) c = openCheck(posMode === 'hall' ? posTable : '', posWaiter, posComment.trim(), now(), posMode);
-    else if (posComment.trim()) c.comment = posComment.trim();
-    punch(c, S.cart);
-    const where = [...new Set(S.cart.map((i) => STATIONS[P[i.pid].st]))].join(' и ');
-    S.cart = []; posComment = '';
-    toast(`${addition ? 'Дозаказ' : 'Заказ'} ${titleOf(c)} ушёл на экран: ${where}`);
-    render();
-  };
-  v.querySelectorAll('[data-ready]').forEach((b) => { b.onclick = () => readinessDialog(checkOf(+b.dataset.ready)); });
-  v.querySelectorAll('[data-pay]').forEach((b) => { b.onclick = () => { const c = checkOf(+b.dataset.pay); closeCheck(c); toast(`Чек ${titleOf(c)} закрыт: ${eur(checkSum(c))}`); render(); }; });
-  v.querySelectorAll('[data-del]').forEach((b) => {
-    b.onclick = () => {
-      const [cid, pid, mod] = b.dataset.del.split('|');
-      const u = removePortion(+cid, pid, mod || null);
-      if (u) toast(u.madeThenRemoved ? `${P[pid].name} уже был приготовлен — попадёт в «Контроль»` : `${P[pid].name} снят с экрана`);
-      render();
-    };
-  });
+// A new order "from the POS": the demo has no register of its own; in the real
+// system orders arrive from whichever POS the venue uses.
+const SAMPLE_ORDERS = [
+  { mode: 'hall', items: [['moj', 2], ['neg', 1], ['bur', 1, 'Без лука']], comment: '' },
+  { mode: 'takeaway', items: [['bur', 1], ['fri', 1], ['lat', 1]], comment: '' },
+  { mode: 'wolt', items: [['bur', 2], ['fri', 2]], comment: 'Wolt #K7' },
+  { mode: 'hall', items: [['cae', 1, 'Без гренок'], ['pas', 1], ['bee', 2]], comment: 'Аллергия на орехи' },
+  { mode: 'bolt', items: [['pas', 1], ['lat', 1, 'Овсяное молоко']], comment: 'Bolt Food #4471' },
+  { mode: 'hall', items: [['lat', 2], ['fri', 1]], comment: 'Один латте — на вынос' },
+];
+let sampleIdx = 0;
+function newOrderFromPos() {
+  const o = SAMPLE_ORDERS[sampleIdx++ % SAMPLE_ORDERS.length];
+  const free = Array.from({ length: 14 }, (_, i) => String(i + 1)).filter((n) => !S.checks.some((c) => c.status === 'open' && isHall(c) && c.table === n));
+  const mode = o.mode === 'hall' && !free.length ? 'takeaway' : o.mode;
+  const c = openCheck(mode === 'hall' ? pick(free) : '', pick(WAITERS), o.comment, now(), mode);
+  punch(c, o.items.map(([pid, qty, mod]) => ({ pid, qty, mod: mod || null })));
+  const where = [...new Set(o.items.map(([pid]) => STATIONS[P[pid].st]))].join(' и ');
+  toast(`${titleOf(c)} пришёл с кассы: ${where}`);
+  render();
+  return c;
 }
 
 // Reports, recomputed from the portions on every render.
@@ -1008,7 +885,6 @@ function autoStaff() {
 // Re-render only when nothing is being typed or shown in a dialog.
 function idleRender() {
   if ($('#ov')) return;
-  if (view === 'pos' && document.activeElement && document.activeElement.id === 'f-comment') return;
   render();
 }
 setInterval(() => { if (S.auto) { autoOrder(); idleRender(); } }, 16000);
@@ -1016,7 +892,7 @@ setInterval(() => { if (S.bots) { autoStaff(); idleRender(); } }, 4000);
 
 // ---- guided tour: one order from the register to the reports ---------------------------------
 const TOUR = [
-  { t: 'Касса', d: 'Добавьте блюда и нажмите «Пробить». Можно выбрать «С собой» или Wolt.', tab: 'pos', btn: '#send' },
+  { t: 'Заказ с кассы', d: 'Нажмите «+ Заказ с кассы» вверху: так заказ приходит с любой кассы, свой экран для кассира не нужен.' },
   { t: 'Экран станции', d: 'Заказ уже там. Откройте «Бар» или «Кухня» — вкладка подсвечена.' },
   { t: 'Взял', d: 'Коснитесь позиции вашего заказа и выберите, кто берёт.' },
   { t: 'Готово', d: 'Ещё касание — «готово». Отметьте все позиции заказа; если там и бар, и кухня — вкладка подсветится.' },
@@ -1026,9 +902,8 @@ const TOUR = [
 let T = null; // { step, since, checkId }
 function tourStart() {
   T = { step: 0, since: S.seq, checkId: null };
-  S.cart = [];
   if (S.auto || S.bots) { S.auto = false; S.bots = false; syncSwitches(); toast('Автозаказы на паузе, пока вы проходите путь'); }
-  setView('pos'); history.replaceState(null, '', '#pos');
+  setView('bar'); history.replaceState(null, '', '#bar');
 }
 function tourAdvance() {
   if (!T) return;
@@ -1060,11 +935,12 @@ function tourDraw() {
   $('#tourX').onclick = () => { T = null; tourDraw(); };
   // Point at where to tap next.
   const left = c ? [...new Set(S.units.filter((u) => u.checkId === c.id && isOpenU(u)).map(stOf))] : [];
-  const target = T.step === 0 ? 'pos' : T.step === 3 && !left.includes(view) ? left[0] : T.step === 1 ? (c && [...new Set(S.units.filter((u) => u.checkId === c.id).map(stOf))].find((x) => x !== view)) : T.step === 4 ? (c && !isHall(c) ? 'tv' : 'pass') : T.step === 5 ? 'reports' : null;
+  const target = T.step === 0 ? null : T.step === 3 && !left.includes(view) ? left[0] : T.step === 1 ? (c && [...new Set(S.units.filter((u) => u.checkId === c.id).map(stOf))].find((x) => x !== view)) : T.step === 4 ? (c && !isHall(c) ? 'tv' : 'pass') : T.step === 5 ? 'reports' : null;
   if (target && target !== view) document.querySelector(`.tab[data-view="${target}"]`)?.classList.add('pulse');
-  if (T.step === 0 && view === 'pos') $('#send')?.classList.add('pulse-btn');
+  if (T.step === 0) $('#newOrder')?.classList.add('pulse-btn');
 }
 $('#tourBtn').onclick = tourStart;
+$('#newOrder').onclick = newOrderFromPos;
 
 // ---- boot ------------------------------------------------------------------------------------
 function syncSwitches() { $('#auto').setAttribute('aria-pressed', S.auto); $('#bots').setAttribute('aria-pressed', S.bots); }

@@ -159,8 +159,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .pair { display: grid; gap: 10px; margin-top: 12px; }
 .pair input { font: 600 32px var(--mono); letter-spacing: 10px; text-align: center; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
-.embed .top { padding-top: 6px; }
-.embed .clock { display: none; }
 
 @media (max-width: 900px) {
   .summary { position: fixed; inset: 57px 0 0 auto; width: min(360px, 100vw); z-index: 8; box-shadow: -20px 0 40px rgba(0, 0, 0, .4); }
