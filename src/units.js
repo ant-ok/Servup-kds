@@ -81,12 +81,20 @@ const ACTIONS = {
 };
 
 // Runs fn once per op_id: a retried tap (bad Wi-Fi) returns the first result.
-async function once(c, opId, fn) {
+// The claim is one INSERT, so two copies of the same tap arriving together
+// cannot both run; the second waits for the first and reads its result.
+async function once(c, opId, accountId, fn) {
   if (!opId) throw new ActionError('Нет op_id', 400);
-  const done = (await c.query('SELECT result FROM applied_ops WHERE op_id = $1', [opId])).rows[0];
-  if (done) return done.result;
+  const claimed = (await c.query(
+    'INSERT INTO applied_ops (op_id, account_id, result) VALUES ($1, $2, $3) ON CONFLICT (op_id) DO NOTHING RETURNING op_id',
+    [opId, accountId, null])).rows[0];
+  if (!claimed) {
+    const done = (await c.query('SELECT result, account_id FROM applied_ops WHERE op_id = $1', [opId])).rows[0];
+    if (!done || done.account_id !== accountId) throw new ActionError('Этот op_id уже использован', 409);
+    return done.result;
+  }
   const result = await fn();
-  await c.query('INSERT INTO applied_ops (op_id, result) VALUES ($1, $2)', [opId, result]);
+  await c.query('UPDATE applied_ops SET result = $2 WHERE op_id = $1', [opId, result]);
   return result;
 }
 
@@ -95,7 +103,7 @@ export async function applyAction({ opId, token, action, unitIds, force = false,
   if (!Array.isArray(unitIds) || !unitIds.length) throw new ActionError('Не выбраны позиции', 400);
   const accountId = device.account_id;
 
-  return tx((c) => once(c, opId, async () => {
+  return tx((c) => once(c, opId, accountId, async () => {
     const emp = await sessionEmployee(c, token, accountId);
     const units = (await c.query(
       'SELECT * FROM units WHERE id = ANY($1::bigint[]) AND account_id = $2 ORDER BY id FOR UPDATE', [unitIds, accountId],
@@ -121,7 +129,7 @@ export async function applyAction({ opId, token, action, unitIds, force = false,
 // Expo: the order was handed to the guest (or undo that).
 export async function serveTicket({ opId, token, ticketId, undo = false, device }) {
   const accountId = device.account_id;
-  return tx((c) => once(c, opId, async () => {
+  return tx((c) => once(c, opId, accountId, async () => {
     const emp = await sessionEmployee(c, token, accountId);
     const t = (await c.query(
       `SELECT tk.*, t.poster_transaction_id FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id

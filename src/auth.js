@@ -36,7 +36,9 @@ export const signSession = (kind, subject) => {
 };
 function readSession(req, kind) {
   const m = (req.headers.cookie ?? '').match(new RegExp(`(?:^|;\\s*)${COOKIE[kind]}=([^;]+)`));
-  const [subject, exp, sig] = (m ? decodeURIComponent(m[1]) : '').split('.');
+  let raw = '';
+  try { raw = m ? decodeURIComponent(m[1]) : ''; } catch { raw = ''; }
+  const [subject, exp, sig] = raw.split('.');
   if (!subject || !(Number(exp) > Date.now()) || !safeEqual(sig, hmac(`${kind}.${subject}.${exp}`))) return null;
   return subject;
 }

@@ -95,11 +95,12 @@ export async function reconcileTransaction(client, accountId, t, opts) {
        waiter_poster_id=EXCLUDED.waiter_poster_id, waiter_name=EXCLUDED.waiter_name, spot_id=EXCLUDED.spot_id,
        tablet_id=COALESCE(EXCLUDED.tablet_id, transactions.tablet_id), sent_count=COALESCE(EXCLUDED.sent_count, transactions.sent_count), guests=EXCLUDED.guests, comment=EXCLUDED.comment,
        opened_at=COALESCE(EXCLUDED.opened_at, transactions.opened_at), closed_at=EXCLUDED.closed_at,
-       sum_total=EXCLUDED.sum_total, payed_sum=EXCLUDED.payed_sum, products_hash=EXCLUDED.products_hash,
+       sum_total=EXCLUDED.sum_total, payed_sum=EXCLUDED.payed_sum, products_hash=COALESCE(EXCLUDED.products_hash, transactions.products_hash),
        raw=EXCLUDED.raw, fetched_at=COALESCE(EXCLUDED.fetched_at, transactions.fetched_at), updated_at=now()
      RETURNING id`,
-    // Without units (history load, nightly re-read) the hash is not kept, so the
-    // next live sync still looks at the check and can put it on the screens.
+    // Without units (history load, nightly re-read) no hash is written: a new row
+    // stays "unseen" so the next live sync puts it on the screens, while a check
+    // that already went through the screens keeps its hash (COALESCE above).
     [accountId, t.id, t.status, t.tableName, t.hallName, t.waiterId, t.waiterName, t.spotId, t.tabletId, t.guests,
      t.comment, t.openedAt, t.closedAt, t.sum, t.payedSum, createUnits ? hash : null, t.raw, t.sentCount, fetchedAt],
   )).rows[0].id;

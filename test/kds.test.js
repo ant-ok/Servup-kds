@@ -11,6 +11,9 @@ after(() => db.pool.end());
 const today = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10); // business day with 06:00 start
 const range = (extra = {}) => ({ accountId: v.accountId, from: today(), to: today(), ...extra });
 const poll = (x = v) => x.engine.pollOpen();
+const setSetting = (key, value) => db.query(
+  `INSERT INTO settings (account_id, key, value) VALUES ($1, $2, $3)
+   ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value`, [v.accountId, key, JSON.stringify(value)]);
 
 test('order reaches the bar screen with table, waiter, only bar items', async () => {
   const id = v.fake.open({ table: '7', waiter: 1, comment: 'без льда' });
@@ -69,6 +72,48 @@ test('removing from check cancels untouched portions first, made ones are flagge
   assert.deepEqual(us.map((u) => u.status), ['cancelled', 'cancelled', 'cancelled']);
   assert.equal(us[0].made_then_removed, true);
   assert.equal(us[0].ready_by, a.id, 'who made it is preserved');
+});
+
+test('a check Poster no longer knows is closed as removed on the second miss, and is not re-fetched forever', async () => {
+  const id = v.fake.open();
+  v.fake.add(id, 10, 2);
+  await poll();
+  v.fake.transactions.delete(String(id)); // gone from Poster entirely: no status 3, "not found" on fetch
+  await poll(); // first miss: nothing changes yet (could be a race with Poster's own storage)
+  assert.ok((await unitsOf(v, id)).every((u) => u.status === 'new'));
+  await poll(); // second miss in a row: removed
+  assert.ok((await unitsOf(v, id)).every((u) => u.status === 'cancelled' && u.cancel_reason === 'check_removed'));
+  assert.equal((await db.query('SELECT status FROM transactions WHERE poster_transaction_id = $1', [id])).rows[0].status, 3);
+  const before = v.fake.transactionCalls ?? 0;
+  await poll();
+  assert.equal(v.fake.transactionCalls ?? 0, before, 'a removed check is not asked for again');
+});
+
+test('two copies of the same tap arriving together: one result, no error, no double credit', async () => {
+  const ivan = await staff(v, 'Иван', '1111');
+  const id = v.fake.open();
+  v.fake.add(id, 10, 1);
+  await poll();
+  const [u] = await unitsOf(v, id);
+  const call = () => units.applyAction({ opId: 'twin', token: ivan.token, action: 'ready', unitIds: [u.id], device: v.device });
+  const [r1, r2] = await Promise.all([call(), call()]);
+  assert.deepEqual(r1, r2);
+  assert.equal((await unitsOf(v, id))[0].status, 'ready');
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM audit_log WHERE action = $1', ['ready'])).rows[0].n, 1);
+});
+
+test('an op_id is tied to its venue: another venue cannot replay it to read the result', async () => {
+  const ivan = await staff(v, 'Иван', '1111');
+  const id = v.fake.open();
+  v.fake.add(id, 10, 1);
+  await poll();
+  const [u] = await unitsOf(v, id);
+  await units.applyAction({ opId: 'mine', token: ivan.token, action: 'ready', unitIds: [u.id], device: v.device });
+  const other = await venue();
+  const olga = await staff(other, 'Ольга', '3333');
+  const oid = other.fake.open(); other.fake.add(oid, 10, 1); await poll(other);
+  const [ou] = await unitsOf(other, oid);
+  await assert.rejects(units.applyAction({ opId: 'mine', token: olga.token, action: 'ready', unitIds: [ou.id], device: other.device }), /op_id/);
 });
 
 test('deleted check stays on screen as cancelled until dismissed', async () => {
@@ -321,6 +366,23 @@ test('venues are isolated: data, PINs and actions never cross', async () => {
   assert.equal((await reports.makers({ accountId: other.accountId, from: today(), to: today() })).length, 0);
 });
 
+test('a history re-read keeps the hash of checks already on the screens, so the fast poll does not re-fetch them all', async () => {
+  await setSetting('quick_service', true);
+  const id = v.fake.open();
+  v.fake.add(id, 10, 1);
+  await poll();
+  v.fake.close(id);
+  await poll(); // closed, seen through the screens
+  const hashBefore = (await db.query('SELECT products_hash FROM transactions WHERE poster_transaction_id = $1', [id])).rows[0].products_hash;
+  assert.ok(hashBefore);
+  await v.engine.backfill(new Date(Date.now() - 2 * 24 * 3600e3), new Date());
+  const hashAfter = (await db.query('SELECT products_hash FROM transactions WHERE poster_transaction_id = $1', [id])).rows[0].products_hash;
+  assert.equal(hashAfter, hashBefore);
+  const before = v.fake.transactionCalls ?? 0;
+  await poll();
+  assert.equal(v.fake.transactionCalls ?? 0, before, 'known closed checks are not fetched one by one');
+});
+
 test('nightly resync runs once at the start of the business day and fixes drift', async () => {
   const id = v.fake.open({ waiter: 1 });
   v.fake.add(id, 10, 2);
@@ -339,9 +401,6 @@ test('nightly resync runs once at the start of the business day and fixes drift'
 
 // ---- details from the Poster API typings -----------------------------------
 
-const setSetting = (key, value) => db.query(
-  `INSERT INTO settings (account_id, key, value) VALUES ($1, $2, $3)
-   ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value`, [v.accountId, key, JSON.stringify(value)]);
 
 test('"send to workshop" mode: portions appear only after the waiter sends them (or pays)', async () => {
   await setSetting('release_mode', 'on_send');

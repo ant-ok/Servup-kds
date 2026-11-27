@@ -15,7 +15,12 @@ docker compose stop app
 echo "→ Восстанавливаю $file"
 docker compose exec -T db psql -U kds -d postgres -c "DROP DATABASE IF EXISTS kds_restore" >/dev/null
 docker compose exec -T db psql -U kds -d postgres -c "CREATE DATABASE kds_restore" >/dev/null
-gunzip -c "$file" | docker compose exec -T db psql -q -U kds -d kds_restore >/dev/null
+if ! gunzip -c "$file" | docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U kds -d kds_restore >/dev/null; then
+  echo "Копия загрузилась с ошибкой: текущая база не тронута. Приложение запускается снова."
+  docker compose exec -T db psql -U kds -d postgres -c "DROP DATABASE IF EXISTS kds_restore" >/dev/null
+  docker compose start app
+  exit 1
+fi
 docker compose exec -T db psql -U kds -d postgres -c "DROP DATABASE kds" -c "ALTER DATABASE kds_restore RENAME TO kds" >/dev/null
 
 echo "→ Запускаю приложение"

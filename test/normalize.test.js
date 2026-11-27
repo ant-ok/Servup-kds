@@ -117,6 +117,8 @@ test('verifyWebhook: valid, tampered, wrong secret, data as string or object, no
   assert.equal(verifyWebhook({ ...body, object_id: 6, verify: sign(body) }), false);
   assert.equal(verifyWebhook({ ...body, verify: sign(body, 'other') }), false);
   assert.equal(verifyWebhook(body), false);
+  assert.equal(verifyWebhook({ ...body, verify: 'ж'.repeat(32) }), false, 'wrong shape is just invalid, never a throw');
+  assert.equal(verifyWebhook({ ...body, verify: sign(body).slice(0, 31) }), false);
   const withData = { ...body, data: '{"a":1}' };
   assert.equal(verifyWebhook({ ...withData, verify: sign(withData) }), true);
   assert.equal(verifyWebhook({ ...withData, data: { a: 1 }, verify: sign(withData) }), true, 'parsed JSON is re-serialized');

@@ -11,14 +11,16 @@
 # Run it again any time to update: data and secrets are kept.
 set -euo pipefail
 
-MODE="${MODE:-cloud}"
+MODE="${MODE:-}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$DIR"
 
 say() { printf '\n\033[1m→ %s\033[0m\n' "$*"; }
-setenv() { # setenv KEY VALUE: replace or append in .env
-  if grep -q "^$1=" .env; then sed -i "s#^$1=.*#$1=$2#" .env; else echo "$1=$2" >> .env; fi
+setenv() { # setenv KEY VALUE: replace or append in .env (the value may hold #, & or \)
+  local v; v="$(printf '%s' "$2" | sed -e 's/[\\&#]/\\&/g')"
+  if grep -q "^$1=" .env; then sed -i "s#^$1=.*#$1=$v#" .env; else printf '%s=%s\n' "$1" "$2" >> .env; fi
 }
+getenv() { [ -f .env ] && grep "^$1=" .env | head -1 | cut -d= -f2- || true; }
 
 if [ "$(id -u)" -ne 0 ]; then echo "Запустите через sudo"; exit 1; fi
 
@@ -31,7 +33,12 @@ systemctl enable --now docker >/dev/null 2>&1 || true
 # Correct time matters: timers, reports and certificates depend on it.
 timedatectl set-ntp true >/dev/null 2>&1 || true
 
-# Pick the address.
+# Pick the address. A re-run without DOMAIN/MODE keeps what was chosen at install
+# time, so an update never re-points a venue to a temporary sslip.io name.
+if [ -z "$MODE" ]; then
+  case "$(getenv PUBLIC_URL)" in http://*) MODE=local ;; *) MODE=cloud ;; esac
+fi
+if [ "$MODE" != "local" ] && [ -z "${DOMAIN:-}" ]; then DOMAIN="$(getenv DOMAIN)"; fi
 if [ "$MODE" = "local" ]; then
   LAN_IP="$(hostname -I | awk '{print $1}')"
   DOMAIN=""

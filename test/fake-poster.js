@@ -87,7 +87,7 @@ export class FakePoster {
     return list;
   }
   async getSettings() { return this.clone(this.settings); }
-  async getTransaction(id) { return this.clone(this.transactions.get(String(id)) ?? null); }
+  async getTransaction(id) { this.transactionCalls = (this.transactionCalls ?? 0) + 1; return this.clone(this.transactions.get(String(id)) ?? null); }
   async getProducts() { return this.clone(this.products.map(({ ingredients, ...p }) => p)); }
   async getProduct(id) {
     this.productCalls = (this.productCalls ?? 0) + 1;

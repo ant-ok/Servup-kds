@@ -13,7 +13,8 @@ export function verifyWebhook(body) {
   parts.push(body.time, config.poster.appSecret);
   const expected = crypto.createHash('md5').update(parts.join(';')).digest('hex');
   const got = String(body.verify).toLowerCase();
-  return got.length === expected.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected));
+  if (!/^[0-9a-f]{32}$/i.test(got)) return false;
+  return crypto.timingSafeEqual(Buffer.from(got.toLowerCase()), Buffer.from(expected.toLowerCase()));
 }
 
 // Only checks matter to the KDS. Anything else (menu, employees) only

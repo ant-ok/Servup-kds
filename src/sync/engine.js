@@ -34,6 +34,7 @@ export class SyncEngine extends EventEmitter {
     this.stationFor = () => null;
     this.queue = new Set();
     this.working = false;
+    this.missing = new Map(); // check id → how many times Poster answered "not found"
     this.timers = {};
     this.health = { lastPollOkAt: null, lastFullOkAt: null, lastCatalogAt: null, lastError: null, lastErrorAt: null, lastWebhookAt: null };
   }
@@ -197,6 +198,8 @@ export class SyncEngine extends EventEmitter {
   async pollOpen() {
     const fetchedAt = new Date();
     const list = await this.poster.getTransactions({ ...this.window(), status: 1 });
+    // The list answered: Poster is reachable, whatever the per-check queue still has to do.
+    this.health.lastPollOkAt = new Date().toISOString();
     await this.applyList(list, fetchedAt);
     await this.recheckMissing(list);
     // Fast food: a check is paid and closed seconds after it's opened, so it may
@@ -265,7 +268,12 @@ export class SyncEngine extends EventEmitter {
         try {
           const fetchedAt = new Date();
           const raw = await this.poster.getTransaction(id);
-          if (raw) await this.apply(this.adapter.normalizeTransaction(raw), { historyFallback: true, fetchedAt });
+          if (raw) {
+            this.missing.delete(id);
+            await this.apply(this.adapter.normalizeTransaction(raw), { historyFallback: true, fetchedAt });
+          } else {
+            await this.gone(id, fetchedAt);
+          }
         } catch (err) {
           this.fail(`transaction ${id}`, err);
           // The pollers will pick it up again; no tight retry loop here.
@@ -274,6 +282,21 @@ export class SyncEngine extends EventEmitter {
     } finally {
       this.working = false;
     }
+  }
+
+  // Poster says the check does not exist (deleted, merged into another one).
+  // One "not found" can be a race with a webhook that outran Poster's own
+  // storage, so the check is closed as removed on the second miss in a row.
+  async gone(id, fetchedAt) {
+    const misses = (this.missing.get(id) ?? 0) + 1;
+    this.missing.set(id, misses);
+    if (misses < 2) return;
+    this.missing.delete(id);
+    const row = (await query('SELECT raw, status FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2',
+      [this.accountId, id])).rows[0];
+    if (!row || row.status !== 1) return;
+    const t = { ...this.adapter.normalizeTransaction(row.raw ?? { transaction_id: id }), id, status: 3, products: [], closedAt: new Date() };
+    await this.apply(t, { fetchedAt });
   }
 
   async apply(t, { createUnits = true, historyFallback = false, fetchedAt = null } = {}) {
@@ -338,7 +361,10 @@ export class EngineManager extends EventEmitter {
 
   async startAll() {
     const { rows } = await query('SELECT id FROM accounts WHERE active AND poster_token IS NOT NULL');
-    for (const r of rows) await this.restart(r.id);
+    for (const r of rows) {
+      // One venue failing to start must not leave the others without sync.
+      try { await this.restart(r.id); } catch (err) { console.error(`[sync] venue ${r.id} did not start: ${err.message}`); }
+    }
   }
 
   // (Re)start after the account was created, reconnected or re-enabled.

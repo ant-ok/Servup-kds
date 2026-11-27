@@ -40,6 +40,8 @@ test('every admin endpoint requires a signed-in admin', async () => {
 test('a forged admin cookie is rejected', async () => {
   const c = s.client({ headers: { cookie: 'kds_admin=1.99999999999999.deadbeef' } });
   assert.equal((await c('/api/admin/status')).status, 401);
+  const broken = s.client({ headers: { cookie: 'kds_admin=%E0%A4%A' } });
+  assert.equal((await broken('/api/admin/status')).status, 401, 'a malformed cookie is "not signed in", not a crash');
 });
 
 test('admin login: wrong password, unknown venue, by Poster account name', async () => {
