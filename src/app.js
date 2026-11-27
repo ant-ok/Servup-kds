@@ -10,6 +10,7 @@ import {
   hashPassword, pinAttemptAllowed, pinFailed, pinLookup, newToken, hmac, oauthState, checkOauthState,
   newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed,
 } from './auth.js';
+import { orderStatus } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
 import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
@@ -62,7 +63,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   };
-  app.use(['/api/kds', '/api/pair'], cors);
+  app.use(['/api/kds', '/api/pos', '/api/pair'], cors);
   // Cookie-authenticated areas: a write must be a JSON request. Browsers let
   // another site send forms and text/plain, never application/json, without CORS.
   app.use(['/api/admin', '/api/platform'], (req, res, next) => {
@@ -285,6 +286,27 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   app.use('/api/kds', kds);
+
+  // ---- Poster register app: the KDS opened inside the register ------------------
+  // The register is a device like a screen: same token, same rights.
+  const pos = express.Router();
+  pos.use(requireDevice);
+  const ids = (v) => String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  pos.get('/order-status', async (req, res) => {
+    res.json(await orderStatus(req.device.account_id, { ids: ids(req.query.ids), table: req.query.table || null, tablet: req.query.tablet ?? null }));
+  });
+  // The register tells us a check changed (closed, sent): fetch it now instead
+  // of waiting for the webhook or the next poll.
+  pos.post('/event', async (req, res) => {
+    const engine = engines.get(req.device.account_id);
+    const list = ids((req.body?.ids ?? []).join?.(',') ?? req.body?.ids).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    if (engine) {
+      for (const id of list.slice(0, 20)) engine.enqueue(id);
+      if (!list.length) engine.pollOpen().catch((err) => engine.fail('pos event', err));
+    }
+    res.json({ ok: true, queued: list.length });
+  });
+  app.use('/api/pos', pos);
 
   // ---- Venue admin --------------------------------------------------------------
   // Sign in by Poster account name (or venue id) and password; or via Poster OAuth.
@@ -575,12 +597,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (!s) throw new ActionError('Станция не найдена', 404);
     return s.id;
   };
-  // A new screen gets both a link (with a token) and a 6-digit
+  // A new screen or register gets both a link (with a token) and a 6-digit
   // code valid for 15 minutes: open the link on the device, or type the code.
   admin.post('/devices', async (req, res) => {
     const token = newToken();
-    const kind = 'screen';
-    const name = String(req.body?.name ?? '').trim() || 'Экран';
+    const kind = req.body?.kind === 'pos' ? 'pos' : 'screen';
+    const name = String(req.body?.name ?? '').trim() || (kind === 'pos' ? 'Касса Poster' : 'Экран');
     const stationId = await ownStation(A(req), req.body?.station_id);
     const code = newPairCode();
     const { rows } = await query(

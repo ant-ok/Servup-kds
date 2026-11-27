@@ -169,3 +169,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .staff { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.embed .top { padding-top: 6px; }
+.embed .clock { display: none; }
