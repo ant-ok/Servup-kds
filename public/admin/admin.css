@@ -41,3 +41,6 @@ label.inline { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 600px) { main { padding: 10px; } header { gap: 8px; } }
 button.poster { width: 100%; background: #f97316; }
 .login .card a button { width: 100%; }
+.disp { margin-top: 10px; border-top: 1px solid #E5E7EC; padding-top: 8px; }
+.disp summary { cursor: pointer; font-weight: 600; color: #2559C9; }
+.disp .kv { margin-top: 10px; }

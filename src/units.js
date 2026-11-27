@@ -1,6 +1,7 @@
 // What staff do on the screens. Each unit is one portion; whoever marks it
 // "ready" gets the credit and the piece rate in force at that moment.
 import { config } from './config.js';
+import { STATION_DISPLAY } from './accounts.js';
 import { tx, query, audit, getSettings } from './db.js';
 import { hmac, newToken, pinLookup } from './auth.js';
 
@@ -269,7 +270,7 @@ export const orderNumber = (transactionId) => String(Number(transactionId) % 100
 
 export async function getBoard(device) {
   const station = device.station_id
-    ? (await query('SELECT id, name, kind, group_items FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
+    ? (await query('SELECT id, name, kind, group_items, display FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
     : null;
   const tickets = station?.kind === 'expo'
     ? await getExpoBoard(device.account_id)
@@ -277,5 +278,7 @@ export async function getBoard(device) {
   const settings = await getSettings(device.account_id);
   const quickService = settings.quick_service === true;
   for (const t of tickets) t.aggregator = aggregatorOf(t, aggregatorRules(settings));
-  return { station: station ?? { id: null, name: 'Все станции', kind: 'prep', group_items: false }, tickets, quickService };
+  const st = station ?? { id: null, name: 'Все станции', kind: 'prep', group_items: false, display: {} };
+  st.display = { ...STATION_DISPLAY, ...st.display };
+  return { station: st, tickets, quickService };
 }

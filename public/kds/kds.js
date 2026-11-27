@@ -15,6 +15,44 @@ const deviceToken = store.get('kds_device', null);
 const EMBED = new URLSearchParams(location.search).has('embed');
 if (EMBED) document.documentElement.classList.add('embed');
 
+// ---- language: every device chooses its own (Estonian kitchens, Russian bars, trainees) ----
+const LANGS = {
+  ru: { takeWho: 'Кто берёт {what}?', madeWho: 'Кто приготовил {what}?', madeRest: 'Кто приготовил остальные ({n})?', made: 'Кто приготовил?',
+    tookOther: 'Взял {name}. Отметить готовым от имени «{me}»?', back: 'Вернуть {what} в работу?', ready: 'Готово', allReady: 'Всё готово ({n})',
+    served: 'Отдано', cancelledRemove: 'Позиции отменены — убрать', orderCancelled: 'Заказ отменён — убрать', took: 'взял: {name}', readyBy: 'готово: {name}', readyOf: 'готово {a}/{b}',
+    cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'В работе', overdue: 'Просрочено',
+    next: 'Следующий', more: 'ещё {n} →', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
+    waitingSync: 'Ожидание синхронизации…', unsent: 'не отправлено: {n}', serveWho: 'Кто отдаёт {what}?', notReady: 'Ещё не готово: {list}. Всё равно отметить «отдано»?',
+    touchSound: 'Коснитесь экрана, чтобы включить звук', undoLate: 'Время на отмену вышло — обратитесь к администратору', onlyOwner: 'Отметку поставил(а) {name}: вернуть в работу может только он(а)',
+    notYours: 'Отметки здесь поставили не те, кто сейчас на смене', backBoard: 'Вернуть заказ {what} в работу?', backPass: 'Вернуть заказ {what} на раздачу?', backPassWho: 'Кто возвращает {what} на раздачу?',
+    inHall: 'В зале', takeaway: 'С собой', delivery: 'Доставка', summary: 'Σ Сводка', staff: '+ {t}', other: 'Другой сотрудник — по PIN', cancelBtn: 'Отмена', pin: 'Введите свой PIN',
+    scale: 'Масштаб', lang: 'Язык', holdToEnd: 'Чтобы завершить смену, удерживайте имя', endShift: 'Завершить смену: {name}?', guestWaits: 'ждёт {t}', paid: 'оплачен', guests: 'гостей {n}', register: 'касса {n}', changed: 'ИЗМЕНЁН' },
+  et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
+    tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
+    served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
+    cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'Töös', overdue: 'Hilinenud',
+    next: 'Järgmine', more: 'veel {n} →', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
+    waitingSync: 'Ootan sünkroonimist…', unsent: 'saatmata: {n}', serveWho: 'Kes väljastab {what}?', notReady: 'Pole veel valmis: {list}. Märkida ikkagi väljastatuks?',
+    touchSound: 'Puuduta ekraani, et heli sisse lülitada', undoLate: 'Tühistamise aeg on läbi — pöördu administraatori poole', onlyOwner: 'Märke tegi {name}: tagasi saab võtta ainult tema',
+    notYours: 'Märked tegid need, kes praegu vahetuses pole', backBoard: 'Panna tellimus {what} tagasi töösse?', backPass: 'Panna tellimus {what} tagasi väljastusse?', backPassWho: 'Kes paneb {what} tagasi väljastusse?',
+    inHall: 'Saalis', takeaway: 'Kaasa', delivery: 'Kuller', summary: 'Σ Kokkuvõte', staff: '+ {t}', other: 'Teine töötaja — PIN-iga', cancelBtn: 'Loobu', pin: 'Sisesta oma PIN',
+    scale: 'Suurus', lang: 'Keel', holdToEnd: 'Vahetuse lõpetamiseks hoia nime all', endShift: 'Lõpetada vahetus: {name}?', guestWaits: 'ootab {t}', paid: 'makstud', guests: 'külalisi {n}', register: 'kassa {n}', changed: 'MUUDETUD' },
+  en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
+    tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
+    served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
+    cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'In progress', overdue: 'Overdue',
+    next: 'Next', more: '{n} more →', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
+    waitingSync: 'Waiting for sync…', unsent: 'unsent: {n}', serveWho: 'Who serves {what}?', notReady: 'Not ready yet: {list}. Mark as served anyway?',
+    touchSound: 'Touch the screen to enable sound', undoLate: 'Undo window has passed — ask a manager', onlyOwner: 'Marked by {name}: only they can undo it',
+    notYours: 'These marks belong to people not on shift here', backBoard: 'Put order {what} back in progress?', backPass: 'Put order {what} back on the pass?', backPassWho: 'Who puts {what} back on the pass?',
+    inHall: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', summary: 'Σ Summary', staff: '+ {t}', other: 'Someone else — by PIN', cancelBtn: 'Cancel', pin: 'Enter your PIN',
+    scale: 'Size', lang: 'Language', holdToEnd: 'Hold a name to end their shift', endShift: 'End shift: {name}?', guestWaits: 'waiting {t}', paid: 'paid', guests: '{n} guests', register: 'register {n}', changed: 'CHANGED' },
+};
+// Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
+let lang = store.get('kds_lang', null) || 'ru';
+if (!LANGS[lang]) lang = 'ru';
+const t = (key, vars = {}) => (LANGS[lang][key] ?? LANGS.ru[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
+
 const state = {
   tickets: [],
   summaryOpen: store.get('kds_summary', false),
@@ -28,6 +66,8 @@ const state = {
   current: store.get('kds_current', null),  // employee id
   queue: store.get('kds_queue', []),        // actions not yet confirmed by the server
   seen: new Set(),
+  flash: new Set(),         // tickets whose change should flash this render
+  lastOverdueBeep: 0,
   online: false,
   health: null,
   started: false,
@@ -55,19 +95,27 @@ function toast(msg, kind = 'error') {
   toast.t = setTimeout(() => el.classList.add('hidden'), 3500);
 }
 
-// ---- sound: short beep on a new ticket ----------------------------------
+// ---- sounds: a cook listens more than looks. Three tones you can tell apart ----
+// new order: two rising notes · cancellation or change: low double buzz · overdue: single long note.
 let audio;
-function beep() {
-  if (!audio) return;
-  const o = audio.createOscillator();
-  const g = audio.createGain();
-  o.frequency.value = 880;
-  g.gain.setValueAtTime(0.25, audio.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.4);
-  o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + 0.4);
+const SOUNDS = {
+  new: [[660, 0, 0.18], [880, 0.18, 0.3]],
+  cancel: [[220, 0, 0.18], [220, 0.26, 0.18]],
+  overdue: [[520, 0, 0.6]],
+  delivery: [[880, 0, 0.12], [880, 0.16, 0.12], [880, 0.32, 0.12]],
+};
+function play(kind) {
+  if (!audio || state.station.display?.sound === 'off') return;
+  for (const [f, at, len] of SOUNDS[kind] ?? SOUNDS.new) {
+    const o = audio.createOscillator(); const g = audio.createGain();
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0.25, audio.currentTime + at);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + at + len);
+    o.connect(g).connect(audio.destination);
+    o.start(audio.currentTime + at); o.stop(audio.currentTime + at + len);
+  }
 }
+const beep = () => play('new');
 
 // ---- board loading --------------------------------------------------------
 let loading = null;
@@ -85,11 +133,22 @@ async function loadBoard() {
       state.serverOffset = new Date(data.serverTime) - Date.now();
       state.health = data.health;
       const fresh = data.tickets.filter((t) => !t.done && !state.seen.has(t.id));
-      if (state.seen.size && fresh.length) beep();
+      // Something a cook may already be making was cancelled or changed: that must be loud.
+      const prevUnits = new Map(state.tickets.flatMap((t) => t.units.map((u) => [u.id, u])));
+      const changedTickets = new Set();
+      for (const tk of data.tickets) for (const u of tk.units) {
+        const p = prevUnits.get(u.id);
+        if (p && u.status === 'cancelled' && p.status !== 'cancelled') changedTickets.add(tk.id);
+        if (p && u.modifiers !== p.modifiers) changedTickets.add(tk.id);
+      }
+      if (state.seen.size && fresh.length) play(fresh.some((t) => t.aggregator) ? 'delivery' : 'new');
+      if (prevUnits.size && changedTickets.size) play('cancel');
+      state.flash = changedTickets;
       data.tickets.forEach((t) => state.seen.add(t.id));
       state.tickets = data.tickets;
       state.station = data.station;
       state.quickService = data.quickService === true;
+      if (data.station?.display?.summary_open && !state.summaryOpen) { state.summaryOpen = true; store.set('kds_summary', true); renderSummary(); }
       if (state.summaryOpen) loadSummary();
       state.online = true;
       render();
@@ -121,10 +180,10 @@ function renderStaff() {
     const b = document.createElement('button');
     b.className = 'chip';
     b.textContent = s.name;
-    b.onclick = () => toast('Чтобы завершить смену, удерживайте имя', 'info');
+    b.onclick = () => toast(t('holdToEnd'), 'info');
     let hold;
     b.onpointerdown = () => { hold = setTimeout(async () => {
-      if (await confirmBox(`Завершить смену: ${s.name}?`)) {
+      if (await confirmBox(t('endShift', { name: s.name }))) {
         api('/logout', { token: s.token }).catch(() => {});
         dropStaff(s.id);
       }
@@ -202,6 +261,7 @@ async function pickStaff(title, preferId = null) {
       b.onclick = () => done(s);
       grid.appendChild(b);
     }
+    $('pickOther').textContent = t('other'); $('pickCancel').textContent = t('cancelBtn');
     $('pickOther').onclick = async () => { $('picker').classList.add('hidden'); await askPin(); resolve(currentStaff()); };
     $('pickCancel').onclick = () => done(null);
     $('picker').classList.remove('hidden');
@@ -264,31 +324,37 @@ async function onRowTap(group) {
   const what = `«${u.name}»${group.length > 1 ? ` ×${group.length}` : ''}`;
   if (u.status === 'cancelled') return;
   if (u.status === 'new') {
-    const who = await pickStaff(`Кто берёт ${what}?`);
+    // Fry, drinks: one tap is "ready". Long dishes: first tap is "took it".
+    if (state.station.display?.tap_mode === 'ready') {
+      const who = await pickStaff(t('madeWho', { what }));
+      if (who) enqueue('ready', ids, who);
+      return;
+    }
+    const who = await pickStaff(t('takeWho', { what }));
     if (who) enqueue('take', ids, who);
     return;
   }
   if (u.status === 'taken') {
     // Ready goes to whoever took it; asked only if they've left this screen.
-    const who = await pickStaff(`Кто приготовил ${what}?`, u.taken_by);
+    const who = await pickStaff(t('madeWho', { what }), u.taken_by);
     if (!who) return;
-    if (who.id !== u.taken_by && !(await confirmBox(`Взял ${u.taken_by_name}. Отметить готовым от имени «${who.name}»?`))) return;
+    if (who.id !== u.taken_by && !(await confirmBox(t('tookOther', { name: u.taken_by_name, me: who.name })))) return;
     enqueue('ready', ids, who);
     return;
   }
   if (u.status === 'ready') {
     const who = state.staff.find((s) => s.id === u.ready_by);
-    if (!who) return toast(`Отметку поставил(а) ${u.ready_by_name}: вернуть в работу может только он(а)`, 'info');
+    if (!who) return toast(t('onlyOwner', { name: u.ready_by_name }), 'info');
     const age = (Date.now() + state.serverOffset - new Date(u.ready_at)) / 1000;
-    if (age > state.settings.undoWindowSec) return toast('Время на отмену вышло — обратитесь к администратору');
-    if (await confirmBox(`Вернуть ${what} в работу?`)) enqueue('undo', ids, who);
+    if (age > state.settings.undoWindowSec) return toast(t('undoLate'));
+    if (await confirmBox(t('back', { what }))) enqueue('undo', ids, who);
   }
 }
 
 // Taken portions go to whoever took them (if they're on shift here);
 // everything else to the person picked once for the whole card.
-async function onAllReady(t) {
-  const open = t.units.filter(isOpen);
+async function onAllReady(tk) {
+  const open = tk.units.filter(isOpen);
   const byTaker = new Map();
   const rest = [];
   for (const u of open) {
@@ -297,18 +363,18 @@ async function onAllReady(t) {
     else rest.push(u.id);
   }
   if (rest.length) {
-    const who = await pickStaff(rest.length === open.length ? 'Кто приготовил?' : `Кто приготовил остальные (${rest.length})?`);
+    const who = await pickStaff(rest.length === open.length ? t('made') : t('madeRest', { n: rest.length }));
     if (!who) return;
     byTaker.set(who, [...(byTaker.get(who) ?? []), ...rest]);
   }
   for (const [who, ids] of byTaker) enqueue('ready', ids, who);
 }
 
-async function onServe(t) {
-  const waiting = t.units.filter((u) => u.status !== 'ready' && u.status !== 'cancelled');
-  if (waiting.length && !(await confirmBox(`Ещё не готово: ${waiting.map((u) => u.name).join(', ')}. Всё равно отметить «отдано»?`))) return;
-  const who = await pickStaff(`Кто отдаёт ${ticketTitle(t)}?`);
-  if (who) enqueueOp(`/tickets/${t.id}/serve`, {}, who);
+async function onServe(tk) {
+  const waiting = tk.units.filter((u) => u.status !== 'ready' && u.status !== 'cancelled');
+  if (waiting.length && !(await confirmBox(t('notReady', { list: waiting.map((u) => u.name).join(', ') })))) return;
+  const who = await pickStaff(t('serveWho', { what: ticketTitle(tk) }));
+  if (who) enqueueOp(`/tickets/${tk.id}/serve`, {}, who);
 }
 
 // ---- side summary: how much to make in total ------------------------------------
@@ -392,6 +458,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const ALERT = /аллерг|allerg|непереносим|без глютен|без лактоз|орех/i;
 
 function groupUnits(list) {
+  // Bars: beer (40 s) above cocktails (3 min), so the waiter can carry the quick ones at once.
+  if (state.station.display?.quick_first) list = [...list].sort((a, b) => (a.norm_seconds ?? 1e9) - (b.norm_seconds ?? 1e9));
   if (!state.station.group_items) return list.map((u) => [u]);
   const groups = new Map();
   for (const u of list) {
@@ -406,14 +474,14 @@ function unitRow(group, { expo }) {
   const pend = pendingUnits();
   const li = document.createElement('li');
   li.className = `unit ${u.status}${u.taken_by === state.current ? ' mine' : ''}${group.some((x) => pend.has(x.id)) ? ' pending' : ''}`;
-  const who = u.status === 'ready' ? `готово: ${u.ready_by_name}` : u.status === 'taken' ? `взял: ${u.taken_by_name}`
-    : u.status === 'cancelled' ? 'ОТМЕНА' : (expo ? 'ждёт' : '');
+  const who = u.status === 'ready' ? t('readyBy', { name: u.ready_by_name }) : u.status === 'taken' ? t('took', { name: u.taken_by_name })
+    : u.status === 'cancelled' ? t('cancel') : (expo ? t('waits') : '');
   const qty = Number(u.qty) !== 1 ? ` × ${u.qty}` : '';
   const count = group.length > 1 ? `<span class="count">×${group.length}</span>` : '';
   const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
   const mod = u.modifiers ? `<span class="mod${/^\s*(без|-)/i.test(u.modifiers) ? ' minus' : ''}">${esc(u.modifiers)}</span>` : '';
-  // Per-portion timer from "taken" against the norm for this product.
-  const timer = u.status === 'taken' && u.taken_at
+  // "norm" mode shows the per-portion timer against the norm; "guest" mode keeps one number on the card.
+  const timer = u.status === 'taken' && u.taken_at && state.station.display?.wait_display === 'norm'
     ? `<span class="rtimer" data-taken="${esc(u.taken_at)}" data-norm="${u.norm_seconds ?? ''}"></span>` : '';
   if (state.filterKey && u.item_key === state.filterKey) li.classList.add('hl');
   const meta = `${who ? `<span class="who">${esc(who)}</span>` : ''}${timer}${station}`;
@@ -423,7 +491,7 @@ function unitRow(group, { expo }) {
   return li;
 }
 
-const SERVICE = { 1: 'В зале', 2: 'С собой', 3: 'Доставка' };
+const SERVICE = () => ({ 1: t('inHall'), 2: t('takeaway'), 3: t('delivery') });
 // Delivery-service badge in its brand colour; dark or light text by brightness.
 function aggBadge(a) {
   if (!a || !/^#[0-9a-f]{6}$/i.test(a.color)) return '';
@@ -432,55 +500,62 @@ function aggBadge(a) {
   return `<span class="badge agg" style="background:${a.color};border-color:${a.color};color:${ink}">${esc(a.name)}</span>`;
 }
 const orderNo = (t) => String(Number(t.transaction_id) % 1000).padStart(3, '0');
-function ticketTitle(t) {
-  if (state.quickService) return `№ ${orderNo(t)}`;
-  return t.table_name ? `Стол ${t.table_name}` : `Чек ${t.transaction_id}`;
+function ticketTitle(tk) {
+  if (state.quickService) return t('order', { n: orderNo(tk) });
+  return tk.table_name ? t('table', { t: tk.table_name }) : t('check', { n: tk.transaction_id });
 }
+const ageSec = (tk) => (Date.now() + state.serverOffset - new Date(tk.created_at)) / 1000;
+const isOverdue = (tk) => ageSec(tk) >= state.settings.criticalMinutes * 60;
 
 function render() {
   renderStatus();
   const expo = state.station.kind === 'expo';
   $('stationName').textContent = state.station.name;
   const board = $('board');
-  const active = state.tickets.filter((t) => !t.done);
-  const done = state.tickets.filter((t) => t.done);
+  const d = state.station.display ?? {};
+  let active = state.tickets.filter((tk) => !tk.done);
+  const done = state.tickets.filter((tk) => tk.done);
+  // Overdue orders first when the venue wants it; arrival order otherwise.
+  if (d.order === 'late_first') active = [...active].sort((a, b) => (isOverdue(b) ? 1 : 0) - (isOverdue(a) ? 1 : 0) || new Date(a.created_at) - new Date(b.created_at));
+  renderStrip(active);
 
   board.innerHTML = '';
-  for (const t of active) {
-    const open = t.units.filter(isOpen);
-    const live = t.units.filter((u) => u.status !== 'cancelled');
+  for (const tk of active) {
+    const open = tk.units.filter(isOpen);
+    const live = tk.units.filter((u) => u.status !== 'cancelled');
     const readyCnt = live.filter((u) => u.status === 'ready').length;
     const card = document.createElement('article');
     card.className = 'ticket';
-    card.dataset.created = t.created_at;
+    card.dataset.created = tk.created_at;
     if (expo && live.length && readyCnt === live.length) card.classList.add('all-ready');
-    if (state.filterKey && !t.units.some((u) => u.item_key === state.filterKey && isOpen(u))) card.classList.add('dim');
+    if (state.flash.has(tk.id)) card.classList.add('flash');
+    if (state.filterKey && !tk.units.some((u) => u.item_key === state.filterKey && isOpen(u))) card.classList.add('dim');
     else if (!open.length && !expo) card.classList.add('cancelled');
     card.innerHTML = `
       <div class="t-head">
-        <div class="t-row"><span class="table">${esc(ticketTitle(t))}${t.round > 1 ? '<span class="badge">ДОЗАКАЗ</span>' : ''}${aggBadge(t.aggregator)}${state.quickService && SERVICE[t.service_mode] && !t.aggregator ? `<span class="badge svc s${t.service_mode}">${SERVICE[t.service_mode]}</span>` : ''}</span>
+        <div class="t-row"><span class="idx"></span><span class="table">${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${aggBadge(tk.aggregator)}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
           <span class="timer"></span></div>
-        <div class="meta">${state.quickService && t.table_name ? `стол ${esc(t.table_name)} · ` : ''}Чек ${t.transaction_id} · ${esc(t.waiter_name || '—')}${t.tablet_id ? ` · касса ${t.tablet_id}` : ''}${t.hall_name ? ` · ${esc(t.hall_name)}` : ''}${!state.quickService && t.guests ? ` · гостей ${t.guests}` : ''}${!state.quickService && t.check_status === 2 ? ' · оплачен' : ''}${expo ? ` · готово ${readyCnt}/${live.length}` : ''}</div>
+        <div class="meta">${state.quickService && tk.table_name ? `${esc(t('table', { t: tk.table_name }))} · ` : ''}${esc(t('check', { n: tk.transaction_id }))} · ${esc(tk.waiter_name || '—')}${tk.tablet_id ? ` · ${esc(t('register', { n: tk.tablet_id }))}` : ''}${tk.hall_name ? ` · ${esc(tk.hall_name)}` : ''}${!state.quickService && tk.guests ? ` · ${esc(t('guests', { n: tk.guests }))}` : ''}${!state.quickService && tk.check_status === 2 ? ` · ${t('paid')}` : ''}${expo ? ` · ${esc(t('readyOf', { a: readyCnt, b: live.length }))}` : ''}</div>
       </div>
-      ${t.comment ? `<div class="comment${ALERT.test(t.comment) ? ' alert' : ''}">${ALERT.test(t.comment) ? '⚠ ' : ''}${esc(t.comment)}</div>` : ''}
+      ${tk.comment ? `<div class="comment${ALERT.test(tk.comment) ? ' alert' : ''}">${ALERT.test(tk.comment) ? '⚠ ' : ''}${esc(tk.comment)}</div>` : ''}
       <ul class="units"></ul>
       <div class="t-actions"></div>`;
     const ul = card.querySelector('.units');
-    for (const g of groupUnits(expo ? live : t.units)) ul.appendChild(unitRow(g, { expo }));
+    for (const g of groupUnits(expo ? live : tk.units)) ul.appendChild(unitRow(g, { expo }));
 
     const actions = card.querySelector('.t-actions');
     const b = document.createElement('button');
     if (expo) {
-      b.textContent = 'Отдано';
+      b.textContent = t('served');
       b.className = readyCnt === live.length ? '' : 'secondary';
-      b.onclick = () => onServe(t);
+      b.onclick = () => onServe(tk);
     } else if (open.length) {
-      b.textContent = open.length > 1 ? `Всё готово (${open.length})` : 'Готово';
-      b.onclick = () => onAllReady(t);
+      b.textContent = open.length > 1 ? t('allReady', { n: open.length }) : t('ready');
+      b.onclick = () => onAllReady(tk);
     } else {
       b.className = 'dismiss';
-      b.textContent = live.length ? 'Позиции отменены — убрать' : 'Заказ отменён — убрать';
-      b.onclick = () => api(`/tickets/${t.id}/dismiss`, {}).then(loadBoard).catch((e) => toast(e.message));
+      b.textContent = live.length ? t('cancelledRemove') : t('orderCancelled');
+      b.onclick = () => api(`/tickets/${tk.id}/dismiss`, {}).then(loadBoard).catch((e) => toast(e.message));
     }
     actions.appendChild(b);
     board.appendChild(card);
@@ -488,41 +563,53 @@ function render() {
 
   const strip = $('doneStrip');
   strip.innerHTML = '';
-  for (const t of done.slice(-8).reverse()) {
+  for (const tk of done.slice(-8).reverse()) {
     const d = document.createElement('button');
     d.className = 'done';
-    const names = expo ? (t.served_by_name ?? '')
-      : [...new Set(t.units.filter((u) => u.ready_by_name).map((u) => u.ready_by_name))].join(', ');
-    d.innerHTML = `<b>✓</b> ${esc(ticketTitle(t))}${t.aggregator ? ` · ${esc(t.aggregator.name)}` : ''} · ${esc(names)}`;
+    const names = expo ? (tk.served_by_name ?? '')
+      : [...new Set(tk.units.filter((u) => u.ready_by_name).map((u) => u.ready_by_name))].join(', ');
+    d.innerHTML = `<b>✓</b> ${esc(ticketTitle(tk))}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''} · ${esc(names)}`;
     d.onclick = async () => {
       if (expo) {
-        const who = await pickStaff(`Кто возвращает ${ticketTitle(t)} на раздачу?`, t.served_by);
-        if (who && await confirmBox(`Вернуть заказ ${ticketTitle(t)} на раздачу?`)) enqueueOp(`/tickets/${t.id}/serve`, { undo: true }, who);
+        const who = await pickStaff(t('backPassWho', { what: ticketTitle(tk) }), tk.served_by);
+        if (who && await confirmBox(t('backPass', { what: ticketTitle(tk) }))) enqueueOp(`/tickets/${tk.id}/serve`, { undo: true }, who);
         return;
       }
       // Undo only your own marks: everyone on shift here gets theirs back.
       const marks = new Map();
-      for (const u of t.units.filter((x) => x.status === 'ready')) {
+      for (const u of tk.units.filter((x) => x.status === 'ready')) {
         const who = state.staff.find((s) => s.id === u.ready_by);
         if (who) marks.set(who, [...(marks.get(who) ?? []), u.id]);
       }
-      if (!marks.size) return toast('Отметки здесь поставили не те, кто сейчас на смене', 'info');
-      if (await confirmBox(`Вернуть заказ ${ticketTitle(t)} в работу?`)) for (const [who, ids] of marks) enqueue('undo', ids, who);
+      if (!marks.size) return toast(t('notYours'), 'info');
+      if (await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) for (const [who, ids] of marks) enqueue('undo', ids, who);
     };
     strip.appendChild(d);
   }
+  $('empty').textContent = t('noOrders');
   $('empty').classList.toggle('hidden', active.length > 0);
+  state.flash = new Set();
   tick();
+}
+
+// Top strip: what the cook needs to know without reading the cards.
+function renderStrip(active) {
+  const overdue = active.filter(isOverdue).length;
+  const next = active[0];
+  $('strip').innerHTML = `<span><b>${active.length}</b> ${esc(t('inWork'))}</span>` +
+    (overdue ? `<span class="late"><b>${overdue}</b> ${esc(t('overdue'))}</span>` : '') +
+    (next ? `<span class="nxt">${esc(t('next'))}: <b>${esc(ticketTitle(next))}</b></span>` : '') +
+    `<span class="more" id="moreHint"></span>`;
 }
 
 function renderStatus() {
   const el = $('status');
   const h = state.health;
   let text; let ok = false;
-  if (!state.online) text = 'Нет связи с сервером';
-  else if (!h?.ok) text = h?.lastError ? 'Нет связи с Poster' : 'Ожидание синхронизации…';
-  else { ok = true; text = 'Poster: онлайн'; }
-  if (state.queue.length) text += ` · не отправлено: ${state.queue.length}`;
+  if (!state.online) text = t('offline');
+  else if (!h?.ok) text = h?.lastError ? t('posDown') : t('waitingSync');
+  else { ok = true; text = t('online'); }
+  if (state.queue.length) text += ` · ${t('unsent', { n: state.queue.length })}`;
   el.className = `status ${ok && !state.queue.length ? 'ok' : 'bad'}`;
   $('statusText').textContent = text;
 }
@@ -530,12 +617,22 @@ function renderStatus() {
 function tick() {
   const now = Date.now() + state.serverOffset;
   $('clock').textContent = new Date(now).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  for (const card of document.querySelectorAll('.ticket')) {
+  let i = 0; let hidden = 0; let anyOverdue = false;
+  const vh = window.innerHeight;
+  for (const card of document.querySelectorAll('#board .ticket')) {
     const sec = (now - new Date(card.dataset.created)) / 1000;
     card.querySelector('.timer').textContent = fmt(sec);
     card.classList.toggle('warn', sec >= state.settings.warnMinutes * 60 && sec < state.settings.criticalMinutes * 60);
-    card.classList.toggle('crit', sec >= state.settings.criticalMinutes * 60);
+    const crit = sec >= state.settings.criticalMinutes * 60;
+    card.classList.toggle('crit', crit);
+    anyOverdue ||= crit;
+    const idx = card.querySelector('.idx'); if (idx) idx.textContent = ++i <= 9 ? String(i) : '';
+    if (card.getBoundingClientRect().top > vh) hidden++;
   }
+  const more = $('moreHint'); if (more) more.textContent = hidden ? t('more', { n: hidden }) : '';
+  // Overdue orders keep calling until someone takes them.
+  const rep = Number(state.station.display?.alert_repeat_min || 0);
+  if (rep && anyOverdue && now - state.lastOverdueBeep > rep * 60e3) { state.lastOverdueBeep = now; play('overdue'); }
   for (const el of document.querySelectorAll('.rtimer')) {
     const sec = (now - new Date(el.dataset.taken)) / 1000;
     const norm = Number(el.dataset.norm);
@@ -581,10 +678,19 @@ async function start() {
   // touch anywhere turns it back on; until then new orders flash instead of beeping.
   const unlock = () => { audio?.resume?.().catch(() => {}); document.removeEventListener('pointerdown', unlock); };
   document.addEventListener('pointerdown', unlock);
-  if (audio?.state === 'suspended') setTimeout(() => toast('Коснитесь экрана, чтобы включить звук', 'info'), 1500);
+  if (audio?.state === 'suspended') setTimeout(() => toast(t('touchSound'), 'info'), 1500);
 
   try { Object.assign(state.settings, (await api('/me')).settings); } catch (err) { if (err.code === 'device') return showUnpaired(); }
-  $('addStaff').textContent = `+ ${state.settings.makerTitle}`;
+  $('addStaff').textContent = t('staff', { t: state.settings.makerTitle });
+  applyScale();
+  // Bump bar / any USB keyboard: 1-9 = that order's main button, Enter = the first order, Backspace = bring back the last finished one.
+  document.addEventListener('keydown', (e) => {
+    if (document.querySelector('.overlay:not(.hidden)') || e.target.tagName === 'INPUT') return;
+    const cards = [...document.querySelectorAll('#board .ticket')];
+    const n = /^[1-9]$/.test(e.key) ? Number(e.key) : e.key === 'Enter' ? 1 : null;
+    if (n) { cards[n - 1]?.querySelector('.t-actions button')?.click(); e.preventDefault(); }
+    else if (e.key === 'Backspace') { document.querySelector('#doneStrip .done')?.click(); e.preventDefault(); }
+  });
   renderSummary();
 
   const socket = io({ auth: { deviceToken }, transports: ['websocket', 'polling'] });
@@ -620,6 +726,19 @@ async function start() {
 
 buildPinPad();
 renderStaff();
+// Scale and language live on the device: a TV over the pass wants 150 %, a bar tablet 100 %.
+function applyScale() {
+  const sc = store.get('kds_scale', 100);
+  document.documentElement.style.setProperty('--scale', String(sc / 100));
+  $('scaleBtn').textContent = `${sc}%`;
+  $('langBtn').textContent = lang.toUpperCase();
+  $('summaryBtn').textContent = t('summary');
+  $('addStaff').textContent = t('staff', { t: state.settings.makerTitle });
+  document.documentElement.lang = lang;
+}
+$('scaleBtn').onclick = () => { const s = [100, 125, 150, 175]; const cur = store.get('kds_scale', 100); store.set('kds_scale', s[(s.indexOf(cur) + 1) % s.length]); applyScale(); };
+$('langBtn').onclick = () => { const l = Object.keys(LANGS); lang = l[(l.indexOf(lang) + 1) % l.length]; store.set('kds_lang', lang); applyScale(); if (state.started) render(); };
+applyScale();
 $('summaryBtn').onclick = () => toggleSummary();
 $('summaryClose').onclick = () => toggleSummary(false);
 document.querySelectorAll('[data-st]').forEach((b) => { b.onclick = () => { state.summaryTab = b.dataset.st; renderSummary(); }; });

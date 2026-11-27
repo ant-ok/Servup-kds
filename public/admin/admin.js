@@ -512,6 +512,26 @@ async function telegramCard() {
 }
 
 // ---- stations ------------------------------------------------------------------------------
+// How this station's screen behaves. Defaults suit a hot kitchen; a fry or bar
+// station usually wants one tap and the quick items first.
+function displayForm(stn) {
+  const d = stn.display ?? {};
+  const sel = (key, opts) => `<select data-disp="${stn.id}:${key}">${opts.map(([v, l]) => `<option value="${v}" ${d[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const chk = (key, label) => `<label class="inline"><input type="checkbox" data-disp="${stn.id}:${key}" ${d[key] ? 'checked' : ''}> ${label}</label>`;
+  return `<details class="disp"><summary>Как работает экран этой станции</summary>
+    <div class="kv">
+      <span>Отметка позиции</span>${sel('tap_mode', [['take_ready', 'Два касания: «взял», потом «готово» (кухня)'], ['ready', 'Одно касание = «готово» (фри, напитки)']])}
+      <span>Порядок заказов</span>${sel('order', [['oldest', 'По времени прихода'], ['late_first', 'Просроченные первыми']])}
+      <span>Время на карточке</span>${sel('wait_display', [['guest', 'Одна цифра: сколько ждёт гость'], ['norm', 'Плюс таймер позиции к норме']])}
+      <span>Повтор сигнала</span>${sel('alert_repeat_min', [[0, 'Выключен'], [1, 'Каждую минуту, пока заказ просрочен'], [2, 'Каждые 2 минуты'], [5, 'Каждые 5 минут']])}
+      <span>Звук</span>${sel('sound', [['on', 'Включён'], ['off', 'Выключен']])}
+    </div>
+    <p>${chk('quick_first', 'Быстрые позиции сверху (пиво над коктейлями — по норме времени)')}<br>
+       ${chk('summary_open', 'Сводка «сколько всего сделать» открыта всегда')}</p>
+    <p class="muted">Масштаб и язык выбираются на каждом экране отдельно (кнопки в его шапке). Цвета таймера: жёлтый и красный — во вкладке «Настройки».</p>
+  </details>`;
+}
+
 views.stations = async () => {
   const [list, workshops] = await Promise.all([api('/stations'), api('/workshops')]);
   stationsCache = list;
@@ -535,7 +555,8 @@ views.stations = async () => {
            ${stn.workshop_ids.includes(w.id) ? 'checked' : ''}> ${esc(w.name)}</label>`).join('') || '<span class="muted">Цеха ещё не загружены из Poster</span>'}</div>
          <div><b>Сейчас сюда идут:</b> ${routed.length ? routed.map(esc).join(', ') : '<span class="muted">ничего</span>'}
            <p><label class="inline"><input type="checkbox" data-grp="${stn.id}" ${stn.group_items ? 'checked' : ''}>
-           Группировать одинаковые позиции («Бургер ×4»)</label></p></div></div>`;
+           Группировать одинаковые позиции («Бургер ×4»)</label></p></div></div>
+         ${displayForm(stn)}`;
     c.appendChild(box);
   }
   view.appendChild(c);
@@ -555,6 +576,14 @@ views.stations = async () => {
   });
   c.querySelectorAll('[data-grp]').forEach((el) => {
     el.onchange = run(() => api(`/stations/${el.dataset.grp}`, { method: 'PATCH', body: { group_items: el.checked } }));
+  });
+  c.querySelectorAll('[data-disp]').forEach((el) => {
+    el.onchange = run(async () => {
+      const [id, key] = el.dataset.disp.split(':');
+      const value = el.type === 'checkbox' ? el.checked : (isNaN(el.value) ? el.value : Number(el.value));
+      await api(`/stations/${id}`, { method: 'PATCH', body: { display: { [key]: value } } });
+      toast('Сохранено — экран обновится сам');
+    });
   });
   c.querySelectorAll('[data-ren]').forEach((b) => {
     b.onclick = run(async () => {

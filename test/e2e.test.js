@@ -89,6 +89,26 @@ test('PIN, take, ready: the order leaves the board and lands in the done strip',
   await page.close();
 });
 
+test('one-tap station: a single tap marks the portion ready, no "taken" step', async () => {
+  const v = await setupVenue();
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { tap_mode: 'ready', order: 'late_first' } } });
+  const page = await openScreen(v, 'Бар');
+  await page.click('#addStaff');
+  await pin(page, '1111');
+  v.fake.add(v.fake.open({ table: '5' }), 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket .unit');
+  assert.match(await page.textContent('#strip'), /1 В работе/);
+  await page.click('.ticket .unit');
+  await page.waitForSelector('.done-strip .done', { timeout: 5000 });
+  assert.match(await page.textContent('.done-strip'), /Стол 5 · Иван/);
+  const { rows } = await s.db.query(`SELECT status, taken_by FROM units WHERE account_id = $1`, [v.acc.id]);
+  assert.deepEqual(rows.map((r) => r.status), ['ready']);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('wrong PIN shows an error and lets you retry', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар');

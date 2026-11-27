@@ -13,6 +13,29 @@ export const DEFAULT_SETTINGS = {
   quick_service: false,           // fast food: order numbers instead of tables, checks paid at once, pickup screen for guests
 };
 
+// Per-station screen behaviour; the admin edits it, the screen reads it with the board.
+export const STATION_DISPLAY = {
+  tap_mode: 'take_ready',   // take_ready: tap = took it, tap again = ready; ready: one tap = ready
+  order: 'oldest',          // oldest: by arrival; late_first: overdue orders jump to the front
+  quick_first: false,       // inside a card, short-norm items (beer) above long ones (cocktails)
+  summary_open: false,      // the "what to cook" column is always open
+  alert_repeat_min: 0,      // 0 = off; otherwise overdue orders beep again every N minutes
+  sound: 'on',              // on | off
+  wait_display: 'guest',    // guest: one number, how long the guest waits; norm: also "taken / norm"
+};
+export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'] };
+export function cleanStationDisplay(raw = {}) {
+  const out = {};
+  for (const [k, def] of Object.entries(STATION_DISPLAY)) {
+    const v = raw?.[k];
+    if (v === undefined || v === null) continue;
+    if (STATION_DISPLAY_ENUM[k]) { if (STATION_DISPLAY_ENUM[k].includes(v)) out[k] = v; }
+    else if (typeof def === 'boolean') out[k] = v === true || v === 'true';
+    else if (typeof def === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= 0 && n <= 60) out[k] = Math.round(n); }
+  }
+  return out;
+}
+
 // preset 'bar': one bar screen. 'restaurant': kitchen + bar + expo pass. 'fastfood': kitchen + pickup counter.
 export async function createAccount({ name, posterAccount = null, token = null, password = null, preset = 'bar', posKind = 'poster' }, client) {
   const run = async (c) => {

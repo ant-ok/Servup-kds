@@ -117,6 +117,31 @@ test('stations: create, rename, route workshops, delete moves its screens to "al
   assert.equal(dev.station_id, null);
 });
 
+test('station display settings: defaults, validation, merge, and what the screen receives', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  const defaults = (await v.admin('/api/admin/stations/display-defaults')).data;
+  assert.equal(defaults.tap_mode, 'take_ready');
+  assert.deepEqual((await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).display, defaults, 'a fresh station shows the defaults');
+  // one key at a time, the way the admin form saves; unknown keys and bad values are dropped, not stored
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { tap_mode: 'ready' } } });
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { quick_first: true, alert_repeat_min: 2, order: 'nonsense', sound: 'loud', bogus: 1 } } });
+  const saved = (await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).display;
+  assert.equal(saved.tap_mode, 'ready', 'an earlier key survives a later partial save');
+  assert.equal(saved.quick_first, true);
+  assert.equal(saved.alert_repeat_min, 2);
+  assert.equal(saved.order, 'oldest');
+  assert.equal(saved.sound, 'on');
+  assert.equal('bogus' in saved, false);
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: 'x' } })).status, 400);
+  const { rows } = await s.db.query(`SELECT display FROM stations WHERE id = $1`, [bar.id]);
+  assert.deepEqual(Object.keys(rows[0].display).sort(), ['alert_repeat_min', 'quick_first', 'tap_mode'], 'only chosen keys are stored; defaults can change later');
+  const d = await screen(v, 'Бар');
+  const board = (await d.kds('/api/kds/board')).data;
+  assert.equal(board.station.display.tap_mode, 'ready');
+  assert.equal(board.station.display.order, 'oldest', 'the screen gets defaults filled in');
+});
+
 test('employees: name required, PIN format, duplicate PIN, PIN change ends sessions', async () => {
   const v = await s.venue();
   assert.equal((await v.admin('/api/admin/employees', { method: 'POST', body: { name: '' } })).status, 400);

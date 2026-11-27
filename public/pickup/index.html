@@ -52,8 +52,8 @@
   <div class="wrap">
     <header><div class="venue" id="venue">Выдача заказов</div><div class="clock" id="clock"></div></header>
     <main>
-      <section class="prep"><h2>Готовится</h2><div class="nums" id="prep"></div></section>
-      <section class="ready"><h2>Готово — заберите <small id="readyCount"></small></h2><div class="nums" id="ready"></div></section>
+      <section class="prep"><h2 id="hPrep">Готовится</h2><div class="nums" id="prep"></div></section>
+      <section class="ready"><h2 id="hReady">Готово — заберите <small id="readyCount"></small></h2><div class="nums" id="ready"></div></section>
     </main>
   </div>
   <div class="banner" id="banner" hidden></div>
@@ -61,9 +61,22 @@
 'use strict';
 // The admin gives a link /pickup/#k=TOKEN; it's kept so the TV survives restarts.
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch { /* ignore */ } } };
+// Guests read this one: Estonian first by law and custom, then English, then Russian. The TV cycles languages on a long press / the L key.
+const L = {
+  et: { title: 'Tellimuste väljastus', prep: 'Valmimisel', ready: 'Valmis — palun võtke', none: 'Tellimusi pole', nothing: 'Hetkel pole midagi võtta', tap: 'Puudutage ekraani, et lülitada sisse heli ja täisekraan', enable: 'Lülita sisse' },
+  en: { title: 'Order pickup', prep: 'Preparing', ready: 'Ready — please collect', none: 'No orders in progress', nothing: 'Nothing to collect yet', tap: 'Tap the screen to enable sound and full screen', enable: 'Enable' },
+  ru: { title: 'Выдача заказов', prep: 'Готовится', ready: 'Готово — заберите', none: 'Нет заказов в работе', nothing: 'Пока нечего забирать', tap: 'Коснитесь экрана, чтобы включить звук и полный экран', enable: 'Включить' },
+};
+let lang = store.get('pickup_lang') || 'et';
+if (!L[lang]) lang = 'et';
+const tr = (k) => L[lang][k];
+function applyLang() { document.documentElement.lang = lang; $('hPrep').textContent = tr('prep'); $('hReady').firstChild.textContent = tr('ready') + ' '; }
+document.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'l') { const ks = Object.keys(L); lang = ks[(ks.indexOf(lang) + 1) % ks.length]; store.set('pickup_lang', lang); applyLang(); load(); } });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fromHash = new URLSearchParams(location.hash.slice(1)).get('k');
+const langParam = new URLSearchParams(location.hash.slice(1)).get('lang');
+if (langParam) store.set('pickup_lang', langParam);
 if (fromHash) { store.set('pickup_token', fromHash); history.replaceState(null, '', location.pathname); }
 const token = fromHash || store.get('pickup_token');
 
@@ -96,7 +109,7 @@ function chime() {
 }
 
 function draw(data) {
-  $('venue').textContent = data.venue || 'Выдача заказов';
+  $('venue').textContent = data.venue || tr('title');
   const fresh = seenReady ? data.ready.filter((n) => !seenReady.has(n)) : [];
   // Courier orders carry the delivery service's name in its colour.
   const tag = (n) => {
@@ -106,8 +119,8 @@ function draw(data) {
     const ink = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#0A0D12' : '#FFFFFF';
     return `<span class="tag" style="background:${a.color};color:${ink}">${esc(a.name)}</span>`;
   };
-  $('prep').innerHTML = data.preparing.length ? data.preparing.map((n) => `<span class="num">${n}${tag(n)}</span>`).join('') : '<span class="empty">Нет заказов в работе</span>';
-  $('ready').innerHTML = data.ready.length ? data.ready.map((n) => `<span class="num${fresh.includes(n) ? ' new' : ''}">${n}${tag(n)}</span>`).join('') : '<span class="empty">Пока нечего забирать</span>';
+  $('prep').innerHTML = data.preparing.length ? data.preparing.map((n) => `<span class="num">${n}${tag(n)}</span>`).join('') : `<span class="empty">${tr('none')}</span>`;
+  $('ready').innerHTML = data.ready.length ? data.ready.map((n) => `<span class="num${fresh.includes(n) ? ' new' : ''}">${n}${tag(n)}</span>`).join('') : `<span class="empty">${tr('nothing')}</span>`;
   $('readyCount').textContent = data.ready.length ? `· ${data.ready.length}` : '';
   if (fresh.length) chime();
   seenReady = new Set(data.ready);
@@ -123,7 +136,7 @@ async function load() {
     version ??= data.version;
     lastOk = Date.now();
     draw(data);
-    if (!audio) banner('Коснитесь экрана, чтобы включить звук и полный экран', false, { label: 'Включить', run: enableSound });
+    if (!audio) banner(tr('tap'), false, { label: tr('enable'), run: enableSound });
     else banner(null);
   } catch {
     if (Date.now() - lastOk > 15000) banner('Нет связи с сервером, пробуем снова…', true);
@@ -132,7 +145,7 @@ async function load() {
 
 function tick() { $('clock').textContent = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }); }
 document.addEventListener('click', () => { if (!audio) enableSound(); }, { once: true });
-tick(); setInterval(tick, 10000);
+applyLang(); tick(); setInterval(tick, 10000);
 load(); setInterval(load, 3000);
 </script>
 </body>

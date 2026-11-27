@@ -16,7 +16,7 @@ import { applyAction, serveTicket, startSession, endSession, dismissTicket, getB
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
-import { createAccount, DEFAULT_SETTINGS } from './accounts.js';
+import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay } from './accounts.js';
 import { stationResolver } from './sync/reconcile.js';
 import { venueTimeZone, venueCurrency } from './sync/engine.js';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
@@ -432,8 +432,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   };
 
   admin.get('/stations', async (req, res) => {
-    res.json((await query('SELECT * FROM stations WHERE account_id = $1 AND active ORDER BY sort, id', [A(req)])).rows);
+    const { rows } = await query('SELECT * FROM stations WHERE account_id = $1 AND active ORDER BY sort, id', [A(req)]);
+    res.json(rows.map((r) => ({ ...r, display: { ...STATION_DISPLAY, ...r.display } })));
   });
+  admin.get('/stations/display-defaults', (req, res) => res.json(STATION_DISPLAY));
   admin.post('/stations', async (req, res) => {
     const b = req.body ?? {};
     const name = String(b.name ?? '').trim();
@@ -451,6 +453,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const fields = { name: b.name, workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items, sort: b.sort };
     for (const [k, v] of Object.entries(fields)) {
       if (v !== undefined) await query(`UPDATE stations SET ${k} = $3 WHERE id = $1 AND account_id = $2`, [id, A(req), v]);
+    }
+    // Screen behaviour: merged into what is stored, so the admin can change one knob at a time.
+    if (b.display !== undefined) {
+      if (typeof b.display !== 'object' || b.display === null) throw new ActionError('display: ожидается объект', 400);
+      await query(`UPDATE stations SET display = display || $3::jsonb WHERE id = $1 AND account_id = $2`,
+        [id, A(req), JSON.stringify(cleanStationDisplay(b.display))]);
     }
     await stationChanged(A(req));
     res.json({ ok: true });
