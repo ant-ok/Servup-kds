@@ -78,6 +78,7 @@ async function load() {
     };
   });
   loadLog().catch(() => {});
+  loadSettings().catch(() => {});
 }
 async function loadLog() {
   const rows = await api(`/accounts/${logFor}/log`);
@@ -85,6 +86,20 @@ async function loadLog() {
     ${rows.map((r) => `<tr class="${r.level === 'error' ? 'warn' : ''}"><td>${dt(r.at)}</td><td>${esc(r.account_name)}</td><td>${esc(r.source)}</td><td class="err">${esc(r.message)}</td></tr>`).join('')}</tbody></table></div>`
     : '<p class="muted">Ошибок нет.</p>';
 }
+async function loadSettings() {
+  const st = await api('/settings');
+  $('appId').value = st.poster_app_id || '';
+  $('appSecret').placeholder = st.poster_app_secret_set ? 'Application Secret (сохранён; введите, чтобы заменить)' : 'Application Secret';
+  $('oauthState').innerHTML = st.oauth_enabled ? '<span class="pill ok">подключение через Poster включено</span>' : '<span class="pill bad">ключи не заданы</span>';
+  const names = { redirect: 'oAuth → redirect_url', connect: 'Страница подключения', manage: 'Manage-платформа', webhook: 'URL для вебхуков' };
+  $('urls').innerHTML = Object.entries(st.urls).map(([k, u]) => `<tr><td class="muted">${names[k]}</td><td><code>${esc(u)}</code></td></tr>`).join('');
+}
+$('settingsForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const body = { poster_app_id: $('appId').value };
+  if ($('appSecret').value) body.poster_app_secret = $('appSecret').value;
+  try { await api('/settings', { method: 'PUT', body }); $('appSecret').value = ''; toast('Сохранено'); loadSettings(); } catch (err) { toast(err.message); }
+};
 $('logAll').onclick = () => { logFor = 'all'; $('logTitle').textContent = 'по всем заведениям'; loadLog(); };
 load().catch(() => {});
 setInterval(() => load().catch(() => {}), 30000);

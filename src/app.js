@@ -19,6 +19,7 @@ import { createLinkCode } from './alerts.js';
 import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay, PRESETS } from './accounts.js';
 import { stationResolver } from './sync/reconcile.js';
 import { venueTimeZone, venueCurrency, logEvent } from './sync/engine.js';
+import { savePlatformSettings, describePlatformSettings } from './platformSettings.js';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
 import { exchangeOAuthCode, exchangeManageCode } from './poster/client.js';
 
@@ -811,6 +812,16 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (b.password) await query('UPDATE accounts SET admin_password = $2 WHERE id = $1', [id, await hashPassword(String(b.password))]);
     await engines.restart(id);
     res.json({ ok: true });
+  });
+  // Poster application keys: entered here once, used by OAuth and webhooks.
+  platform.get('/settings', (req, res) => res.json(describePlatformSettings()));
+  platform.put('/settings', async (req, res) => {
+    const b = req.body ?? {};
+    if (b.poster_app_id !== undefined && String(b.poster_app_id).trim() && !/^\d{1,12}$/.test(String(b.poster_app_id).trim())) {
+      throw new ActionError('Application Id — это число из аккаунта разработчика Poster', 400);
+    }
+    await savePlatformSettings({ poster_app_id: b.poster_app_id, poster_app_secret: b.poster_app_secret });
+    res.json(describePlatformSettings());
   });
   // Open a venue's admin panel to help them set it up.
   platform.post('/accounts/:id/impersonate', async (req, res) => {

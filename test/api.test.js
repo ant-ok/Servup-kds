@@ -580,6 +580,29 @@ test('OAuth/manage sign-in is unavailable until a Poster app is configured', asy
   assert.equal((await c('/api/admin/oauth')).data.enabled, false);
 });
 
+test('platform: Poster application keys are entered on the page, enable OAuth at once, and the secret is never shown back', async () => {
+  const p = await s.platform();
+  let st = (await p('/api/platform/settings')).data;
+  assert.equal(st.oauth_enabled, false);
+  assert.match(st.urls.redirect, /\/auth\/poster\/callback$/);
+  assert.equal((await p('/api/platform/settings', { method: 'PUT', body: { poster_app_id: 'abc' } })).status, 400);
+  st = (await p('/api/platform/settings', { method: 'PUT', body: { poster_app_id: '4242', poster_app_secret: 'shh-secret' } })).data;
+  assert.equal(st.oauth_enabled, true);
+  assert.equal(st.poster_app_id, '4242');
+  assert.equal(st.poster_app_secret_set, true);
+  assert.equal(JSON.stringify(st).includes('shh-secret'), false);
+  const start = await s.client()('/auth/poster/start', { redirect: 'manual' });
+  assert.equal(start.status, 302, 'the venue sign-in link works right away, no restart');
+  assert.match(start.headers.get('location'), /application_id=4242/);
+  // id kept, secret replaced only when given
+  await p('/api/platform/settings', { method: 'PUT', body: { poster_app_id: '4242' } });
+  assert.equal((await p('/api/platform/settings')).data.poster_app_secret_set, true);
+  // clearing turns OAuth off again
+  await p('/api/platform/settings', { method: 'PUT', body: { poster_app_id: '', poster_app_secret: '' } });
+  assert.equal((await p('/api/platform/settings')).data.oauth_enabled, false);
+  assert.equal((await s.client()('/auth/poster/start')).status, 503);
+});
+
 test('webhooks for unknown venues are logged and answered 200', async () => {
   const c = s.client();
   const r = await c('/webhooks/poster', { method: 'POST', body: { account: 'ghost', object: 'transaction', object_id: 1, action: 'changed', time: '1' } });

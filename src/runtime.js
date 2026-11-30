@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { query } from './db.js';
 import { deviceByToken } from './auth.js';
 import { createApp } from './app.js';
+import { loadPlatformSettings } from './platformSettings.js';
 
 export function createRuntime({ engines, telegram = null, appOptions = {} }) {
   let io;
@@ -20,6 +21,7 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
     }, 100));
   };
 
+  loadPlatformSettings().catch((err) => console.error('[platform] settings:', err.message));
   const app = createApp({ engines, notify, telegram, ...appOptions });
   const server = http.createServer(app);
   // Slow or half-open clients must not pile up sockets.
