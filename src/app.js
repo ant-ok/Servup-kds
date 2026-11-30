@@ -128,14 +128,22 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     url.searchParams.set('application_id', config.poster.appId);
     url.searchParams.set('redirect_uri', `${config.publicUrl}/auth/poster/callback`);
     url.searchParams.set('response_type', 'code');
-    url.searchParams.set('state', oauthState(preset));
+    // Poster sends back only code and account, never `state`, so the signed
+    // state travels in a short-lived cookie set here and checked on return.
+    const state = oauthState(preset);
+    url.searchParams.set('state', state);
+    res.append('Set-Cookie', `kds_oauth=${encodeURIComponent(state)}; HttpOnly; SameSite=Lax; Path=/auth/poster; Max-Age=600${config.publicUrl.startsWith('https') ? '; Secure' : ''}`);
     res.redirect(url.toString());
   });
 
   app.get('/auth/poster/callback', async (req, res) => {
     const { code, account } = req.query;
-    const preset = checkOauthState(req.query.state);
-    if (!code || !account || preset === null) return res.status(400).send('Неверный ответ от Poster. Попробуйте подключиться ещё раз.');
+    const fromCookie = (req.headers.cookie ?? '').match(/(?:^|;\s*)kds_oauth=([^;]+)/)?.[1];
+    let cookieState = '';
+    try { cookieState = fromCookie ? decodeURIComponent(fromCookie) : ''; } catch { cookieState = ''; }
+    const preset = checkOauthState(req.query.state ?? cookieState);
+    res.append('Set-Cookie', 'kds_oauth=; Max-Age=0; Path=/auth/poster');
+    if (!code || !account || preset === null) return res.status(400).send('Неверный ответ от Poster. Попробуйте подключиться ещё раз с главной страницы.');
     let data;
     try {
       data = await exchangeCode({ account: String(account), code: String(code) });

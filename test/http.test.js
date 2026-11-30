@@ -5,6 +5,7 @@ import { db, resetDb, FakePoster } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { EngineManager } from '../src/sync/engine.js';
 import { oauthState } from '../src/auth.js';
+import { config } from '../src/config.js';
 
 let server;
 let base;
@@ -57,6 +58,21 @@ test('venue connects through Poster OAuth and lands in its admin panel', async (
 test('OAuth callback with a forged state is refused', async () => {
   const r = await client()('/auth/poster/callback?code=abc&account=evil&state=1.2.3');
   assert.equal(r.status, 400);
+  assert.equal((await client()('/auth/poster/callback?code=abc&account=evil')).status, 400, 'no state anywhere');
+});
+
+test('Poster returns only code and account: the state comes back from the cookie set at /start', async () => {
+  fakes.set('tok-bistro', new FakePoster());
+  const c = client();
+  const saved = config.poster.appId; config.poster.appId = '77';
+  const start = await c('/auth/poster/start?preset=fastfood');
+  config.poster.appId = saved;
+  assert.equal(start.status, 302);
+  assert.match(start.location, /joinposter\.com\/api\/auth\?/);
+  const r = await c('/auth/poster/callback?code=abc&account=bistro'); // the client keeps the kds_oauth cookie
+  assert.equal(r.status, 302, 'accepted without ?state=');
+  assert.equal(r.location, '/admin/');
+  assert.equal((await c('/api/admin/settings')).data.quick_service, true, 'the preset chosen at start survives the round trip');
 });
 
 test('webhooks are routed to the right venue by Poster account', async () => {
