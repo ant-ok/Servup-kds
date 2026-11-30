@@ -503,7 +503,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -526,6 +526,11 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     // Back to per-person accounting: the screens' own sessions must not keep marking portions.
     if (req.body?.accounting === 'staff') {
       await query('DELETE FROM kds_sessions WHERE employee_id IN (SELECT id FROM employees WHERE account_id = $1 AND device_id IS NOT NULL)', [A(req)]);
+    }
+    if (req.body?.round_merge_sec !== undefined) {
+      const n = Number(req.body.round_merge_sec);
+      if (!Number.isFinite(n) || n < 0 || n > 600) return res.status(400).json({ error: 'Объединение позиций: от 0 до 600 секунд' });
+      req.body.round_merge_sec = Math.round(n);
     }
     if (req.body?.aggregators !== undefined) {
       const clean = cleanAggregators(req.body.aggregators);

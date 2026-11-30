@@ -170,7 +170,14 @@ async function loadBoard() {
         if (p && u.status === 'cancelled' && p.status !== 'cancelled') changedTickets.add(tk.id);
         if (p && u.modifiers !== p.modifiers) changedTickets.add(tk.id);
       }
-      if (state.seen.size && fresh.length) play(fresh.some((t) => t.aggregator) ? 'delivery' : 'new');
+      // A line added to a card that is already on the screen (items punched one by one).
+      const grown = new Set();
+      if (prevUnits.size) for (const tk of data.tickets) {
+        if (!state.seen.has(tk.id) || tk.done) continue;
+        if (tk.units.some((u) => !prevUnits.has(u.id) && u.status !== 'cancelled')) grown.add(tk.id);
+      }
+      if (state.seen.size && (fresh.length || grown.size)) play(fresh.some((t) => t.aggregator) ? 'delivery' : 'new');
+      for (const id of grown) changedTickets.add(id);
       if (prevUnits.size && changedTickets.size) play('cancel');
       state.flash = changedTickets;
       data.tickets.forEach((t) => state.seen.add(t.id));
