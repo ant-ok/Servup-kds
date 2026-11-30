@@ -289,6 +289,38 @@ test('/api/kds/done needs a paired screen and answers with the archive shape', a
   assert.deepEqual(r.tickets, []);
 });
 
+test('test order: one portion per prep station, visible on the screen, finishing hides it from reports', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  const d = await screen(v, 'Бар');
+  const r = (await v.admin('/api/admin/test-order', { method: 'POST', body: {} })).data;
+  assert.ok(r.id);
+  assert.deepEqual(r.stations.sort(), ['Бар', 'Кухня']);
+  const board = (await d.kds('/api/kds/board')).data.tickets;
+  assert.equal(board.length, 1);
+  assert.equal(board[0].table_name, 'ТЕСТ');
+  assert.deepEqual(board[0].units.map((u) => u.name), ['Пробный заказ — Бар']);
+  let st = (await v.admin(`/api/admin/test-order/${r.id}`)).data;
+  assert.equal(st.done, false);
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() WHERE transaction_id = $1`, [r.id]);
+  st = (await v.admin(`/api/admin/test-order/${r.id}`)).data;
+  assert.equal(st.done, true);
+  assert.equal((await v.admin(`/api/admin/test-order/${r.id}/finish`, { method: 'POST', body: {} })).status, 200);
+  assert.equal((await d.kds('/api/kds/board')).data.tickets.length, 0, 'finished test order leaves the screen');
+  const today = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+  const makers = (await v.admin(`/api/admin/reports/makers?from=${today}&to=${today}`)).data;
+  assert.equal(makers.reduce((n, m) => n + Number(m.portions), 0), 0, 'nothing counted in reports');
+  const anomalies = (await v.admin(`/api/admin/reports/anomalies?from=${today}&to=${today}`)).data;
+  assert.equal(anomalies.removed.length, 0);
+  // another venue cannot read it
+  const other = await s.venue();
+  assert.equal((await other.admin(`/api/admin/test-order/${r.id}`)).status, 404);
+  // QR only for our own links
+  assert.equal((await v.admin('/api/admin/qr.svg?text=https://evil.example/x')).status, 400);
+  const qr = await v.admin.fetch(`/api/admin/qr.svg?text=${encodeURIComponent(`${s.base}/kds/#code=123456`)}`);
+  assert.equal(qr.status, 200);
+  assert.match(qr.headers.get('content-type'), /svg/);
+});
+
 test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {
   const res = await fetch(`${s.base}/health`, { headers: { origin: 'https://localhost' } });
   assert.equal(res.headers.get('access-control-allow-origin'), '*');

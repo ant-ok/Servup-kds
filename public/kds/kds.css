@@ -153,7 +153,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .done-list.hidden, .done-card.hidden, #doneSearch.hidden { display: none; }
 .done { flex: none; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font: 500 calc(13px * var(--scale)) var(--mono); }
 .done b { color: var(--ok); }
-.empty { position: fixed; inset: 42% 0 auto; text-align: center; color: var(--muted); font-size: 20px; }
+.empty { position: fixed; inset: 40% 24px auto; text-align: center; color: var(--muted); font-size: 20px; }
+.empty small { display: block; margin-top: 10px; font-size: 15px; line-height: 1.4; max-width: 640px; margin-inline: auto; }
 
 /* ---- dialogs ---- */
 .toast { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--crit); color: #fff;
