@@ -14,12 +14,13 @@ fi
 cd "$DIR"
 # Questions only on the first run; afterwards .env keeps the answers.
 if [ ! -f .env ]; then
-  exec < /dev/tty
-  read -r -p "Домен для KDS (например kds.servup.uk; Enter — временный адрес): " DOMAIN
-  read -r -p "Имя аккаунта Poster (то, что перед .joinposter.com): " POSTER_ACCOUNT
-  read -r -s -p "Токен Poster (Доступ → Интеграция; ввод не показывается): " POSTER_TOKEN; echo
-  read -r -p "Тип заведения: bar, restaurant или fastfood [fastfood]: " VENUE_TYPE
+  # Read the answers from the keyboard, never from stdin: with `curl | bash`
+  # stdin is the script itself.
+  read -r -p "Домен для KDS (например kds.servup.uk; Enter — временный адрес): " DOMAIN < /dev/tty
+  read -r -p "Имя аккаунта Poster (то, что перед .joinposter.com): " POSTER_ACCOUNT < /dev/tty
+  read -r -s -p "Токен Poster (Доступ → Интеграция; ввод не показывается): " POSTER_TOKEN < /dev/tty; echo
+  read -r -p "Тип заведения: bar, restaurant или fastfood [fastfood]: " VENUE_TYPE < /dev/tty
   export DOMAIN POSTER_ACCOUNT POSTER_TOKEN VENUE_TYPE="${VENUE_TYPE:-fastfood}"
 fi
 chmod +x install.sh scripts/*.sh
-exec ./install.sh
+exec ./install.sh < /dev/tty
