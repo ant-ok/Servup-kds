@@ -15,8 +15,13 @@ export async function uploadBundle({ appId, appSecret, kdsUrl }) {
   if (!appId || !appSecret) throw new Error('Сначала сохраните Application Id и Secret приложения Poster');
   const bundle = buildBundle(kdsUrl);
   const res = await fetch(uploadUrl(), { method: 'POST', body: uploadForm({ appId, appSecret, bundle }), signal: AbortSignal.timeout(30000) });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok || body.error) throw new Error(`Poster не принял бандл: ${body.message ?? body.error ?? `HTTP ${res.status}`}`);
+  const text = await res.text();
+  let body = {}; try { body = JSON.parse(text); } catch { body = {}; }
+  if (!res.ok || body.error) {
+    const err = body.error && typeof body.error === 'object' ? body.error : body;
+    const why = err.message ?? err.error_message ?? (typeof body.error === 'string' || typeof body.error === 'number' ? `код ${body.error}` : '') || text.slice(0, 300) || `HTTP ${res.status}`;
+    throw Object.assign(new Error(`Poster не принял файл приложения: ${why}`), { status: 502, expose: true });
+  }
   return { bytes: bundle.length };
 }
 

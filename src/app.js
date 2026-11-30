@@ -911,7 +911,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   app.use((err, req, res, next) => {
     const status = err.status ?? 500;
     if (status >= 500) console.error('[http]', err);
-    res.status(status).json({ error: status >= 500 ? 'Внутренняя ошибка сервера' : err.message });
+    res.status(status).json({ error: status >= 500 && !err.expose ? 'Внутренняя ошибка сервера' : err.message });
   });
 
   return app;
