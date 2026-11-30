@@ -159,11 +159,14 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   // Opened from inside the Poster admin panel (Poster Platform application):
   // Poster passes a `code`, the exchange returns the token and account number.
-  app.get('/auth/poster/manage', async (req, res) => {
-    if (!config.poster.appId || !req.query.code) return res.status(400).send('Нет кода от Poster');
+  // Poster appends the code to the address given in the developer account
+  // (".../manage/<code>"); the query form is accepted as well.
+  app.get(['/auth/poster/manage', '/auth/poster/manage/:code'], async (req, res) => {
+    const code = req.params.code || req.query.code;
+    if (!config.poster.appId || !code) return res.status(400).send('Нет кода от Poster');
     let data;
     try {
-      data = await exchangeManage({ code: String(req.query.code) });
+      data = await exchangeManage({ code: String(code) });
     } catch (err) {
       console.error('[manage]', err.message);
       return res.status(502).send(`Poster не выдал доступ: ${err.message}`);
@@ -174,7 +177,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const acc = await upsertPosterAccount({ posterAccount: null, data, preset: 'bar' });
     await engines.restart(acc.id);
     setSessionCookie(res, 'admin', signSession('admin', acc.id));
-    res.redirect('/admin/');
+    res.redirect('/admin/?in=poster');
   });
 
   async function upsertPosterAccount({ posterAccount, data, preset }) {
@@ -355,8 +358,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const acc = (await query('SELECT poster_token IS NOT NULL AS connected, admin_password IS NOT NULL AS has_password FROM accounts WHERE id = $1', [a])).rows[0];
     const resolver = await resolverFor(a);
     const workshops = (await query('SELECT poster_workshop_id AS id, name FROM workshops WHERE account_id = $1', [a])).rows;
+    const settings = await getSettings(a);
     res.json({
       account: req.account, health: engines.health(a), counts, posterConnected: acc.connected, hasPassword: acc.has_password,
+      setupDone: settings.setup_done === true, quickService: settings.quick_service === true,
       webhookUrl: `${config.publicUrl}/webhooks/poster`,
       // Workshops whose products appear on no screen at all.
       unroutedWorkshops: workshops.filter((w) => !resolver(w.id)).map((w) => w.name),
@@ -364,6 +369,62 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   admin.get('/account', async (req, res) => res.json(req.account));
+
+  // ---- first-run setup -------------------------------------------------------
+  // Venue type: rebuilds the default stations. Allowed only while no order has
+  // been through the screens, so nothing already recorded can be lost.
+  admin.post('/setup/preset', async (req, res) => {
+    const a = A(req);
+    const preset = String(req.body?.preset ?? '').trim().toLowerCase();
+    if (!PRESETS.includes(preset)) throw new ActionError('Тип заведения: bar, restaurant или fastfood', 400);
+    const used = (await query('SELECT 1 FROM units WHERE account_id = $1 LIMIT 1', [a])).rows[0];
+    if (used) throw new ActionError('Заказы уже проходили через экраны: станции меняются во вкладке «Станции»', 409);
+    await tx(async (c) => {
+      await c.query('UPDATE devices SET station_id = NULL WHERE account_id = $1', [a]);
+      await c.query('DELETE FROM stations WHERE account_id = $1', [a]);
+      const stations = {
+        restaurant: [['Кухня', 'prep', true], ['Бар', 'prep', false], ['Раздача', 'expo', false]],
+        fastfood: [['Кухня', 'prep', true], ['Выдача', 'expo', false]],
+      }[preset] ?? [['Бар', 'prep', false]];
+      for (const [i, [name, kind, group]] of stations.entries()) {
+        await c.query('INSERT INTO stations (account_id, name, kind, group_items, sort) VALUES ($1,$2,$3,$4,$5)', [a, name, kind, group, i]);
+      }
+      for (const [k, v] of Object.entries({ maker_title: { restaurant: 'Сотрудник', fastfood: 'Повар' }[preset] ?? 'Бармен', quick_service: preset === 'fastfood' })) {
+        await c.query(`INSERT INTO settings (account_id, key, value) VALUES ($1, $2, $3)
+                       ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value`, [a, k, JSON.stringify(v)]);
+      }
+      await audit(c, { accountId: a, actor: 'admin', action: 'setup_preset', details: { preset } });
+    });
+    await stationChanged(a);
+    res.json({ ok: true, preset });
+  });
+  // Give the chosen people screen access and a PIN each. New PINs are shown
+  // once in the answer; people who already have one keep it.
+  admin.post('/setup/pins', async (req, res) => {
+    const a = A(req);
+    const ids = [...new Set((req.body?.ids ?? []).map(Number).filter(Number.isInteger))];
+    if (!ids.length) throw new ActionError('Отметьте хотя бы одного сотрудника', 400);
+    const out = await tx(async (c) => {
+      const rows = (await c.query('SELECT id, name, pin_lookup FROM employees WHERE account_id = $1 AND id = ANY($2) ORDER BY name', [a, ids])).rows;
+      const taken = new Set((await c.query('SELECT pin_lookup FROM employees WHERE account_id = $1 AND pin_lookup IS NOT NULL', [a])).rows.map((r) => r.pin_lookup));
+      const result = [];
+      for (const e of rows) {
+        let pin = null;
+        if (!e.pin_lookup) {
+          for (let i = 0; i < 50 && !pin; i++) {
+            const candidate = String(1000 + Math.floor(Math.random() * 9000));
+            const lookup = pinLookup(a, candidate);
+            if (!taken.has(lookup)) { taken.add(lookup); pin = candidate; await c.query('UPDATE employees SET pin_lookup = $2 WHERE id = $1', [e.id, lookup]); }
+          }
+        }
+        await c.query('UPDATE employees SET kds_access = true, active = true, updated_at = now() WHERE id = $1', [e.id]);
+        result.push({ id: e.id, name: e.name, pin, kept: !pin });
+      }
+      await audit(c, { accountId: a, actor: 'admin', action: 'setup_pins', details: { ids } });
+      return result;
+    });
+    res.json(out);
+  });
 
   // -- pickup screen link (fast food)
   async function pickupToken(accountId, renew = false) {
@@ -391,7 +452,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true });
   });
 
-  const EDITABLE = ['credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
+  const EDITABLE = ['setup_done', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
     'release_mode', 'quick_service', 'pickup_minutes', 'aggregators'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.

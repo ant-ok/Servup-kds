@@ -17,6 +17,7 @@ before(async () => {
   const app = createApp({
     engines, notify: () => {},
     exchangeCode: async ({ account }) => ({ access_token: `tok-${account}`, account }),
+    exchangeManage: async ({ code }) => ({ access_token: 'tok-manage', account_number: `9${code.slice(0, 5)}`, ownerInfo: { company_name: 'Manage Cafe' } }),
   });
   server = http.createServer(app).listen(0);
   base = `http://localhost:${server.address().port}`;
@@ -73,6 +74,19 @@ test('Poster returns only code and account: the state comes back from the cookie
   assert.equal(r.status, 302, 'accepted without ?state=');
   assert.equal(r.location, '/admin/');
   assert.equal((await c('/api/admin/settings')).data.quick_service, true, 'the preset chosen at start survives the round trip');
+});
+
+test('manage sign-in: Poster appends the code to the path; the venue lands in the admin inside the frame', async () => {
+  fakes.set('tok-manage', new FakePoster());
+  const c = client();
+  const saved = config.poster.appId; config.poster.appId = '77';
+  const r = await c('/auth/poster/manage/74367937cf906c097931a3888adf7a84');
+  config.poster.appId = saved;
+  assert.equal(r.status, 302);
+  assert.equal(r.location, '/admin/?in=poster');
+  const st = await c('/api/admin/status');
+  assert.equal(st.status, 200);
+  assert.equal(st.data.setupDone, false, 'a fresh venue is sent through the setup wizard');
 });
 
 test('webhooks are routed to the right venue by Poster account', async () => {

@@ -303,6 +303,7 @@ test('admin panel: sign in, reports show who made what, settings save', async ()
   const t = (await kds('/api/kds/login', { method: 'POST', body: { pin: '1111' } })).data.token;
   const u = (await kds('/api/kds/board')).data.tickets[0].units[0];
   await kds('/api/kds/action', { method: 'POST', body: { op_id: 'e2e-1', token: t, action: 'ready', unit_ids: [u.id] } });
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { setup_done: true } }); // a venue past the first-run wizard
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];

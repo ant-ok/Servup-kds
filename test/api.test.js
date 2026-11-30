@@ -152,6 +152,40 @@ test('station display settings: defaults, validation, merge, and what the screen
   assert.equal(board.station.display.order, 'oldest', 'the screen gets defaults filled in');
 });
 
+test('first-run setup: venue type rebuilds stations only before any order; PINs for chosen staff; setup flag', async () => {
+  const v = await s.venue({ preset: 'bar' });
+  assert.equal((await v.admin('/api/admin/status')).data.setupDone, false);
+  assert.equal((await v.admin('/api/admin/setup/preset', { method: 'POST', body: { preset: 'cafe' } })).status, 400);
+  await v.admin('/api/admin/setup/preset', { method: 'POST', body: { preset: 'fastfood' } });
+  const st = (await v.admin('/api/admin/stations')).data;
+  assert.deepEqual(st.map((x) => [x.name, x.kind]), [['Кухня', 'prep'], ['Выдача', 'expo']]);
+  const settings = (await v.admin('/api/admin/settings')).data;
+  assert.equal(settings.quick_service, true);
+  assert.equal(settings.maker_title, 'Повар');
+  // staff: PIN once, kept on a second run, access switched on
+  await v.engine.syncCatalog();
+  const emps = (await v.admin('/api/admin/employees')).data;
+  assert.ok(emps.length >= 2);
+  const ids = emps.slice(0, 2).map((e) => e.id);
+  assert.equal((await v.admin('/api/admin/setup/pins', { method: 'POST', body: { ids: [] } })).status, 400);
+  const pins = (await v.admin('/api/admin/setup/pins', { method: 'POST', body: { ids } })).data;
+  assert.equal(pins.length, 2);
+  assert.ok(pins.every((p) => /^\d{4}$/.test(p.pin)));
+  assert.notEqual(pins[0].pin, pins[1].pin);
+  const again = (await v.admin('/api/admin/setup/pins', { method: 'POST', body: { ids } })).data;
+  assert.ok(again.every((p) => p.kept && p.pin === null), 'existing PINs are not replaced');
+  const after = (await v.admin('/api/admin/employees')).data.filter((e) => ids.includes(e.id));
+  assert.ok(after.every((e) => e.kds_access && e.has_pin));
+  // the PIN really signs in on a screen
+  const d = await screen({ ...v, stations: st }, 'Кухня');
+  assert.equal((await d.kds('/api/kds/login', { method: 'POST', body: { pin: pins[0].pin } })).status, 200);
+  // once an order went through, the type cannot be rebuilt
+  const t = v.fake.open(); v.fake.add(t, 20, 1); await v.engine.pollOpen();
+  assert.equal((await v.admin('/api/admin/setup/preset', { method: 'POST', body: { preset: 'bar' } })).status, 409);
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { setup_done: true } });
+  assert.equal((await v.admin('/api/admin/status')).data.setupDone, true);
+});
+
 test('employees: name required, PIN format, duplicate PIN, PIN change ends sessions', async () => {
   const v = await s.venue();
   assert.equal((await v.admin('/api/admin/employees', { method: 'POST', body: { name: '' } })).status, 400);

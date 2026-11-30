@@ -36,7 +36,7 @@ export function describePlatformSettings() {
     urls: {
       redirect: `${config.publicUrl}/auth/poster/callback`,
       connect: `${config.publicUrl}/auth/poster/start`,
-      manage: `${config.publicUrl}/auth/poster/manage`,
+      manage: `${config.publicUrl}/auth/poster/manage/`,
       webhook: `${config.publicUrl}/webhooks/poster`,
     },
   };

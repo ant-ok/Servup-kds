@@ -49,3 +49,26 @@ button.poster { width: 100%; background: #f97316; }
 tr.warn td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
 td.err { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, monospace); font-size: 12px; }
 .ok { color: var(--ok, #1a9b5a); }
+
+/* ---- first-run wizard ---- */
+.wizard .steps { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 18px; padding: 0; list-style: none; }
+.wizard .steps li { padding: 6px 12px; border-radius: 999px; background: #eef1f6; color: var(--muted); font-size: 13px; }
+.wizard .steps li.cur { background: var(--accent); color: #fff; }
+.wizard .steps li.done { background: #dff5e8; color: #1a7a47; }
+.wizard h2 { font-size: 22px; margin: 0 0 6px; }
+.wizard .lead { color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.choice { text-align: left; padding: 16px; border: 2px solid var(--line); border-radius: 12px; background: #fff; color: var(--text); cursor: pointer; }
+.choice:hover, .choice.sel { border-color: var(--accent); }
+.choice b { display: block; font-size: 17px; margin-bottom: 6px; }
+.choice span { color: var(--muted); font-size: 14px; }
+.wizard .nav { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+.wizard .big { font-size: 17px; padding: 12px 22px; }
+.pins td:last-child { font: 700 22px var(--mono, monospace); letter-spacing: 3px; }
+.code-big { font: 700 40px var(--mono, monospace); letter-spacing: 8px; margin: 6px 0; }
+.staff-pick label { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.staff-pick label small { color: var(--muted); margin-left: auto; }
+.screen-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.screen-row b { min-width: 140px; }
+.in-poster #logout { display: none; }
+@media print { header, nav, .banner, .wizard .nav, .wizard .steps, #toast { display: none !important; } }

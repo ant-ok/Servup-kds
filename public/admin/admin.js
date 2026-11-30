@@ -49,7 +49,7 @@ for (const b of document.querySelectorAll('#tabs button')) {
   };
 }
 const views = {};
-const render = run(() => views[tab]());
+const render = run(async () => { await views[tab](); checkBanner().catch(() => {}); });
 
 // ---- period picker shared by reports -----------------------------------------
 // Business day: before the venue's day start (06:00 unless changed in Settings)
@@ -110,6 +110,118 @@ function card(title, actionsHtml = '') {
 }
 const sum = (rows, k) => rows.reduce((s, r) => s + Number(r[k] ?? 0), 0);
 const csvLink = (kind, extra) => `<a href="/api/admin/reports/${kind}?${qs({ ...extra, format: 'csv' })}"><button class="light small">Скачать Excel (CSV)</button></a>`;
+
+// ---- first-run wizard: type → stations → staff PINs → screens → done ----------
+let setupStep = 0;
+let setupChosen = null;
+const STEPS = ['Тип заведения', 'Станции', 'Сотрудники', 'Экраны', 'Готово'];
+function wizardFrame(title, lead) {
+  const w = document.createElement('section');
+  w.className = 'card wizard';
+  w.innerHTML = `<ul class="steps">${STEPS.map((n, i) => `<li class="${i === setupStep ? 'cur' : i < setupStep ? 'done' : ''}">${i + 1}. ${n}</li>`).join('')}</ul>
+    <h2>${title}</h2><p class="lead">${lead}</p><div class="body"></div><div class="nav"></div>`;
+  return w;
+}
+const goStep = (n) => { setupStep = n; render(); window.scrollTo(0, 0); };
+views.setup = async () => {
+  const view = $('view');
+  view.innerHTML = '';
+  const st = await api('/status');
+  if (setupStep === 0) {
+    const w = wizardFrame('Что это за заведение?', 'От этого зависят станции и экран. Потом всё можно поменять во вкладке «Станции».');
+    const types = [['fastfood', 'Фастфуд', 'Кухня и выдача. Номера заказов вместо столов, «С собой / В зале», телевизор для гостей.'],
+      ['restaurant', 'Ресторан', 'Кухня, бар и раздача. Раздача видит заказ целиком и отмечает, кто отдал.'],
+      ['bar', 'Бар', 'Один экран на баре: кто взял, кто сделал.']];
+    w.querySelector('.body').innerHTML = `<div class="choices">${types.map(([k, t, d]) => `<button type="button" class="choice ${setupChosen === k ? 'sel' : ''}" data-preset="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+    w.querySelectorAll('[data-preset]').forEach((b) => {
+      b.onclick = run(async () => {
+        setupChosen = b.dataset.preset;
+        try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen } }); }
+        catch (err) { if (!/уже проходили/.test(err.message)) throw err; toast(err.message); }
+        stationsCache = await api('/stations');
+        goStep(1);
+      });
+    });
+    w.querySelector('.nav').innerHTML = `<span class="muted">Сейчас: ${st.quickService ? 'фастфуд' : 'ресторан или бар'}</span><button class="ghost" id="skipSetup">Пропустить мастер</button>`;
+    w.querySelector('#skipSetup').onclick = run(async () => { await api('/settings', { method: 'PUT', body: { setup_done: true } }); tab = 'reports'; render(); });
+    view.appendChild(w);
+    return;
+  }
+  if (setupStep === 1) {
+    const [stations, workshops] = await Promise.all([api('/stations'), api('/workshops')]);
+    const w = wizardFrame('Куда идут позиции', 'Каждый товар в Poster привязан к цеху. Вот куда попадёт каждый цех. Если что-то не так, поправьте во вкладке «Станции».');
+    const name = (id) => stations.find((s) => s.id === id)?.name;
+    const unrouted = workshops.filter((x) => !x.station_id);
+    w.querySelector('.body').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Цех в Poster</th><th>Экран</th></tr></thead><tbody>
+      ${workshops.map((x) => `<tr class="${x.station_id ? '' : 'warn'}"><td>${esc(x.name)}</td><td>${x.station_id ? esc(name(x.station_id)) : '<span class="pill bad">никуда</span>'}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${workshops.length ? '' : '<p class="muted">Цеха из Poster ещё не загрузились. Это занимает до минуты после подключения, нажмите «Обновить».</p>'}
+      ${unrouted.length ? `<p class="error">Цеха без экрана: ${esc(unrouted.map((x) => x.name).join(', '))}. Их позиции не покажутся нигде. Во вкладке «Станции» отметьте их у нужной станции.</p>` : ''}
+      <p class="muted">Экраны: ${stations.map((s) => `<b>${esc(s.name)}</b>${s.kind === 'expo' ? ' (раздача)' : ''}`).join(', ')}.</p>`;
+    w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="refresh">Обновить</button> <button class="light" id="manual">Настроить вручную</button> <button class="big" id="next">Всё верно, дальше</button></span>`;
+    w.querySelector('#back').onclick = () => goStep(0);
+    w.querySelector('#refresh').onclick = () => render();
+    w.querySelector('#manual').onclick = () => { tab = 'stations'; render(); };
+    w.querySelector('#next').onclick = () => goStep(2);
+    view.appendChild(w);
+    return;
+  }
+  if (setupStep === 2) {
+    const emps = (await api('/employees')).filter((e) => e.active);
+    const w = wizardFrame('Кто работает на экранах', 'Отметьте поваров, барменов и раздачу. Каждый получит PIN из четырёх цифр, им он отмечает «взял» и «готово». Официантам PIN не нужен.');
+    const guess = (e) => e.kds_access || /повар|кух|бар|cook|chef|kitchen|bar|kokk|baar/i.test(`${e.role_name ?? ''} ${e.name}`);
+    w.querySelector('.body').innerHTML = `<div class="staff-pick">${emps.map((e) => `<label><input type="checkbox" value="${e.id}" ${guess(e) ? 'checked' : ''}> ${esc(e.name)} <small>${esc(e.role_name ?? '')}${e.has_pin ? ' · PIN уже есть' : ''}</small></label>`).join('')}</div>
+      ${emps.length ? '' : '<p class="muted">Сотрудники из Poster ещё не загрузились. Нажмите «Обновить» через минуту или добавьте человека во вкладке «Сотрудники».</p>'}
+      <div id="pinsOut"></div>`;
+    w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="refresh">Обновить</button> <button class="big" id="pins">Выдать PIN</button> <button class="light" id="next">Дальше</button></span>`;
+    w.querySelector('#back').onclick = () => goStep(1);
+    w.querySelector('#refresh').onclick = () => render();
+    w.querySelector('#next').onclick = () => goStep(3);
+    w.querySelector('#pins').onclick = run(async () => {
+      const ids = [...w.querySelectorAll('input:checked')].map((i) => Number(i.value));
+      const rows = await api('/setup/pins', { method: 'POST', body: { ids } });
+      w.querySelector('#pinsOut').innerHTML = `<h3>PIN-коды <button class="light small" onclick="window.print()">Распечатать</button></h3>
+        <p class="muted">Показываются один раз. У кого PIN уже был, он не менялся: его можно задать заново во вкладке «Сотрудники».</p>
+        <div class="table-wrap"><table class="pins"><tbody>${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.pin ?? '<span class="muted">прежний</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+      w.querySelector('#next').className = 'big';
+    });
+    view.appendChild(w);
+    return;
+  }
+  if (setupStep === 3) {
+    const stations = await api('/stations');
+    const w = wizardFrame('Планшеты', `На каждом планшете откройте <b>${esc(location.origin)}/kds/</b> и введите код своей станции. Код действует 15 минут и один раз. Дальше экран привязан к станции навсегда.`);
+    w.querySelector('.body').innerHTML = stations.map((s) => `<div class="screen-row"><b>${esc(s.name)}</b><button class="light" data-code="${s.id}" data-name="${esc(s.name)}">Получить код</button><span class="out" id="out${s.id}"></span></div>`).join('')
+      + (st.quickService ? `<div class="screen-row"><b>ТВ для гостей</b><button class="light" id="tvLink">Ссылка на экран выдачи</button><span id="tvOut"></span></div>` : '');
+    w.querySelectorAll('[data-code]').forEach((b) => {
+      b.onclick = run(async () => {
+        const d = await api('/devices', { method: 'POST', body: { name: `Планшет: ${b.dataset.name}`, station_id: Number(b.dataset.code) } });
+        $(`out${b.dataset.code}`).innerHTML = `<span class="code-big">${esc(d.pair_code)}</span>`;
+      });
+    });
+    w.querySelector('#tvLink')?.addEventListener('click', run(async () => {
+      const { token } = await api('/pickup');
+      $('tvOut').innerHTML = `<code>${esc(`${location.origin}/pickup/#k=${token}`)}</code> <span class="muted">откройте на телевизоре</span>`;
+    }));
+    w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="big" id="next">Дальше</button>`;
+    w.querySelector('#back').onclick = () => goStep(2);
+    w.querySelector('#next').onclick = () => goStep(4);
+    view.appendChild(w);
+    return;
+  }
+  await api('/settings', { method: 'PUT', body: { setup_done: true } });
+  const w = wizardFrame('Готово', 'Заказы с кассы уже идут на экраны. Что дальше:');
+  w.querySelector('.body').innerHTML = `<ul>
+    <li><b>Планшет:</b> добавьте страницу на главный экран, выключите автоблокировку, держите на зарядке.</li>
+    <li><b>Отчёты:</b> кто сколько сделал, по дням и по сотрудникам, вкладка «Отчёты».</li>
+    <li><b>Настройки экрана:</b> одно или два касания, порядок заказов, звуки, вкладка «Станции».</li>
+    <li><b>Пароль админки:</b> задайте во вкладке «Настройки», чтобы входить без Poster.</li></ul>`;
+  w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="big" id="done">Открыть отчёты</button>`;
+  w.querySelector('#back').onclick = () => goStep(3);
+  w.querySelector('#done').onclick = () => { setupStep = 0; tab = 'reports'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x.dataset.tab === 'reports')); render(); };
+  view.appendChild(w);
+};
+$('setupBtn').onclick = () => { setupStep = 0; document.querySelectorAll('#tabs button').forEach((x) => x.classList.remove('active')); tab = 'setup'; render(); };
 
 // ---- reports -----------------------------------------------------------------
 views.reports = async () => {
@@ -650,8 +762,10 @@ views.status = async () => {
 };
 
 // ---- warnings banner -----------------------------------------------------------------------------
+let bootStatus = {};
 async function checkBanner() {
   const st = await api('/status');
+  bootStatus = st;
   document.title = `${st.account.name} — KDS`;
   $('venueName').textContent = st.account.name;
   const msgs = [];
@@ -662,7 +776,8 @@ async function checkBanner() {
   if (Number(st.counts.kds_staff_without_pin) > 0) msgs.push(`Сотрудников без PIN: ${st.counts.kds_staff_without_pin}.`);
   if (!st.hasPassword) msgs.push('Не задан пароль админки (Настройки), вход пока только через Poster.');
   $('banner').innerHTML = msgs.map(esc).join('<br>');
-  $('banner').classList.toggle('hidden', !msgs.length);
+  // The wizard walks through exactly these points: no nagging while it is open.
+  $('banner').classList.toggle('hidden', !msgs.length || tab === 'setup');
   $('banner').classList.toggle('bad', !st.health.ok);
 }
 
@@ -674,7 +789,13 @@ async function boot() {
   venue.timeZone = st.timezone || undefined;
   period.from = period.to = bizToday();
   $('app').classList.remove('hidden');
+  if (!bootStatus.setupDone) { setupStep = 0; tab = 'setup'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.remove('active')); }
   render();
   setInterval(() => checkBanner().catch(() => {}), 30000);
+}
+// Inside the Poster admin panel: tell Poster the page is ready, hide "sign out".
+if (window.top !== window || new URLSearchParams(location.search).has('in')) {
+  document.documentElement.classList.add('in-poster');
+  window.addEventListener('load', () => { try { window.top.postMessage({ hideSpinner: true }, '*'); } catch { /* not framed */ } });
 }
 boot();
