@@ -18,7 +18,7 @@ import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
 import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay, PRESETS } from './accounts.js';
 import { stationResolver } from './sync/reconcile.js';
-import { venueTimeZone, venueCurrency } from './sync/engine.js';
+import { venueTimeZone, venueCurrency, logEvent } from './sync/engine.js';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
 import { exchangeOAuthCode, exchangeManageCode } from './poster/client.js';
 
@@ -746,14 +746,51 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
   const platform = express.Router();
   platform.use(requirePlatform);
+  // Everything the platform owner needs at a glance: sync state, screens
+  // online, last order, errors in the last day, per venue.
   platform.get('/accounts', async (req, res) => {
     const { rows } = await query(
       `SELECT a.id, a.name, a.poster_account, a.pos_kind, a.active, a.created_at, a.poster_token IS NOT NULL AS connected,
-         (SELECT count(*) FROM devices d WHERE d.account_id = a.id AND d.active) AS devices,
+         (SELECT count(*)::int FROM devices d WHERE d.account_id = a.id AND d.active) AS devices,
+         (SELECT count(*)::int FROM devices d WHERE d.account_id = a.id AND d.active AND d.last_seen_at > now() - interval '3 minutes') AS devices_online,
          (SELECT max(d.last_seen_at) FROM devices d WHERE d.account_id = a.id) AS last_screen_at,
-         (SELECT count(*) FROM units u WHERE u.account_id = a.id AND u.created_at > now() - interval '1 day') AS portions_24h
+         (SELECT count(*)::int FROM units u WHERE u.account_id = a.id AND u.created_at > now() - interval '1 day') AS portions_24h,
+         (SELECT max(t.created_at) FROM tickets t WHERE t.account_id = a.id) AS last_order_at,
+         (SELECT count(*)::int FROM tickets t WHERE t.account_id = a.id AND t.served_at IS NULL AND t.created_at > now() - interval '1 day') AS open_tickets,
+         (SELECT count(*)::int FROM sync_log l WHERE l.account_id = a.id AND l.level = 'error' AND l.at > now() - interval '1 day') AS errors_24h,
+         (SELECT count(*)::int FROM webhook_log w WHERE w.account_id = a.id AND w.received_at > now() - interval '1 day') AS webhooks_24h,
+         (SELECT count(*)::int FROM employees e WHERE e.account_id = a.id AND e.active AND e.pin_lookup IS NOT NULL) AS staff_with_pin
        FROM accounts a ORDER BY a.id`);
     res.json(rows.map((r) => ({ ...r, health: engines.health(r.id) })));
+  });
+  // Recent errors: one venue, or every venue when id is "all".
+  platform.get('/accounts/:id/log', async (req, res) => {
+    const all = req.params.id === 'all';
+    const { rows } = await query(
+      `SELECT l.id, l.account_id, a.name AS account_name, l.at, l.level, l.source, l.message
+       FROM sync_log l JOIN accounts a ON a.id = l.account_id
+       WHERE ($1::int IS NULL OR l.account_id = $1) ORDER BY l.at DESC LIMIT 200`, [all ? null : Number(req.params.id)]);
+    res.json(rows);
+  });
+  // Ask the venue's POS right now: proves the token and shows what it sees.
+  platform.post('/accounts/:id/check', async (req, res) => {
+    const id = Number(req.params.id);
+    const engine = engines.get(id);
+    if (!engine) return res.json({ ok: false, error: 'Касса не подключена: нет токена или заведение отключено' });
+    const started = Date.now();
+    try {
+      const [settings, products, workshops] = await Promise.all([
+        engine.poster.getSettings?.().catch((e) => ({ error: e.message })) ?? null,
+        engine.poster.getProducts(), engine.poster.getWorkshops().catch(() => []),
+      ]);
+      const open = await engine.poster.getTransactions({ ...engine.window(), status: 1 });
+      res.json({ ok: true, ms: Date.now() - started, products: products.length, workshops: workshops.map((w) => w.workshop_name ?? w.name ?? w.workshop_id),
+        open_checks: open.length, timezone: settings?.timezones ?? settings?.timezone ?? null, currency: settings?.currency ?? null,
+        health: engine.getHealth() });
+    } catch (err) {
+      logEvent(id, 'error', 'check', err.message);
+      res.json({ ok: false, ms: Date.now() - started, error: err.message, health: engine.getHealth() });
+    }
   });
   platform.post('/accounts', async (req, res) => {
     const b = req.body ?? {};

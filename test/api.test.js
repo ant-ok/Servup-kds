@@ -542,6 +542,37 @@ test('platform: name required, list shows health and counts, impersonation opens
   assert.equal((await p('/api/admin/account')).data.id, v.acc.id);
 });
 
+test('platform: overview counts screens online and errors; the error log fills from sync failures; a live POS check answers', async () => {
+  const p = await s.platform();
+  const v = await s.venue({ name: 'Обзор' });
+  const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня' } })).data;
+  await s.client({ headers: { 'x-device-token': d.token } })('/api/kds/board'); // the screen was just seen
+  const t = v.fake.open({ table: '1' }); v.fake.add(t, 10, 1); await v.engine.pollOpen();
+  let row = (await p('/api/platform/accounts')).data.find((a) => a.id === v.acc.id);
+  assert.equal(row.devices_online, 1);
+  assert.equal(row.open_tickets, 1);
+  assert.ok(row.last_order_at);
+  assert.equal(row.errors_24h, 0);
+  // Poster starts failing: the venue's log gets a line, the overview counts it
+  const realList = v.fake.getTransactions.bind(v.fake);
+  v.fake.getTransactions = async () => { throw new Error('Poster 500: Internal error'); };
+  await v.engine.pollOpen().catch((err) => v.engine.fail('open', err));
+  await new Promise((r) => setTimeout(r, 100));
+  const log = (await p(`/api/platform/accounts/${v.acc.id}/log`)).data;
+  assert.ok(log.some((l) => l.level === 'error' && /Internal error/.test(l.message)), JSON.stringify(log));
+  row = (await p('/api/platform/accounts')).data.find((a) => a.id === v.acc.id);
+  assert.ok(row.errors_24h >= 1);
+  const all = (await p('/api/platform/accounts/all/log')).data;
+  assert.ok(all.some((l) => l.account_name === 'Обзор'));
+  const bad = (await p(`/api/platform/accounts/${v.acc.id}/check`, { method: 'POST' })).data;
+  assert.equal(bad.ok, false);
+  v.fake.getTransactions = realList;
+  const good = (await p(`/api/platform/accounts/${v.acc.id}/check`, { method: 'POST' })).data;
+  assert.equal(good.ok, true);
+  assert.ok(good.products > 0 && good.open_checks === 1, JSON.stringify(good));
+  assert.equal((await p('/api/platform/accounts/999999/check', { method: 'POST' })).data.ok, false, 'unknown venue is a clean answer');
+});
+
 test('OAuth/manage sign-in is unavailable until a Poster app is configured', async () => {
   const c = s.client();
   assert.equal((await c('/auth/poster/start')).status, 503);

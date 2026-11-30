@@ -34,7 +34,17 @@
           <button>Создать</button>
         </form>
       </section>
-      <section class="card"><h2>Заведения</h2><div id="list"></div></section>
+      <section class="card"><h2>Заведения</h2><p class="muted" id="summary"></p><div id="list"></div></section>
+      <section class="card"><h2>Журнал ошибок <span class="muted" id="logTitle">по всем заведениям</span></h2>
+        <p class="muted">Последние 200 записей за 14 дней: ошибки Poster, чеки, которые не удалось прочитать, вебхуки, запуск. Одинаковые ошибки пишутся не чаще раза в минуту.</p>
+        <div class="toolbar"><button class="light small" id="logAll">Все заведения</button></div>
+        <div id="log"></div></section>
+      <section class="card"><h2>Как подключить новое заведение</h2>
+        <ol class="muted">
+          <li><b>Через Poster (рекомендуется):</b> клиент открывает главную страницу этого сервера и нажимает «Подключить через Poster». Нужны <code>POSTER_APP_ID</code> и <code>POSTER_APP_SECRET</code> приложения из аккаунта разработчика Poster в <code>.env</code>, адрес возврата <code>&lt;этот сервер&gt;/auth/poster/callback</code>.</li>
+          <li><b>Вручную:</b> форма выше. Токен берётся в Poster клиента: «Доступ» → «Интеграция». Пароль админки отдаёте клиенту.</li>
+          <li>После создания: кнопка «Проверить» показывает, что Poster отвечает, сколько товаров и цехов видно. Кнопка «Админка» открывает настройку станций и экранов от имени заведения.</li>
+        </ol></section>
     </main>
   </div>
   <div id="toast" class="toast hidden"></div>

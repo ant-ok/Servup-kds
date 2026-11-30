@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# The only thing the GitHub Actions key may run on the server. sshd calls it
+# as a forced command; the requested task arrives in SSH_ORIGINAL_COMMAND.
+# Every task is a fixed, read-mostly action: no shell, no arbitrary commands.
+#
+#   status            containers and the app's health line
+#   doctor            scripts/doctor.sh
+#   logs [N]          last N lines of the app log (default 200, max 2000)
+#   errors            error lines of the last 24 h from the app log
+#   venues            every venue with its sync state (from the app itself)
+#   sql <query>       one read-only SQL query against the KDS database
+#   update [ref]      git pull (or checkout of a tag) and ./install.sh
+#   restart           docker compose restart app
+#   nginx-site <host> nginx server block for <host> → 127.0.0.1:KDS_PORT, certbot, reload
+#   env-keys          which keys .env has (never the values)
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-${*:-status}}"
+TASK="${ARGS[0]:-status}"
+PORT="$(grep '^KDS_PORT=' .env 2>/dev/null | cut -d= -f2-)"; PORT="${PORT:-8090}"
+log() { printf '\n== %s ==\n' "$*"; }
+
+case "$TASK" in
+  status)
+    docker compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Health}}\t{{.RunningFor}}'
+    log health; docker compose exec -T app wget -qO- http://127.0.0.1:3000/health || echo "app does not answer"
+    log version; git log -1 --format='%h %ad %s' --date=short
+    log disk; df -h / | tail -1
+    ;;
+  doctor) bash scripts/doctor.sh ;;
+  logs)
+    n="${ARGS[1]:-200}"; [[ "$n" =~ ^[0-9]+$ ]] || n=200; [ "$n" -le 2000 ] || n=2000
+    docker compose logs --no-color --tail="$n" app
+    ;;
+  errors) docker compose logs --no-color --since 24h app 2>&1 | grep -iE 'error|warn|fail|\[sync|\[http\]' | tail -300 ;;
+  venues)
+    docker compose exec -T db psql -U kds -d kds -At -c "SET default_transaction_read_only = on;" -c "
+      SELECT a.id, a.name, a.poster_account, a.active, (a.poster_token IS NOT NULL) AS token,
+        (SELECT count(*) FROM devices d WHERE d.account_id = a.id AND d.active) AS devices,
+        (SELECT max(last_seen_at) FROM devices d WHERE d.account_id = a.id) AS last_screen,
+        (SELECT max(created_at) FROM tickets t WHERE t.account_id = a.id) AS last_order,
+        (SELECT count(*) FROM sync_log l WHERE l.account_id = a.id AND l.level='error' AND l.at > now() - interval '1 day') AS errors_24h,
+        (SELECT message FROM sync_log l WHERE l.account_id = a.id ORDER BY at DESC LIMIT 1) AS last_error
+      FROM accounts a ORDER BY a.id" | column -t -s '|'
+    ;;
+  sql)
+    q="${ARGS[*]:1}"; [ -n "$q" ] || { echo "sql: нужен запрос"; exit 2; }
+    docker compose exec -T db psql -U kds -d kds -c "SET default_transaction_read_only = on;" -c "SET statement_timeout = '20s';" -c "$q"
+    ;;
+  update)
+    ref="${ARGS[1]:-}"
+    git fetch -q --tags origin
+    if [ -n "$ref" ] && [ "$ref" != main ]; then git checkout -q --detach "$ref"; else git checkout -q main && git pull -q --ff-only origin main; fi
+    log "now at $(git log -1 --format='%h %s')"
+    ./install.sh
+    ;;
+  restart) docker compose restart app && sleep 5 && docker compose ps app ;;
+  nginx-site)
+    host="${ARGS[1]:-}"; [[ "$host" =~ ^[a-z0-9.-]+$ ]] || { echo "nginx-site: укажите домен"; exit 2; }
+    f="/etc/nginx/sites-available/$host"
+    if [ ! -f "$f" ]; then
+      cat > "$f" <<CONF
+server {
+    listen 80;
+    server_name $host;
+    location / {
+        proxy_pass http://127.0.0.1:$PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_set_header X-Forwarded-For \$remote_addr;
+        proxy_read_timeout 3600;
+    }
+}
+CONF
+      ln -sf "$f" "/etc/nginx/sites-enabled/$host"
+    fi
+    nginx -t && systemctl reload nginx
+    if ! grep -q 'listen 443' "$f"; then
+      command -v certbot >/dev/null || { apt-get update -qq && apt-get install -y -qq certbot python3-certbot-nginx; }
+      certbot --nginx -d "$host" --redirect --non-interactive --agree-tos --register-unsafely-without-email || echo "certbot не смог: проверьте DNS $host"
+    fi
+    curl -s --max-time 10 "https://$host/health" || echo "health не отвечает"
+    ;;
+  env-keys) cut -d= -f1 .env | grep -v '^#' | grep . ;;
+  *) echo "Неизвестная задача: $TASK"; exit 2 ;;
+esac

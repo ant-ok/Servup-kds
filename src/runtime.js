@@ -55,6 +55,7 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
     query(`DELETE FROM applied_ops WHERE created_at < now() - interval '2 days'`).catch(() => {});
     query(`DELETE FROM kds_sessions WHERE expires_at < now()`).catch(() => {});
     query(`DELETE FROM webhook_log WHERE received_at < now() - interval '14 days'`).catch(() => {});
+    query(`DELETE FROM sync_log WHERE at < now() - interval '14 days'`).catch(() => {});
   }, 3600e3);
 
   const close = async () => {

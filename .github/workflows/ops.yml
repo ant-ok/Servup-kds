@@ -1,0 +1,46 @@
+# A fixed set of server tasks, run from GitHub: status, doctor, logs, update…
+# The SSH key on the server is limited by sshd to scripts/remote.sh, so this
+# cannot run anything else. The output lands in the job log.
+#
+# Settings → Secrets and variables → Actions (scripts/setup-remote.sh prints them):
+#   variable DEPLOY_HOST, secret DEPLOY_SSH_KEY, optional variable DEPLOY_USER (root)
+name: server
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task"
+        type: choice
+        required: true
+        default: status
+        options: [status, doctor, logs, errors, venues, sql, update, restart, nginx-site, env-keys]
+      arg:
+        description: "Argument: line count for logs, ref for update, host for nginx-site, query for sql"
+        type: string
+        required: false
+        default: ""
+
+concurrency:
+  group: server-${{ inputs.task }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      USER_AT: ${{ vars.DEPLOY_USER || 'root' }}
+    steps:
+      - name: SSH key
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: ${{ inputs.task }}
+        env:
+          TASK: ${{ inputs.task }}
+          ARG: ${{ inputs.arg }}
+        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$USER_AT@$HOST" "$TASK $ARG"

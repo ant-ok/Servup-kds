@@ -44,3 +44,8 @@ button.poster { width: 100%; background: #f97316; }
 .disp { margin-top: 10px; border-top: 1px solid #E5E7EC; padding-top: 8px; }
 .disp summary { cursor: pointer; font-weight: 600; color: #2559C9; }
 .disp .kv { margin-top: 10px; }
+
+/* ---- platform overview ---- */
+tr.warn td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+td.err { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono, monospace); font-size: 12px; }
+.ok { color: var(--ok, #1a9b5a); }

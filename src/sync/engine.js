@@ -21,6 +21,19 @@ export function currencyCode(c) {
 }
 export const venueCurrency = (settings) => currencyCode(settings.currency) ?? config.currency;
 
+// Per-venue event log for the platform page. The same message from the same
+// source is written once a minute at most, so an outage is one line, not a flood.
+const recent = new Map();
+export function logEvent(accountId, level, source, message) {
+  const key = `${accountId}|${source}|${message}`;
+  const now = Date.now();
+  if (now - (recent.get(key) ?? 0) < 60000) return;
+  recent.set(key, now);
+  if (recent.size > 500) for (const [k, t] of recent) if (now - t > 60000) recent.delete(k);
+  query('INSERT INTO sync_log (account_id, level, source, message) VALUES ($1, $2, $3, $4)',
+    [accountId, level, String(source).slice(0, 80), String(message).slice(0, 1000)]).catch(() => {});
+}
+
 export const venueTimeZone = (settings) => (settings.timezone && isTimeZone(settings.timezone) ? settings.timezone : config.timezone);
 
 // Syncs one venue.
@@ -82,6 +95,7 @@ export class SyncEngine extends EventEmitter {
     this.health.lastErrorAt = new Date().toISOString();
     console.error(`[sync ${this.accountId}] ${where}:`, err.message);
     this.emit('health', this.getHealth());
+    logEvent(this.accountId, 'error', where, err.message);
   }
 
   getHealth() {
@@ -366,7 +380,7 @@ export class EngineManager extends EventEmitter {
     const { rows } = await query('SELECT id FROM accounts WHERE active AND poster_token IS NOT NULL');
     for (const r of rows) {
       // One venue failing to start must not leave the others without sync.
-      try { await this.restart(r.id); } catch (err) { console.error(`[sync] venue ${r.id} did not start: ${err.message}`); }
+      try { await this.restart(r.id); } catch (err) { console.error(`[sync] venue ${r.id} did not start: ${err.message}`); logEvent(r.id, 'error', 'start', err.message); }
     }
   }
 
