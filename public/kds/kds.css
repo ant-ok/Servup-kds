@@ -124,7 +124,22 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .t-actions button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
 .t-actions button.dismiss { background: transparent; color: var(--crit); border: 1px solid var(--crit); }
 
-.done-strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 16px; }
+.done-bar { display: flex; align-items: flex-start; gap: 8px; padding: 0 14px 16px; }
+.done-open { flex: none; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line); color: var(--ok); font: 600 calc(13px * var(--scale)) var(--mono); white-space: nowrap; }
+.done-open:empty { display: none; }
+.done-strip { display: flex; gap: 8px; overflow-x: auto; min-width: 0; flex: 1; }
+.panel.sheet.wide { width: min(820px, 100%); }
+.search { font: inherit; font-size: 17px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); width: 100%; }
+.done-list { display: grid; gap: 6px; }
+.done-row { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: start; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--text); }
+.done-row .when { font: 700 18px var(--mono); color: var(--ok); font-variant-numeric: tabular-nums; }
+.done-row .when small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+.done-row .who { color: var(--muted); font-size: 13px; text-align: right; }
+.done-row .ttl { font-weight: 650; }
+.done-row .items { grid-column: 2 / 4; color: var(--muted); font-size: 14px; line-height: 1.35; }
+.done-row .items b { color: var(--text); font-weight: 600; }
+.done-row .items s { color: var(--muted); }
+.done-empty { color: var(--muted); text-align: center; padding: 24px 0; }
 .done { flex: none; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); font: 500 calc(13px * var(--scale)) var(--mono); }
 .done b { color: var(--ok); }
 .empty { position: fixed; inset: 42% 0 auto; text-align: center; color: var(--muted); font-size: 20px; }
@@ -200,7 +215,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
    wide card, two sit side by side, more wrap; nothing is squeezed to 280px. */
 .embed .board { padding: 8px 10px; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .embed .ticket { max-width: 720px; }
-.embed .done-strip { padding: 0 10px 10px; }
+.embed .done-bar { padding: 0 10px 10px; }
 .embed .summary { width: 300px; }
 
 /* ---- classic KDS: no people on screen ---- */
