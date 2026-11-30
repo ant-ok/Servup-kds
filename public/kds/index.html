@@ -22,8 +22,7 @@
     <div class="staff" id="staff"></div>
     <button class="summary-btn" id="summaryBtn">Σ Сводка</button>
     <button class="add-staff" id="addStaff">+ Сотрудник</button>
-    <button class="dev-btn" id="scaleBtn" title="Масштаб / Suurus / Size">100%</button>
-    <button class="dev-btn" id="langBtn" title="Язык / Keel / Language">RU</button>
+    <button class="dev-btn" id="settingsBtn" title="Настройки / Seaded / Settings">⚙</button>
     <div class="clock" id="clock"></div>
   </header>
   <div id="strip" class="strip"></div>
@@ -56,6 +55,24 @@
         <button class="big" id="pairBtn">Подключить</button>
         <div class="pin-error" id="pairError"></div>
       </form>
+    </div>
+  </div>
+
+  <div id="settings" class="overlay hidden">
+    <div class="panel sheet">
+      <div class="sheet-head"><h2 id="setTitle">Настройки экрана</h2><button class="sum-close" id="settingsClose">✕</button></div>
+      <div class="sheet-row"><div class="sheet-label" id="setLangLabel">Язык</div>
+        <div class="seg" id="langSeg">
+          <button data-lang="ru">Русский</button><button data-lang="et">Eesti</button><button data-lang="en">English</button>
+        </div></div>
+      <div class="sheet-row"><div class="sheet-label" id="setScaleLabel">Размер текста</div>
+        <div class="seg" id="scaleSeg">
+          <button data-scale="100">A</button><button data-scale="125">A</button><button data-scale="150">A</button><button data-scale="175">A</button>
+        </div></div>
+      <div class="sheet-row"><div class="sheet-label" id="setSoundLabel">Звук на этом экране</div>
+        <div class="seg" id="soundSeg"><button data-sound="on">Вкл</button><button data-sound="off">Выкл</button></div></div>
+      <div class="sheet-row sheet-info" id="setInfo"></div>
+      <div class="sheet-row"><button class="link" id="setForget">Отключить этот экран</button></div>
     </div>
   </div>
 

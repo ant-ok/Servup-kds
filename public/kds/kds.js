@@ -33,7 +33,8 @@ const LANGS = {
     notYours: 'Отметки здесь поставили не те, кто сейчас на смене', backBoard: 'Вернуть заказ {what} в работу?', backPass: 'Вернуть заказ {what} на раздачу?', backPassWho: 'Кто возвращает {what} на раздачу?',
     inHall: 'В зале', takeaway: 'С собой', delivery: 'Доставка', summary: 'Σ Сводка', staff: '+ {t}', other: 'Другой сотрудник — по PIN', cancelBtn: 'Отмена', pin: 'Введите свой PIN',
     scale: 'Масштаб', lang: 'Язык', holdToEnd: 'Чтобы завершить смену, удерживайте имя', endShift: 'Завершить смену: {name}?', guestWaits: 'ждёт {t}', paid: 'оплачен', guests: 'гостей {n}', register: 'касса {n}', changed: 'ИЗМЕНЁН',
-    yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура' },
+    yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура',
+    settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия' },
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
@@ -44,7 +45,8 @@ const LANGS = {
     notYours: 'Märked tegid need, kes praegu vahetuses pole', backBoard: 'Panna tellimus {what} tagasi töösse?', backPass: 'Panna tellimus {what} tagasi väljastusse?', backPassWho: 'Kes paneb {what} tagasi väljastusse?',
     inHall: 'Saalis', takeaway: 'Kaasa', delivery: 'Kuller', summary: 'Σ Kokkuvõte', staff: '+ {t}', other: 'Teine töötaja — PIN-iga', cancelBtn: 'Loobu', pin: 'Sisesta oma PIN',
     scale: 'Suurus', lang: 'Keel', holdToEnd: 'Vahetuse lõpetamiseks hoia nime all', endShift: 'Lõpetada vahetus: {name}?', guestWaits: 'ootab {t}', paid: 'makstud', guests: 'külalisi {n}', register: 'kassa {n}', changed: 'MUUDETUD',
-    yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept' },
+    yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept',
+    settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon' },
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
@@ -55,7 +57,8 @@ const LANGS = {
     notYours: 'These marks belong to people not on shift here', backBoard: 'Put order {what} back in progress?', backPass: 'Put order {what} back on the pass?', backPassWho: 'Who puts {what} back on the pass?',
     inHall: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', summary: 'Σ Summary', staff: '+ {t}', other: 'Someone else — by PIN', cancelBtn: 'Cancel', pin: 'Enter your PIN',
     scale: 'Size', lang: 'Language', holdToEnd: 'Hold a name to end their shift', endShift: 'End shift: {name}?', guestWaits: 'waiting {t}', paid: 'paid', guests: '{n} guests', register: 'register {n}', changed: 'CHANGED',
-    yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe' },
+    yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe',
+    settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
 let lang = store.get('kds_lang', null) || 'ru';
@@ -116,7 +119,7 @@ const SOUNDS = {
   delivery: [[880, 0, 0.12], [880, 0.16, 0.12], [880, 0.32, 0.12]],
 };
 function play(kind) {
-  if (!audio || state.station.display?.sound === 'off') return;
+  if (!audio || state.station.display?.sound === 'off' || store.get('kds_sound', 'on') === 'off') return;
   for (const [f, at, len] of SOUNDS[kind] ?? SOUNDS.new) {
     const o = audio.createOscillator(); const g = audio.createGain();
     o.frequency.value = f;
@@ -741,7 +744,7 @@ async function start() {
   document.addEventListener('pointerdown', unlock);
   if (audio?.state === 'suspended' && !EMBED) setTimeout(() => toast(t('touchSound'), 'info'), 1500);
 
-  try { Object.assign(state.settings, (await api('/me')).settings); } catch (err) { if (err.code === 'device') return showUnpaired(); }
+  try { const me = await api('/me'); Object.assign(state.settings, me.settings); state.device = me.device; } catch (err) { if (err.code === 'device') return showUnpaired(); }
   document.documentElement.classList.toggle('classic', CLASSIC());
   if (CLASSIC() && !posUser) {
     // Classic KDS: no people, no PIN. The screen itself is the maker.
@@ -810,9 +813,8 @@ renderStaff();
 function applyScale() {
   const sc = store.get('kds_scale', 100);
   document.documentElement.style.setProperty('--scale', String(sc / 100));
-  $('scaleBtn').textContent = `${sc}%`;
-  $('langBtn').textContent = lang.toUpperCase();
   $('summaryBtn').textContent = t('summary');
+  renderSettingsSheet();
   $('addStaff').textContent = t('staff', { t: state.settings.makerTitle });
   for (const [id, key] of [['startBtn', 'start'], ['pairBtn', 'connect'], ['pinCancel', 'cancelBtn'], ['pickOther', 'other'], ['pickCancel', 'cancelBtn'], ['confirmYes', 'yes'], ['confirmNo', 'no'], ['empty', 'noOrders']]) {
     const el = $(id); if (el) el.textContent = t(key);
@@ -824,8 +826,38 @@ function applyScale() {
   document.documentElement.lang = lang;
   if (state.started) { render(); renderSummary(); }
 }
-$('scaleBtn').onclick = () => { const s = [100, 125, 150, 175]; const cur = store.get('kds_scale', 100); store.set('kds_scale', s[(s.indexOf(cur) + 1) % s.length]); applyScale(); };
-$('langBtn').onclick = () => { const l = Object.keys(LANGS); lang = l[(l.indexOf(lang) + 1) % l.length]; store.set('kds_lang', lang); applyScale(); };
+// One sheet for everything that belongs to this tablet: language, text size,
+// sound, and what it is connected to. Big buttons, native language names.
+function renderSettingsSheet() {
+  $('setTitle').textContent = t('settingsTitle');
+  $('setLangLabel').textContent = t('lang');
+  $('setScaleLabel').textContent = t('textSize');
+  $('setSoundLabel').textContent = t('soundHere');
+  $('setForget').textContent = t('forget');
+  const sc = String(store.get('kds_scale', 100));
+  const snd = store.get('kds_sound', 'on');
+  document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
+  document.querySelectorAll('#scaleSeg button').forEach((b) => b.classList.toggle('on', b.dataset.scale === sc));
+  document.querySelectorAll('#soundSeg button').forEach((b) => { b.classList.toggle('on', b.dataset.sound === snd); b.textContent = t(b.dataset.sound === 'on' ? 'on' : 'off'); });
+  const d = state.device ?? {};
+  $('setInfo').innerHTML = [
+    [t('infoStation'), state.station?.name], [t('infoVenue'), d.spot_name], [t('infoDevice'), d.name],
+    [t('infoServer'), location.host], [t('infoVersion'), state.version],
+  ].filter(([, v]) => v).map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('');
+}
+document.querySelectorAll('#langSeg button').forEach((b) => { b.onclick = () => { lang = b.dataset.lang; store.set('kds_lang', lang); applyScale(); }; });
+document.querySelectorAll('#scaleSeg button').forEach((b) => { b.onclick = () => { store.set('kds_scale', Number(b.dataset.scale)); applyScale(); }; });
+document.querySelectorAll('#soundSeg button').forEach((b) => { b.onclick = () => { store.set('kds_sound', b.dataset.sound); applyScale(); if (b.dataset.sound === 'on') play('new'); }; });
+$('settingsBtn').onclick = () => { renderSettingsSheet(); $('settings').classList.remove('hidden'); };
+$('settingsClose').onclick = () => $('settings').classList.add('hidden');
+$('settings').onclick = (e) => { if (e.target.id === 'settings') $('settings').classList.add('hidden'); };
+$('setForget').onclick = async () => {
+  $('settings').classList.add('hidden');
+  if (!(await confirmBox(t('forgetAsk')))) return;
+  for (const st of state.staff) api('/logout', { token: st.token }).catch(() => {});
+  for (const k of ['kds_device', 'kds_staff', 'kds_current', 'kds_queue', 'kds_autostart']) { try { localStorage.removeItem(k); } catch { /* private mode */ } }
+  location.reload();
+};
 applyScale();
 $('summaryBtn').onclick = () => toggleSummary();
 $('summaryClose').onclick = () => toggleSummary(false);
