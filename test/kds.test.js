@@ -43,14 +43,52 @@ test('webhook + poll + full poll for the same check never duplicate portions', a
   assert.equal((await unitsOf(v, id)).length, 1);
 });
 
-test('additional order creates a second ticket ("дозаказ")', async () => {
+test('items punched one by one within the merge window land on the same card', async () => {
   const id = v.fake.open();
   v.fake.add(id, 10, 1);
   await poll();
   v.fake.add(id, 10, 1);
+  await poll();
+  v.fake.add(id, 11, 1);
+  await poll();
+  assert.deepEqual((await board(v.device)).map((t) => [t.round, t.units.length]), [[1, 3]]);
+  // the card's clock keeps counting from the first item, not from the last one
+  const [tk] = await board(v.device);
+  assert.ok(new Date(tk.created_at) <= new Date((await unitsOf(v, id))[0].created_at));
+});
+
+test('additional order after the window creates a second ticket ("дозаказ")', async () => {
+  const id = v.fake.open();
+  v.fake.add(id, 10, 1);
+  await poll();
+  await db.query(`UPDATE tickets SET created_at = created_at - interval '5 minutes' WHERE transaction_id = (SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2)`, [id, v.accountId]);
+  v.fake.add(id, 10, 1);
   v.fake.add(id, 11, 1);
   await poll();
   assert.deepEqual((await board(v.device)).map((t) => [t.round, t.units.length]), [[1, 1], [2, 2]]);
+});
+
+test('merge window 0: every poll with new items is its own card', async () => {
+  await setSetting('round_merge_sec', 0);
+  try {
+    const id = v.fake.open();
+    v.fake.add(id, 10, 1);
+    await poll();
+    v.fake.add(id, 10, 1);
+    await poll();
+    assert.deepEqual((await board(v.device)).map((t) => [t.round, t.units.length]), [[1, 1], [2, 1]]);
+  } finally { await setSetting('round_merge_sec', 90); }
+});
+
+test('a fully made card is not reopened by a late item: it gets a new card', async () => {
+  const id = v.fake.open();
+  v.fake.add(id, 10, 1);
+  await poll();
+  const [u] = await unitsOf(v, id);
+  await db.query(`UPDATE units SET status = 'ready', ready_at = now() WHERE id = $1`, [u.id]);
+  v.fake.add(id, 11, 1);
+  await poll();
+  assert.deepEqual((await board(v.device)).map((t) => [t.round, t.units.length]), [[1, 1], [2, 1]]);
 });
 
 test('removing from check cancels untouched portions first, made ones are flagged', async () => {

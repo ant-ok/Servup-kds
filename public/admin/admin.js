@@ -596,6 +596,7 @@ views.settings = async () => {
       <span>Когда заказ появляется на экране</span><select id="release">
         <option value="on_add" ${st.release_mode !== 'on_send' ? 'selected' : ''}>Сразу, как пробили в чек</option>
         <option value="on_send" ${st.release_mode === 'on_send' ? 'selected' : ''}>После «Отправить в цех» в Poster (или оплаты)</option></select>
+      <span>Позиции одного заказа в одной карточке, сек</span><input type="number" id="merge" min="0" max="600" value="${st.round_merge_sec ?? 90}" title="Позиции, пробитые в чек в течение этого времени после появления карточки, попадают в неё же. Позже — отдельная карточка «Дозаказ». 0 — каждая порция сразу отдельной карточкой.">
       <span>Формат заведения</span><select id="quick">
         <option value="0" ${st.quick_service ? '' : 'selected'}>Зал: столы, официанты</option>
         <option value="1" ${st.quick_service ? 'selected' : ''}>Фастфуд: номера заказов, оплата сразу, экран выдачи</option></select>
@@ -622,6 +623,7 @@ views.settings = async () => {
       credit_made_then_removed: c.querySelector('#credit').checked, maker_title: c.querySelector('#maker').value.trim() || 'Сотрудник',
       accounting: c.querySelector('#accounting').value,
       release_mode: c.querySelector('#release').value, quick_service: c.querySelector('#quick').value === '1',
+      round_merge_sec: Number(c.querySelector('#merge').value),
     } });
     const pwd = c.querySelector('#pwd').value;
     await api('/account', { method: 'PATCH', body: { name: c.querySelector('#accName').value.trim(), ...(pwd ? { password: pwd } : {}) } });
