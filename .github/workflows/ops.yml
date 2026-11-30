@@ -16,7 +16,7 @@ on:
         default: status
         options: [status, doctor, logs, errors, venues, sql, update, restart, nginx-site, env-keys]
       arg:
-        description: "Argument: line count for logs, ref for update, host for nginx-site, query for sql"
+        description: "Argument: line count for logs; branch/tag for update (develop = test build); host for nginx-site; query for sql"
         type: string
         required: false
         default: ""

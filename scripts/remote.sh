@@ -9,7 +9,8 @@
 #   errors            error lines of the last 24 h from the app log
 #   venues            every venue with its sync state (from the app itself)
 #   sql <query>       one read-only SQL query against the KDS database
-#   update [ref]      git pull (or checkout of a tag) and ./install.sh
+#   update [ref]      git pull main (or checkout of a tag / branch) and ./install.sh
+#                     "update develop" puts the working branch on the server for testing
 #   restart           docker compose restart app
 #   nginx-site <host> nginx server block for <host> → 127.0.0.1:KDS_PORT, certbot, reload
 #   env-keys          which keys .env has (never the values)
@@ -53,7 +54,9 @@ case "$TASK" in
   update)
     ref="${ARGS[1]:-}"
     git fetch -q --tags origin
-    if [ -n "$ref" ] && [ "$ref" != main ]; then git checkout -q --detach "$ref"; else git checkout -q main && git pull -q --ff-only origin main; fi
+    if [ -z "$ref" ] || [ "$ref" = main ]; then git checkout -q main && git pull -q --ff-only origin main
+    elif git show-ref -q --verify "refs/remotes/origin/$ref"; then git checkout -q --detach "origin/$ref"   # a branch: its newest commit
+    else git checkout -q --detach "$ref"; fi                                                                  # a tag or a commit
     log "now at $(git log -1 --format='%h %s')"
     ./install.sh
     ;;
