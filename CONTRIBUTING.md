@@ -17,15 +17,23 @@
 1. От `develop`: `git switch develop && git pull && git switch -c feature/название`.
 2. Коммиты небольшие, сообщение по-английски, первая строка до 70 символов: что сделано и зачем.
 3. Тесты: `npm test` (нужен PostgreSQL с базой `kds_test`). Новая функция = новый тест, исправленная ошибка = тест, который её ловит.
-4. `git push -u origin feature/название`, pull request в `develop` по шаблону. CI прогоняет тесты сам.
-5. Слияние: squash или обычное, после зелёного CI. Ветка удаляется.
+4. `git push -u origin feature/название`. CI прогоняет тесты на ветке сам; pull request открывается, когда нужен взгляд со стороны, иначе не обязателен.
+5. Слияние в `develop` после зелёного CI делает тот, кто вёл задачу (`git switch develop && git merge --no-ff feature/название && git push`). Ветка удаляется.
+
+## Тест на сервере между выпусками
+
+Задача «server» → `update` с аргументом `develop` (или `scripts/ops.sh update develop`) ставит рабочую ветку на сервер. Так проверяется тестовое заведение. Клиентские заведения на том же сервере тоже получат этот код, поэтому делать это стоит, пока клиентов нет или в тихие часы; `update` без аргумента возвращает `main`.
 
 ## Выпуск на сервер
 
-1. Pull request `develop` → `main` с заголовком «Release 1.0.0-beta.N».
-2. После слияния: `scripts/release.sh 1.0.0-beta.N` на своей машине. Скрипт поднимает версию в `package.json` и `CHANGELOG.md`, ставит тег `v1.0.0-beta.N` и пушит его.
-3. Тег запускает `deploy.yml`: тесты → обновление сервера → проверка `/health`. Сервер берёт именно тег, а не ветку.
-4. Приложения для планшета и ПК собираются отдельно: тег `apps-v1.0.1` или Actions → «apps» → Run workflow с номером версии.
+Слово владельца «выкатить» означает выкатить, без лишних кликов:
+
+1. `git switch main && git merge --no-ff develop && git push` (CI на `develop` должен быть зелёным).
+2. Обновить сервер: задача «server» → `update` (или `scripts/ops.sh update`): сервер берёт свежий `main`, запускает `./install.sh`, отвечает `/health`.
+3. Версия и тег по желанию: `scripts/release.sh 1.0.0-beta.N` ставит тег `v…` и запускает `deploy.yml` с теми же шагами и проверкой здоровья. Тег удобен, чтобы знать, что именно стоит у клиентов, и откатиться на него (`update v1.0.0-beta.4`).
+4. Приложения для планшета и ПК собираются отдельно: Actions → «apps» → Run workflow с номером версии (или тег `apps-v1.0.1`).
+
+Защита веток в GitHub при такой схеме не включается: прямой push в `main` нужен для выпуска. Порядок держится правилом «в `main` только из `develop`, в `develop` только зелёное».
 
 ## Срочное исправление на сервере
 
@@ -41,11 +49,6 @@
 - В сообщениях коммитов и описаниях нет паролей и токенов клиентов.
 - `CHANGELOG.md` дополнен, если изменение заметно пользователю.
 
-## Защита веток (настроить один раз в GitHub)
+## Настройка GitHub (один раз)
 
-Settings → Branches → Add rule:
-
-- `main`: Require a pull request before merging, Require status checks to pass (`test`), Do not allow bypassing. Прямые пуши запрещены.
-- `develop`: Require status checks to pass (`test`).
-
-Default branch: `develop` (Settings → General → Default branch), чтобы pull request по умолчанию шли в неё.
+Default branch: `develop` (Settings → General → Default branch), чтобы новые ветки и pull request'ы по умолчанию шли от неё и в неё. Правила защиты веток не нужны: см. «Выпуск на сервер».
