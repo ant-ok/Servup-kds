@@ -252,7 +252,7 @@ function attach(tickets, units) {
 
 // A prep station sees its own portions: open ones, unseen cancellations,
 // and for a short while what it has just finished. stationId null = all stations.
-export async function getPrepBoard(accountId, stationId) {
+export async function getPrepBoard(accountId, stationId, spotId = null) {
   const s = await getSettings(accountId);
   const tickets = (await query(
     `SELECT ${TICKET_FIELDS}, (agg.open_cnt = 0 AND agg.unacked = 0) AS done
@@ -264,22 +264,23 @@ export async function getPrepBoard(accountId, stationId) {
               max(u.ready_at) AS last_ready, count(*) AS total
        FROM units u WHERE u.ticket_id = tk.id AND ($2::int IS NULL OR u.station_id = $2)) agg ON agg.total > 0
      WHERE tk.account_id = $1 AND tk.created_at > now() - interval '24 hours'
+       AND ($4::int IS NULL OR t.spot_id = $4)
        AND (agg.open_cnt > 0 OR agg.unacked > 0 OR agg.last_ready > now() - make_interval(secs => $3))
-     ORDER BY tk.created_at, tk.id`, [accountId, stationId, Number(s.ready_visible_seconds ?? 60)])).rows;
+     ORDER BY tk.created_at, tk.id`, [accountId, stationId, Number(s.ready_visible_seconds ?? 60), spotId])).rows;
   return attach(tickets, await unitsFor(tickets.map((t) => t.id), stationId));
 }
 
 // The pass sees every order not yet handed out, with the state of each station.
-export async function getExpoBoard(accountId) {
+export async function getExpoBoard(accountId, spotId = null) {
   const s = await getSettings(accountId);
   const tickets = (await query(
     `SELECT ${TICKET_FIELDS}, (tk.served_at IS NOT NULL) AS done
      FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id
      LEFT JOIN employees sb ON sb.id = tk.served_by
-     WHERE tk.account_id = $1 AND tk.created_at > now() - make_interval(hours => $2)
+     WHERE tk.account_id = $1 AND tk.created_at > now() - make_interval(hours => $2) AND ($3::int IS NULL OR t.spot_id = $3)
        AND EXISTS (SELECT 1 FROM units u WHERE u.ticket_id = tk.id AND u.status <> 'cancelled')
-       AND (tk.served_at IS NULL OR tk.served_at > now() - make_interval(secs => $3))
-     ORDER BY tk.created_at, tk.id`, [accountId, config.sync.maxAgeHours, Number(s.ready_visible_seconds ?? 60)])).rows;
+       AND (tk.served_at IS NULL OR tk.served_at > now() - make_interval(secs => $4))
+     ORDER BY tk.created_at, tk.id`, [accountId, config.sync.maxAgeHours, spotId, Number(s.ready_visible_seconds ?? 60)])).rows;
   return attach(tickets, await unitsFor(tickets.map((t) => t.id), null));
 }
 
@@ -320,11 +321,13 @@ export const orderNumber = (transactionId) => String(Number(transactionId) % 100
 
 export async function getBoard(device) {
   const station = device.station_id
-    ? (await query('SELECT id, name, kind, group_items, display FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
+    ? (await query('SELECT id, name, kind, group_items, display, spot_id FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
     : null;
+  // A station of one spot shows that spot; a device "all stations" of one spot likewise.
+  const spotId = station?.spot_id ?? device.spot_id ?? null;
   const tickets = station?.kind === 'expo'
-    ? await getExpoBoard(device.account_id)
-    : await getPrepBoard(device.account_id, station?.id ?? null);
+    ? await getExpoBoard(device.account_id, spotId)
+    : await getPrepBoard(device.account_id, station?.id ?? null, spotId);
   const settings = await getSettings(device.account_id);
   const quickService = settings.quick_service === true;
   for (const t of tickets) t.aggregator = aggregatorOf(t, aggregatorRules(settings));

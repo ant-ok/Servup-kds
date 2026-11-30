@@ -3,6 +3,7 @@
 export class FakePoster {
   constructor() {
     this.workshops = [{ workshop_id: '1', workshop_name: 'Бар' }, { workshop_id: '2', workshop_name: 'Кухня' }];
+    this.spots = [{ spot_id: '1', name: 'Центр', address: 'Tallinn' }];
     this.products = [
       { product_id: '10', product_name: 'Мохито', category_name: 'Коктейли', workshop: '1', modifications: [],
         ingredients: [
@@ -32,13 +33,13 @@ export class FakePoster {
   }
 
   // --- control (what a waiter does at the register) ---
-  open({ table = '5', waiter = 1, tablet = 1, comment = '', openedAt = Date.now() } = {}) {
+  open({ table = '5', waiter = 1, tablet = 1, comment = '', openedAt = Date.now(), spot = 1 } = {}) {
     const id = String(this.nextId++);
     const emp = this.employees.find((e) => Number(e.user_id) === waiter);
     this.transactions.set(id, {
       // Like the real API: no register on the check itself, only in its history.
       transaction_id: id, status: '1', table_name: table, user_id: String(waiter), name: emp?.name ?? '',
-      spot_id: '1', guests_count: '2', transaction_comment: comment,
+      spot_id: String(spot), guests_count: '2', transaction_comment: comment,
       date_start: String(openedAt), date_close: '0', sum: '0', payed_sum: '0', products: [],
       history: [{ history_id: '1', type_history: 'open', spot_tablet_id: String(tablet), time: String(openedAt) }],
     });
@@ -94,5 +95,6 @@ export class FakePoster {
     return this.clone(this.products.find((p) => p.product_id === String(id)) ?? null);
   }
   async getWorkshops() { return this.clone(this.workshops); }
+  async getSpots() { return this.clone(this.spots); }
   async getEmployees() { return this.clone(this.employees); }
 }

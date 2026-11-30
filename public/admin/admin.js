@@ -115,6 +115,7 @@ const csvLink = (kind, extra) => `<a href="/api/admin/reports/${kind}?${qs({ ...
 let setupStep = 0;
 let setupChosen = null;
 let setupAccounting = 'off';
+let setupSpot = null;
 const STEP_NAMES = { 0: 'Тип заведения', 1: 'Станции', 2: 'Сотрудники', 3: 'Экраны', 4: 'Готово' };
 const stepList = () => (setupAccounting === 'off' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4]);
 function wizardFrame(title, lead) {
@@ -138,7 +139,10 @@ views.setup = async () => {
       ['restaurant', 'Ресторан', 'Кухня, бар и раздача. Раздача видит заказ целиком и отмечает, кто отдал.'],
       ['bar', 'Бар', 'Один экран на баре: кто взял, кто сделал.']];
     setupAccounting = st.accounting ?? 'off';
-    w.querySelector('.body').innerHTML = `<h3>Как отмечать</h3><div class="choices acc">
+    const spots = await api('/spots');
+    const spotPick = spots.length > 1 ? `<h3>Для какого заведения</h3><p class="muted">В аккаунте Poster несколько заведений. Станции создаются для одного за раз; повторите мастер для каждого.</p>
+      <select id="setupSpot">${spots.map((x) => `<option value="${x.id}" ${String(setupSpot) === String(x.id) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '';
+    w.querySelector('.body').innerHTML = `${spotPick}<h3>Как отмечать</h3><div class="choices acc">
         <button type="button" class="choice ${setupAccounting === 'off' ? 'sel' : ''}" data-acc="off"><b>Классический KDS</b><span>Одно касание: позиция готова. Касание по шапке: весь заказ. Без PIN и без вопросов. Так работает большинство.</span></button>
         <button type="button" class="choice ${setupAccounting === 'staff' ? 'sel' : ''}" data-acc="staff"><b>С учётом сотрудников</b><span>Каждый входит по PIN, экран записывает, кто взял и кто приготовил. Для сдельной оплаты и контроля.</span></button>
       </div><h3>Тип заведения</h3><div class="choices">${types.map(([k, t, d]) => `<button type="button" class="choice ${setupChosen === k ? 'sel' : ''}" data-preset="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
@@ -146,7 +150,8 @@ views.setup = async () => {
     w.querySelectorAll('[data-preset]').forEach((b) => {
       b.onclick = run(async () => {
         setupChosen = b.dataset.preset;
-        try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen, accounting: setupAccounting } }); }
+        setupSpot = w.querySelector('#setupSpot')?.value ?? null;
+        try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen, accounting: setupAccounting, spot_id: setupSpot } }); }
         catch (err) { if (!/уже проходили/.test(err.message)) throw err; toast(err.message); await api('/settings', { method: 'PUT', body: { accounting: setupAccounting } }); }
         stationsCache = await api('/stations');
         goStep(1);
@@ -161,9 +166,10 @@ views.setup = async () => {
     const [stations, workshops] = await Promise.all([api('/stations'), api('/workshops')]);
     const w = wizardFrame('Куда идут позиции', 'Каждый товар в Poster привязан к цеху. Вот куда попадёт каждый цех. Если что-то не так, поправьте во вкладке «Станции».');
     const name = (id) => stations.find((s) => s.id === id)?.name;
-    const unrouted = workshops.filter((x) => !x.station_id);
+    const target = (x) => (setupSpot != null ? x.by_spot?.[setupSpot] ?? x.station_id : x.station_id);
+    const unrouted = workshops.filter((x) => !target(x));
     w.querySelector('.body').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Цех в Poster</th><th>Экран</th></tr></thead><tbody>
-      ${workshops.map((x) => `<tr class="${x.station_id ? '' : 'warn'}"><td>${esc(x.name)}</td><td>${x.station_id ? esc(name(x.station_id)) : '<span class="pill bad">никуда</span>'}</td></tr>`).join('')}
+      ${workshops.map((x) => `<tr class="${target(x) ? '' : 'warn'}"><td>${esc(x.name)}</td><td>${target(x) ? esc(name(target(x))) : '<span class="pill bad">никуда</span>'}</td></tr>`).join('')}
       </tbody></table></div>
       ${workshops.length ? '' : '<p class="muted">Цеха из Poster ещё не загрузились. Это занимает до минуты после подключения, нажмите «Обновить».</p>'}
       ${unrouted.length ? `<p class="error">Цеха без экрана: ${esc(unrouted.map((x) => x.name).join(', '))}. Их позиции не покажутся нигде. Во вкладке «Станции» отметьте их у нужной станции.</p>` : ''}
@@ -199,7 +205,7 @@ views.setup = async () => {
     return;
   }
   if (setupStep === 3) {
-    const stations = await api('/stations');
+    const stations = (await api('/stations')).filter((x) => setupSpot == null || x.spot_id == null || String(x.spot_id) === String(setupSpot));
     const w = wizardFrame('Планшеты', `На каждом планшете откройте <b>${esc(location.origin)}/kds/</b> и введите код своей станции. Код действует 15 минут и один раз. Дальше экран привязан к станции навсегда.${setupAccounting === 'off' ? ' PIN никому не нужен: экран работает сразу.' : ''}`);
     w.querySelector('.body').innerHTML = stations.map((s) => `<div class="screen-row"><b>${esc(s.name)}</b><button class="light" data-code="${s.id}" data-name="${esc(s.name)}">Получить код</button><span class="out" id="out${s.id}"></span></div>`).join('')
       + (st.quickService ? `<div class="screen-row"><b>ТВ для гостей</b><button class="light" id="tvLink">Ссылка на экран выдачи</button><span id="tvOut"></span></div>` : '');
@@ -666,11 +672,15 @@ function displayForm(stn) {
 }
 
 views.stations = async () => {
-  const [list, workshops] = await Promise.all([api('/stations'), api('/workshops')]);
+  const [list, workshops, spots] = await Promise.all([api('/stations'), api('/workshops'), api('/spots')]);
   stationsCache = list;
   const view = $('view');
   view.innerHTML = '';
   const c = card('Станции', '<button class="small" id="addSt">+ Станция</button> <button class="light small" id="addExpo">+ Раздача</button>');
+  const spotName = (id) => spots.find((x) => x.id === id)?.name ?? `точка ${id}`;
+  const spotSel = (stn) => spots.length > 1 ? `<label class="inline">Заведение: <select data-spot="${stn.id}"><option value="">все точки</option>${spots.map((x) => `<option value="${x.id}" ${stn.spot_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '';
+  const routedTo = (stn) => workshops.filter((w) => stn.spot_id == null ? w.station_id === stn.id : w.by_spot?.[stn.spot_id] === stn.id).map((w) => w.name);
+  if (spots.length > 1) c.insertAdjacentHTML('beforeend', `<p class="muted">В аккаунте Poster ${spots.length} заведения: ${spots.map((x) => esc(x.name)).join(', ')}. Станция с выбранным заведением получает чеки только его касс; «все точки» — чеки всех заведений.</p>`);
   c.insertAdjacentHTML('beforeend', `<p class="muted">Станция — место, где готовят: бар, горячий цех, холодный цех, кондитерская.
     Каждая позиция из Poster попадает на станцию по своему цеху. Если цеха не отмечены, система сопоставляет по названию
     («Кухня» ↔ «Кухня горячая»), а станция без совпадений забирает все остальные цеха.
@@ -678,11 +688,12 @@ views.stations = async () => {
   for (const stn of list) {
     const box = document.createElement('div');
     box.className = 'card';
-    const routed = workshops.filter((w) => w.station_id === stn.id).map((w) => w.name);
+    const routed = routedTo(stn);
+    const spotPill = stn.spot_id != null ? ` <span class="pill">${esc(spotName(stn.spot_id))}</span>` : '';
     box.innerHTML = stn.kind === 'expo'
-      ? `<h2><span>${esc(stn.name)} <span class="pill">раздача</span></span><button class="danger small" data-del="${stn.id}">Удалить</button></h2>
+      ? `<h2><span>${esc(stn.name)} <span class="pill">раздача</span>${spotPill}</span><span>${spotSel(stn)} <button class="danger small" data-del="${stn.id}">Удалить</button></span></h2>
          <p class="muted">Показывает все заказы до отметки «Отдано».</p>`
-      : `<h2><span>${esc(stn.name)}</span><span><button class="light small" data-ren="${stn.id}">Переименовать</button>
+      : `<h2><span>${esc(stn.name)}${spotPill}</span><span>${spotSel(stn)} <button class="light small" data-ren="${stn.id}">Переименовать</button>
            <button class="danger small" data-del="${stn.id}">Удалить</button></span></h2>
          <div class="grid2"><div><b>Цеха Poster</b><br>${workshops.map((w) => `<label class="inline"><input type="checkbox" data-ws="${stn.id}:${w.id}"
            ${stn.workshop_ids.includes(w.id) ? 'checked' : ''}> ${esc(w.name)}</label>`).join('') || '<span class="muted">Цеха ещё не загружены из Poster</span>'}</div>
@@ -696,6 +707,9 @@ views.stations = async () => {
   const add = (kind) => run(async () => {
     const name = prompt('Название', kind === 'expo' ? 'Раздача' : 'Горячий цех');
     if (name) { await api('/stations', { method: 'POST', body: { name, kind } }); render(); }
+  });
+  c.querySelectorAll('[data-spot]').forEach((el) => {
+    el.onchange = run(async () => { await api(`/stations/${el.dataset.spot}`, { method: 'PATCH', body: { spot_id: el.value === '' ? null : Number(el.value) } }); render(); });
   });
   c.querySelector('#addSt').onclick = add('prep');
   c.querySelector('#addExpo').onclick = add('expo');

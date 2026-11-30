@@ -74,10 +74,26 @@ test('a screen can be paired by code too', async () => {
 
 // ---- order status and events -------------------------------------------------------------
 
-async function pairedRegister(v) {
+async function pairedRegister(v, extra = {}) {
   const d = await posDevice(v);
-  return as((await pair(d.pair_code, { tablet: 1 })).data.token);
+  return as((await pair(d.pair_code, { tablet: 1, ...extra })).data.token);
 }
+
+test('a chain: the register remembers its spot and finds "table 5" only in that spot', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  v.fake.spots = [{ spot_id: '1', name: 'Центр' }, { spot_id: '2', name: 'Порт' }];
+  await v.engine.syncCatalog();
+  const port = await pairedRegister(v, { spot: 2 });
+  const dev = (await v.admin('/api/admin/devices')).data.find((x) => x.kind === 'pos');
+  assert.equal(dev.spot_id, 2, 'the spot came with the pairing');
+  const centre = v.fake.open({ table: '5', spot: 1, tablet: 1 }); v.fake.add(centre, 10, 1);
+  await v.engine.pollOpen();
+  assert.equal((await port('/api/pos/order-status?ids=local-1&table=5&tablet=1')).data.found, false, 'the other venue\'s table 5 is invisible');
+  assert.equal((await port(`/api/pos/order-status?ids=${centre}`)).data.found, false, 'even by id');
+  const own = v.fake.open({ table: '5', spot: 2, tablet: 1 }); v.fake.add(own, 10, 1);
+  await v.engine.pollOpen();
+  assert.equal((await port('/api/pos/order-status?ids=local-1&table=5&tablet=1')).data.check.id, own);
+});
 
 test('order status: by check id, by table as a fallback, not found', async () => {
   const v = await s.venue({ preset: 'restaurant' });

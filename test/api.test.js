@@ -119,6 +119,25 @@ test('stations: create, rename, route workshops, delete moves its screens to "al
   assert.equal(dev.station_id, null);
 });
 
+test('a chain in the admin: spots listed, a station tied to a spot, the wizard builds stations per spot', async () => {
+  const v = await s.venue({ preset: 'bar' });
+  v.fake.spots = [{ spot_id: '1', name: 'Центр', address: 'Tallinn' }, { spot_id: '2', name: 'Порт' }];
+  await v.engine.syncCatalog();
+  assert.deepEqual((await v.admin('/api/admin/spots')).data.map((x) => x.name), ['Центр', 'Порт']);
+  await v.admin('/api/admin/setup/preset', { method: 'POST', body: { preset: 'restaurant', spot_id: 2 } });
+  const st = (await v.admin('/api/admin/stations')).data;
+  assert.deepEqual(st.filter((x) => x.spot_id === 2).map((x) => x.name), ['Кухня · Порт', 'Бар · Порт', 'Раздача · Порт']);
+  assert.ok(st.some((x) => x.spot_id == null && x.name === 'Бар'), 'the shared bar from the preset is kept');
+  assert.equal((await v.admin('/api/admin/setup/preset', { method: 'POST', body: { preset: 'bar', spot_id: 9 } })).status, 400, 'unknown spot');
+  const bar = st.find((x) => x.spot_id == null && x.name === 'Бар');
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { spot_id: 1 } });
+  assert.equal((await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).spot_id, 1);
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { spot_id: 'x' } })).status, 400);
+  const ws = (await v.admin('/api/admin/workshops')).data.find((w) => w.name === 'Кухня');
+  assert.equal(ws.by_spot['2'], st.find((x) => x.name === 'Кухня · Порт').id, 'routing is answered per spot');
+  assert.equal((await v.admin('/api/admin/status')).data.unroutedWorkshops.includes('Кухня'), false, 'routed in at least one spot');
+});
+
 test('station display settings: defaults, validation, merge, and what the screen receives', async () => {
   const v = await s.venue({ preset: 'restaurant' });
   const bar = v.stations.find((x) => x.name === 'Бар');

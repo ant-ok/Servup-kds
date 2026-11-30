@@ -118,7 +118,7 @@
         return;
       }
       conn = { url: url, token: '' };
-      request('POST', '/api/pair', { code: document.getElementById('kdsp-code').value, tablet: settings.spotTabletId })
+      request('POST', '/api/pair', { code: document.getElementById('kdsp-code').value, tablet: settings.spotTabletId, spot: settings.spotId })
         .then(function (data) {
           conn = { url: url, token: data.token, name: data.device && data.device.name };
           save(conn);

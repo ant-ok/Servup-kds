@@ -22,22 +22,36 @@ const norm = (s) => String(s ?? '').trim().toLowerCase();
 //     workshop's ("Кухня" ↔ "Кухня горячая") — works with no setup at all;
 //  3. otherwise the first station with no workshops and no name match (catch-all);
 //  4. otherwise nobody: the product isn't shown on any screen.
+// A station with spot_id serves that Poster venue only; spot_id NULL serves
+// every venue of the account. For a check from spot S the candidates are the
+// stations of S first, then the shared ones.
 export function stationResolver(stations, workshops) {
-  const prep = stations.filter((s) => s.kind === 'prep' && s.active).sort((a, b) => a.sort - b.sort || a.id - b.id);
-  const claimed = new Map();
-  for (const s of prep) for (const w of s.workshop_ids) if (!claimed.has(w)) claimed.set(w, s.id);
-  const open = prep.filter((s) => !s.workshop_ids.length);
   const matches = (s, wName) => {
     const a = norm(s.name);
     const b = norm(wName);
     return !!a && !!b && (b.includes(a) || a.includes(b));
   };
   const names = [...workshops.values()];
-  const catchAll = open.find((s) => !names.some((n) => matches(s, n)))?.id ?? null;
-  return (workshopId) => {
-    if (workshopId != null && claimed.has(workshopId)) return claimed.get(workshopId);
-    const wName = workshops.get(workshopId);
-    return open.find((s) => matches(s, wName))?.id ?? catchAll;
+  const build = (list) => {
+    const prep = list.filter((s) => s.kind === 'prep' && s.active).sort((a, b) => a.sort - b.sort || a.id - b.id);
+    const claimed = new Map();
+    for (const s of prep) for (const w of s.workshop_ids) if (!claimed.has(w)) claimed.set(w, s.id);
+    const open = prep.filter((s) => !s.workshop_ids.length);
+    const catchAll = open.find((s) => !names.some((n) => matches(s, n)))?.id ?? null;
+    return (workshopId) => {
+      if (workshopId != null && claimed.has(workshopId)) return claimed.get(workshopId);
+      const wName = workshops.get(workshopId);
+      return open.find((s) => matches(s, wName))?.id ?? catchAll;
+    };
+  };
+  const shared = build(stations.filter((s) => s.spot_id == null));
+  const bySpot = new Map();
+  for (const sid of new Set(stations.map((s) => s.spot_id).filter((v) => v != null))) {
+    bySpot.set(Number(sid), build(stations.filter((s) => s.spot_id === sid)));
+  }
+  return (workshopId, spotId = null) => {
+    const own = spotId != null ? bySpot.get(Number(spotId)) : null;
+    return (own && own(workshopId)) ?? shared(workshopId);
   };
 }
 
@@ -54,7 +68,7 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown }) {
       unknown.push(line.productId);
       if (!includeUnknown) continue;
     }
-    const stationId = stationFor(line.workshopId ?? product?.workshopId ?? null);
+    const stationId = stationFor(line.workshopId ?? product?.workshopId ?? null, t.spotId ?? null);
     if (!stationId) continue;
 
     const entry = wanted.get(line.key) ?? {

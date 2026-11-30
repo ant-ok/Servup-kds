@@ -72,6 +72,7 @@ export function createPosterClient(token) {
     getProducts: async () => listOf(await api('menu.getProducts')),
     getProduct: async (id) => api('menu.getProduct', { product_id: id }),
     getWorkshops: async () => listOf(await api('menu.getWorkshops')),
+    getSpots: async () => listOf(await api('spots.getSpots')),
     getEmployees: async () => listOf(await api('access.getEmployees')),
     getSettings: async () => api('settings.getAllSettings'),
   };

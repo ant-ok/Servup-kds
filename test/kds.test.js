@@ -339,6 +339,38 @@ test('station routing: explicit workshops win, then name match, then catch-all',
   assert.equal(r2(4), 3, 'catch-all takes the rest');
   const r3 = stationResolver([st(1, 'Холодный цех', [3]), st(2, 'Кухня')], ws);
   assert.deepEqual([2, 3].map(r3), [2, 1]);
+  // a chain: stations of a spot take that spot's checks; shared stations take the rest
+  const sp = (id, name, spot_id, workshop_ids = []) => ({ ...st(id, name, workshop_ids), spot_id });
+  const r4 = stationResolver([sp(1, 'Кухня', 7), sp(2, 'Бар', 7), sp(3, 'Кухня', 8), sp(4, 'Бар', null)], ws);
+  assert.equal(r4(2, 7), 1, 'kitchen of spot 7');
+  assert.equal(r4(2, 8), 3, 'kitchen of spot 8');
+  assert.equal(r4(1, 8), 4, 'spot 8 has no bar: the shared bar takes it');
+  assert.equal(r4(1, 9), 4, 'unknown spot: shared stations only');
+  assert.equal(r4(2, 9), null, 'nothing shared for the kitchen');
+});
+
+test('a chain: checks of each spot land on that spot\'s stations, and the admin sees the spots', async () => {
+  v.fake.spots = [{ spot_id: '1', name: 'Центр' }, { spot_id: '2', name: 'Порт' }];
+  await v.engine.syncCatalog();
+  const spots = (await db.query('SELECT poster_spot_id AS id, name FROM spots WHERE account_id = $1 ORDER BY 1', [v.accountId])).rows;
+  assert.deepEqual(spots.map((x) => [x.id, x.name]), [[1, 'Центр'], [2, 'Порт']]);
+  // one bar per spot, the preset bar becomes the shared fallback
+  const bar2 = (await db.query(`INSERT INTO stations (account_id, name, kind, spot_id) VALUES ($1, 'Бар · Порт', 'prep', 2) RETURNING id`, [v.accountId])).rows[0];
+  await v.engine.loadStations();
+  const a = v.fake.open({ table: '5', spot: 1 }); v.fake.add(a, 10, 1);
+  const b = v.fake.open({ table: '5', spot: 2 }); v.fake.add(b, 10, 1);
+  await poll();
+  const ua = await unitsOf(v, a); const ub = await unitsOf(v, b);
+  assert.equal(ua[0].station_id, v.stations['Бар'], 'spot 1 has no own bar: the shared one');
+  assert.equal(ub[0].station_id, bar2.id, 'spot 2 goes to its own bar');
+  // a screen of the spot-2 bar sees only spot 2
+  const scr = (await db.query(`INSERT INTO devices (account_id, name, station_id, token_hash) VALUES ($1, 'Бар · Порт', $2, 'x-port') RETURNING id, account_id, station_id, spot_id`, [v.accountId, bar2.id])).rows[0];
+  const boardB = await board(scr);
+  assert.deepEqual(boardB.map((t) => t.transaction_id), [b]);
+  // a screen "all stations" of spot 1 sees spot 1 only
+  await db.query('UPDATE devices SET spot_id = 1 WHERE id = $1', [v.device.id]);
+  const all = (await db.query(`INSERT INTO devices (account_id, name, token_hash, spot_id) VALUES ($1, 'все · Центр', 'x-all', 1) RETURNING id, account_id, station_id, spot_id`, [v.accountId])).rows[0];
+  assert.deepEqual((await board(all)).map((t) => t.transaction_id), [a]);
 });
 
 // ---- many venues on one installation ----------------------------------------

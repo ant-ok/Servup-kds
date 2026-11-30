@@ -4,20 +4,25 @@ import { query } from './db.js';
 // The register knows its local order; Poster's server knows the check.
 // We try the ids the register gave us, then the newest open check at that
 // table, preferring the same register.
-export async function findCheck(accountId, { ids = [], table = null, tablet = null }) {
+// A register of one spot only ever sees that spot's checks: "table 5" exists in
+// every venue of a chain, and the check id is the exact match when it is known.
+export async function findCheck(accountId, { ids = [], table = null, tablet = null, spot = null }) {
   const numeric = ids.map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  const spotId = spot == null ? null : Number(spot);
   if (numeric.length) {
     const byId = (await query(
       `SELECT * FROM transactions WHERE account_id = $1 AND poster_transaction_id = ANY($2::bigint[])
-       ORDER BY updated_at DESC LIMIT 1`, [accountId, numeric])).rows[0];
+         AND ($3::int IS NULL OR spot_id IS NULL OR spot_id = $3)
+       ORDER BY updated_at DESC LIMIT 1`, [accountId, numeric, spotId])).rows[0];
     if (byId) return byId;
   }
   if (table) {
     return (await query(
       `SELECT * FROM transactions WHERE account_id = $1 AND table_name = $2 AND status = 1
          AND opened_at > now() - interval '24 hours'
+         AND ($4::int IS NULL OR spot_id IS NULL OR spot_id = $4)
        ORDER BY (tablet_id IS NOT DISTINCT FROM $3::int) DESC, opened_at DESC LIMIT 1`,
-      [accountId, String(table), tablet == null ? null : Number(tablet)])).rows[0] ?? null;
+      [accountId, String(table), tablet == null ? null : Number(tablet), spotId])).rows[0] ?? null;
   }
   return null;
 }

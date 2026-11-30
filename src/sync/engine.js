@@ -122,11 +122,12 @@ export class SyncEngine extends EventEmitter {
   }
 
   async syncCatalog() {
-    const [products, workshops, employees, posterSettings] = await Promise.all([
+    const [products, workshops, employees, posterSettings, spots] = await Promise.all([
       this.poster.getProducts(),
       this.poster.getWorkshops().catch(() => []),
       this.poster.getEmployees().catch(() => []),
       this.poster.getSettings?.().catch(() => null) ?? null,
+      this.poster.getSpots?.().catch(() => []) ?? [],
     ]);
     // The venue's own time zone (settings.getAllSettings → timezones) drives
     // business days in reports; venues can be in different cities and countries,
@@ -166,6 +167,15 @@ export class SyncEngine extends EventEmitter {
           `INSERT INTO workshops (account_id, poster_workshop_id, name) VALUES ($3,$1,$2)
            ON CONFLICT (account_id, poster_workshop_id) DO UPDATE SET name=EXCLUDED.name`,
           [id, w.workshop_name ?? w.name ?? `Цех ${id}`, this.accountId],
+        );
+      }
+      for (const sp of spots) {
+        const id = Number(sp.spot_id ?? sp.id);
+        if (!id) continue;
+        await c.query(
+          `INSERT INTO spots (account_id, poster_spot_id, name, address, updated_at) VALUES ($1,$2,$3,$4, now())
+           ON CONFLICT (account_id, poster_spot_id) DO UPDATE SET name=EXCLUDED.name, address=EXCLUDED.address, updated_at=now()`,
+          [this.accountId, id, String(sp.name ?? sp.spot_name ?? `Точка ${id}`), sp.address ?? sp.spot_adress ?? null],
         );
       }
       for (const e of employees) {

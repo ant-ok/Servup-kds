@@ -221,19 +221,20 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const token = newToken();
     const { rows } = await query(
       `UPDATE devices d SET token_hash = $2, pair_code = NULL, pair_exp = NULL, last_seen_at = now(),
-         poster_tablet_id = COALESCE($3, d.poster_tablet_id)
+         poster_tablet_id = COALESCE($3, d.poster_tablet_id), spot_id = COALESCE($4, d.spot_id)
        FROM accounts a
        WHERE d.pair_code = $1 AND d.pair_exp > now() AND d.active AND a.id = d.account_id AND a.active
-       RETURNING d.id, d.name, d.kind, d.account_id, d.station_id`,
-      [code, hmac(token), Number.isInteger(Number(req.body?.tablet)) && req.body?.tablet !== '' && req.body?.tablet != null ? Number(req.body.tablet) : null]);
+       RETURNING d.id, d.name, d.kind, d.account_id, d.station_id, d.spot_id`,
+      [code, hmac(token), intOrNull(req.body?.tablet), intOrNull(req.body?.spot)]);
     if (!rows[0]) {
       pairFailed(ip);
       return res.status(404).json({ error: 'Код не подошёл или устарел. Получите новый в админке → Экраны.' });
     }
     const d = rows[0];
     await audit(pool, { accountId: d.account_id, actor: 'device', deviceId: d.id, action: 'device_paired', details: { kind: d.kind } });
-    res.json({ token, device: { id: d.id, name: d.name, kind: d.kind, station_id: d.station_id }, kdsUrl: config.publicUrl });
+    res.json({ token, device: { id: d.id, name: d.name, kind: d.kind, station_id: d.station_id, spot_id: d.spot_id }, kdsUrl: config.publicUrl });
   });
+  function intOrNull(v) { return v != null && v !== '' && Number.isInteger(Number(v)) ? Number(v) : null; }
 
   // ---- KDS screens ------------------------------------------------------------
   const kds = express.Router();
@@ -314,7 +315,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   pos.use(requireDevice);
   const ids = (v) => String(v ?? '').split(',').map((x) => x.trim()).filter(Boolean);
   pos.get('/order-status', async (req, res) => {
-    res.json(await orderStatus(req.device.account_id, { ids: ids(req.query.ids), table: req.query.table || null, tablet: req.query.tablet ?? null }));
+    res.json(await orderStatus(req.device.account_id, { ids: ids(req.query.ids), table: req.query.table || null, tablet: req.query.tablet ?? null, spot: req.device.spot_id ?? null }));
   });
   // The register tells us a check changed (closed, sent): fetch it now instead
   // of waiting for the webhook or the next poll.
@@ -368,13 +369,14 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const acc = (await query('SELECT poster_token IS NOT NULL AS connected, admin_password IS NOT NULL AS has_password FROM accounts WHERE id = $1', [a])).rows[0];
     const resolver = await resolverFor(a);
     const workshops = (await query('SELECT poster_workshop_id AS id, name FROM workshops WHERE account_id = $1', [a])).rows;
+    const spotIds = (await query('SELECT poster_spot_id AS id FROM spots WHERE account_id = $1', [a])).rows.map((r) => r.id);
     const settings = await getSettings(a);
     res.json({
       account: req.account, health: engines.health(a), counts, posterConnected: acc.connected, hasPassword: acc.has_password,
       setupDone: settings.setup_done === true, quickService: settings.quick_service === true, accounting: settings.accounting === 'off' ? 'off' : 'staff',
       webhookUrl: `${config.publicUrl}/webhooks/poster`,
       // Workshops whose products appear on no screen at all.
-      unroutedWorkshops: workshops.filter((w) => !resolver(w.id)).map((w) => w.name),
+      unroutedWorkshops: workshops.filter((w) => !resolver(w.id) && !spotIds.some((sid) => resolver(w.id, sid))).map((w) => w.name),
     });
   });
 
@@ -389,15 +391,21 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (!PRESETS.includes(preset)) throw new ActionError('Тип заведения: bar, restaurant или fastfood', 400);
     const used = (await query('SELECT 1 FROM units WHERE account_id = $1 LIMIT 1', [a])).rows[0];
     if (used) throw new ActionError('Заказы уже проходили через экраны: станции меняются во вкладке «Станции»', 409);
+    // A chain: the stations are made for one Poster spot at a time, named after it.
+    const spot = intOrNull(req.body?.spot_id);
+    const spotName = spot == null ? null : (await query('SELECT name FROM spots WHERE account_id = $1 AND poster_spot_id = $2', [a, spot])).rows[0]?.name;
+    if (spot != null && !spotName) throw new ActionError('Такой точки нет в этом аккаунте Poster', 400);
     await tx(async (c) => {
-      await c.query('UPDATE devices SET station_id = NULL WHERE account_id = $1', [a]);
-      await c.query('DELETE FROM stations WHERE account_id = $1', [a]);
+      await c.query('UPDATE devices SET station_id = NULL WHERE account_id = $1 AND station_id IN (SELECT id FROM stations WHERE account_id = $1 AND spot_id IS NOT DISTINCT FROM $2)', [a, spot]);
+      await c.query('DELETE FROM stations WHERE account_id = $1 AND spot_id IS NOT DISTINCT FROM $2', [a, spot]);
       const stations = {
         restaurant: [['Кухня', 'prep', true], ['Бар', 'prep', false], ['Раздача', 'expo', false]],
         fastfood: [['Кухня', 'prep', true], ['Выдача', 'expo', false]],
       }[preset] ?? [['Бар', 'prep', false]];
+      const base = Number((await c.query('SELECT COALESCE(max(sort), -1) AS m FROM stations WHERE account_id = $1', [a])).rows[0].m) + 1;
       for (const [i, [name, kind, group]] of stations.entries()) {
-        await c.query('INSERT INTO stations (account_id, name, kind, group_items, sort) VALUES ($1,$2,$3,$4,$5)', [a, name, kind, group, i]);
+        await c.query('INSERT INTO stations (account_id, name, kind, group_items, sort, spot_id) VALUES ($1,$2,$3,$4,$5,$6)',
+          [a, spotName ? `${name} · ${spotName}` : name, kind, group, base + i, spot]);
       }
       const accounting = req.body?.accounting === 'staff' ? 'staff' : req.body?.accounting === 'off' ? 'off' : null;
       for (const [k, v] of Object.entries({ maker_title: { restaurant: 'Сотрудник', fastfood: 'Повар' }[preset] ?? 'Бармен', quick_service: preset === 'fastfood', ...(accounting ? { accounting } : {}) })) {
@@ -523,10 +531,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const b = req.body ?? {};
     const name = String(b.name ?? '').trim();
     if (!name) throw new ActionError('Укажите название станции', 400);
+    const spot = b.spot_id == null || b.spot_id === '' ? null : Number(b.spot_id);
+    if (spot !== null && !Number.isInteger(spot)) throw new ActionError('spot_id: номер точки Poster', 400);
     const { rows } = await query(
-      `INSERT INTO stations (account_id, name, kind, workshop_ids, group_items, sort)
-       VALUES ($1,$2,$3,$4,$5,(SELECT COALESCE(max(sort),0)+1 FROM stations WHERE account_id = $1)) RETURNING *`,
-      [A(req), name, b.kind === 'expo' ? 'expo' : 'prep', (b.workshop_ids ?? []).map(Number), !!b.group_items]);
+      `INSERT INTO stations (account_id, name, kind, workshop_ids, group_items, sort, spot_id)
+       VALUES ($1,$2,$3,$4,$5,(SELECT COALESCE(max(sort),0)+1 FROM stations WHERE account_id = $1), $6) RETURNING *`,
+      [A(req), name, b.kind === 'expo' ? 'expo' : 'prep', (b.workshop_ids ?? []).map(Number), !!b.group_items, spot]);
     await stationChanged(A(req));
     res.json(rows[0]);
   });
@@ -542,7 +552,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       const rejected = Object.keys(b.display).filter((k) => !(k in display));
       if (rejected.length) throw new ActionError(`display: недопустимое значение ${rejected.join(', ')}`, 400);
     }
-    const fields = { name: b.name === undefined ? undefined : String(b.name).trim(), workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items, sort: b.sort };
+    if (b.spot_id !== undefined && b.spot_id !== null && b.spot_id !== '' && !Number.isInteger(Number(b.spot_id))) throw new ActionError('spot_id: номер точки Poster', 400);
+    const fields = { name: b.name === undefined ? undefined : String(b.name).trim(), workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items, sort: b.sort,
+      spot_id: b.spot_id === undefined ? undefined : (b.spot_id === null || b.spot_id === '' ? null : Number(b.spot_id)) };
     for (const [k, v] of Object.entries(fields)) {
       if (v !== undefined) await query(`UPDATE stations SET ${k} = $3 WHERE id = $1 AND account_id = $2`, [id, A(req), v]);
     }
@@ -561,10 +573,15 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true });
   });
 
+  // Poster venues of this account; stations and registers may be tied to one.
+  admin.get('/spots', async (req, res) => {
+    res.json((await query('SELECT poster_spot_id AS id, name, address FROM spots WHERE account_id = $1 ORDER BY poster_spot_id', [A(req)])).rows);
+  });
   admin.get('/workshops', async (req, res) => {
     const resolve = await resolverFor(A(req));
     const rows = (await query('SELECT poster_workshop_id AS id, name FROM workshops WHERE account_id = $1 ORDER BY name', [A(req)])).rows;
-    res.json(rows.map((w) => ({ ...w, station_id: resolve(w.id) })));
+    const spotIds = (await query('SELECT poster_spot_id AS id FROM spots WHERE account_id = $1', [A(req)])).rows.map((r) => r.id);
+    res.json(rows.map((w) => ({ ...w, station_id: resolve(w.id), by_spot: Object.fromEntries(spotIds.map((sid) => [sid, resolve(w.id, sid)])) })));
   });
 
   // -- employees
@@ -687,7 +704,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // -- devices
   admin.get('/devices', async (req, res) => {
     res.json((await query(
-      `SELECT d.id, d.name, d.kind, d.station_id, s.name AS station_name, d.active, d.created_at, d.last_seen_at, d.poster_tablet_id
+      `SELECT d.id, d.name, d.kind, d.station_id, s.name AS station_name, d.active, d.created_at, d.last_seen_at, d.poster_tablet_id, d.spot_id
        FROM devices d LEFT JOIN stations s ON s.id = d.station_id WHERE d.account_id = $1 ORDER BY d.id`, [A(req)])).rows);
   });
   const ownStation = async (accountId, stationId) => {
@@ -705,9 +722,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const stationId = await ownStation(A(req), req.body?.station_id);
     const code = newPairCode();
     const { rows } = await query(
-      `INSERT INTO devices (account_id, name, station_id, token_hash, kind, pair_code, pair_exp)
-       VALUES ($1,$2,$3,$4,$5,$6, now() + interval '15 minutes') RETURNING id, name, kind`,
-      [A(req), name, stationId, hmac(token), kind, code]);
+      `INSERT INTO devices (account_id, name, station_id, token_hash, kind, pair_code, pair_exp, spot_id)
+       VALUES ($1,$2,$3,$4,$5,$6, now() + interval '15 minutes', $7) RETURNING id, name, kind`,
+      [A(req), name, stationId, hmac(token), kind, code, intOrNull(req.body?.spot_id)]);
     res.json({ ...rows[0], token, pair_code: code });
   });
   // New code for an existing device (a replaced tablet). Pairing with it

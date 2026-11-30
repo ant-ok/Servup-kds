@@ -74,7 +74,7 @@ export async function deviceByToken(token) {
   const { rows } = await query(
     `UPDATE devices d SET last_seen_at = now() FROM accounts a
      WHERE d.token_hash = $1 AND d.active AND a.id = d.account_id AND a.active
-     RETURNING d.id, d.name, d.account_id, d.station_id, d.kind`, [hmac(token)]);
+     RETURNING d.id, d.name, d.account_id, d.station_id, d.kind, d.spot_id`, [hmac(token)]);
   return rows[0] ?? null;
 }
 
