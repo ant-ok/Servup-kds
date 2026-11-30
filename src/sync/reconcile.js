@@ -178,13 +178,30 @@ export async function reconcileTransaction(client, accountId, t, opts) {
   }
 
   if (toCreate.length) {
-    const round = (await client.query(
-      'SELECT COALESCE(MAX(round), 0) + 1 AS r FROM tickets WHERE transaction_id = $1', [txId],
-    )).rows[0].r;
-    const ticketId = (await client.query(
-      'INSERT INTO tickets (account_id, transaction_id, round, created_at) VALUES ($1,$2,$3,$4) RETURNING id',
-      [accountId, txId, round, now],
-    )).rows[0].id;
+    // The register is polled every few seconds, so a waiter punching items one
+    // by one would otherwise get a card per item. Items that arrive while the
+    // check's latest card is fresh and still being worked on join that card;
+    // only a later addition becomes a new card ("дозаказ").
+    const mergeSec = Math.max(0, Number(settings.round_merge_sec ?? 90) || 0);
+    let ticket = mergeSec > 0 ? (await client.query(
+      `SELECT tk.id, tk.round FROM tickets tk
+       WHERE tk.transaction_id = $1 AND tk.served_at IS NULL
+         AND tk.created_at > $2::timestamptz - make_interval(secs => $3)
+         AND EXISTS (SELECT 1 FROM units u WHERE u.ticket_id = tk.id AND u.status IN ('new', 'taken'))
+       ORDER BY tk.round DESC LIMIT 1`, [txId, now, mergeSec],
+    )).rows[0] : null;
+    const merged = Boolean(ticket);
+    if (!ticket) {
+      const round = (await client.query(
+        'SELECT COALESCE(MAX(round), 0) + 1 AS r FROM tickets WHERE transaction_id = $1', [txId],
+      )).rows[0].r;
+      const id = (await client.query(
+        'INSERT INTO tickets (account_id, transaction_id, round, created_at) VALUES ($1,$2,$3,$4) RETURNING id',
+        [accountId, txId, round, now],
+      )).rows[0].id;
+      ticket = { id, round };
+    }
+    const { id: ticketId, round } = ticket;
     for (const u of toCreate) {
       await client.query(
         `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at)
@@ -193,8 +210,8 @@ export async function reconcileTransaction(client, accountId, t, opts) {
       );
     }
     if (t.sentCount != null) await client.query('UPDATE transactions SET released_sent = $2 WHERE id = $1', [txId, t.sentCount]);
-    await audit(client, { accountId, actor: 'poster', action: round === 1 ? 'order_received' : 'order_added', transactionId: t.id,
-      details: { ticketId, round, items: toCreate.map((u) => u.name) } });
+    await audit(client, { accountId, actor: 'poster', action: round === 1 && !merged ? 'order_received' : 'order_added', transactionId: t.id,
+      details: { ticketId, round, merged, items: toCreate.map((u) => u.name) } });
     result.created = toCreate.length;
   }
 

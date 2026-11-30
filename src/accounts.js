@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   release_mode: 'on_add',         // on_add: as soon as it's on the check; on_send: after "send to workshop" in Poster
   quick_service: false,           // fast food: order numbers instead of tables, checks paid at once, pickup screen for guests
   accounting: 'off',              // off: classic KDS, one tap, no PIN (most venues); staff: who took / who made, PIN per person
+  round_merge_sec: 90,            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
 };
 
 // Per-station screen behaviour; the admin edits it, the screen reads it with the board.
