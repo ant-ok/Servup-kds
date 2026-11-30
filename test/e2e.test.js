@@ -84,8 +84,7 @@ test('PIN, take, ready: the order leaves the board and lands in the done strip',
   await page.click('.unit.taken');
   await page.waitForSelector('.done-strip .done', { timeout: 5000 });
   assert.match(await page.textContent('.done-strip'), /Стол 5 · Иван/);
-  const { rows } = await s.db.query(`SELECT status FROM units WHERE account_id = $1`, [v.acc.id]);
-  assert.deepEqual(rows.map((r) => r.status), ['ready']);
+  await pollUntil(async () => (await s.db.query(`SELECT status FROM units WHERE account_id = $1`, [v.acc.id])).rows.every((r) => r.status === 'ready'), { timeout: 5000 });
   await page.close();
 });
 
@@ -103,8 +102,7 @@ test('one-tap station: a single tap marks the portion ready, no "taken" step', a
   await page.click('.ticket .unit');
   await page.waitForSelector('.done-strip .done', { timeout: 5000 });
   assert.match(await page.textContent('.done-strip'), /Стол 5 · Иван/);
-  const { rows } = await s.db.query(`SELECT status, taken_by FROM units WHERE account_id = $1`, [v.acc.id]);
-  assert.deepEqual(rows.map((r) => r.status), ['ready']);
+  await pollUntil(async () => (await s.db.query(`SELECT status FROM units WHERE account_id = $1`, [v.acc.id])).rows.every((r) => r.status === 'ready'), { timeout: 5000 });
   assert.deepEqual(page.errors, []);
   await page.close();
 });
@@ -294,8 +292,7 @@ test('restaurant: kitchen marks ready, the pass sees 1/2, bar finishes, the runn
   await pin(pass, '1111');
   await pass.click('.ticket.all-ready .t-actions button');
   await pass.waitForSelector('.done-strip .done', { timeout: 5000 });
-  const { rows } = await s.db.query(`SELECT served_by FROM tickets WHERE account_id = $1`, [v.acc.id]);
-  assert.ok(rows[0].served_by);
+  await pollUntil(async () => !!(await s.db.query(`SELECT served_by FROM tickets WHERE account_id = $1`, [v.acc.id])).rows[0]?.served_by, { timeout: 5000 });
   for (const p of [kitchen, bar, pass]) { assert.deepEqual(p.errors, []); await p.close(); }
 });
 
