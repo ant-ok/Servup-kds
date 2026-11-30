@@ -733,18 +733,20 @@ function showUnpaired() {
   $('pairCode').focus();
 }
 
-async function pairWithCode(e) {
-  e.preventDefault();
+async function pairWithCode(e, codeFromLink = null) {
+  e?.preventDefault?.();
   $('pairError').textContent = '';
   try {
     const res = await fetch('/api/pair', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ code: $('pairCode').value }) });
+      body: JSON.stringify({ code: codeFromLink ?? $('pairCode').value }) });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     store.set('kds_device', data.token);
+    history.replaceState(null, '', location.pathname + location.search);
     location.reload();
   } catch (err) {
     $('pairError').textContent = err.message;
+    if (codeFromLink) { showUnpaired(); $('pairCode').value = codeFromLink; }
   }
 }
 
@@ -909,6 +911,9 @@ $('recipe').onclick = (e) => { if (e.target.id === 'recipe') $('recipe').classLi
 $('addStaff').onclick = () => askPin();
 $('startBtn').onclick = start;
 $('pairForm').onsubmit = pairWithCode;
-if (!deviceToken) showUnpaired();
+// The tablet/PC app hands the 6-digit code over in the link: pair without retyping it.
+const codeFromLink = hashParams.get('code');
+if (!deviceToken && /^\d{6}$/.test(codeFromLink ?? '')) pairWithCode(null, codeFromLink);
+else if (!deviceToken) showUnpaired();
 else if (EMBED || store.get('kds_autostart', false)) start();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

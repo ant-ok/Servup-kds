@@ -10,38 +10,56 @@
   .box { width: min(520px, 92vw); display: grid; gap: 14px; padding: 28px; border: 1px solid #1F2630; border-radius: 16px; background: #11161D; }
   h1 { margin: 0; font-size: 26px; }
   p { margin: 0; color: #8A94A3; }
+  label { display: grid; gap: 6px; color: #8A94A3; font-size: 14px; }
   input { font: inherit; font-size: 20px; padding: 14px; border-radius: 10px; border: 1px solid #2A3340; background: #0A0D12; color: #E8ECF2; }
+  input.code { font-size: 34px; letter-spacing: 10px; text-align: center; }
   button { font: inherit; font-size: 19px; font-weight: 650; padding: 16px; border: 0; border-radius: 10px; background: #4D8DFF; color: #061024; }
   .err { color: #FF8E8E; min-height: 1.4em; }
-  small { color: #8A94A3; }
+  details { color: #8A94A3; font-size: 14px; } summary { cursor: pointer; }
 </style>
 </head>
 <body>
 <div class="box">
   <h1>Paprika KDS</h1>
-  <p>Адрес сервера KDS. Его даёт тот, кто ставил систему; для облака это адрес вида kds.posterpos.ee, для сервера в заведении — его адрес в сети.</p>
-  <input id="url" placeholder="kds.posterpos.ee" autocapitalize="none" autocomplete="off" spellcheck="false">
-  <button id="go">Открыть экран</button>
+  <p>Введите код экрана из админки («Экраны и кассы» → «+ Экран»).</p>
+  <label>Код экрана<input id="code" class="code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"></label>
+  <details id="adv"><summary>Сервер</summary>
+    <label>Адрес сервера KDS<input id="url" placeholder="kds.posterpos.ee" autocapitalize="none" autocomplete="off" spellcheck="false"></label>
+    <p>Для облака: kds.posterpos.ee. Для сервера в заведении: его адрес в сети, например 192.168.1.10.</p>
+  </details>
+  <button id="go">Подключить</button>
   <div class="err" id="err"></div>
-  <small>Дальше понадобится код экрана из админки («Экраны и кассы»). Сменить адрес: удерживайте кнопку «⚙» на экране 3 секунды или нажмите Ctrl+Shift+S. Выйти из приложения: Ctrl+Shift+Q.</small>
+  <p>Если экран уже подключали на этом устройстве, код не нужен: нажмите «Подключить». Сменить сервер потом: Ctrl+Shift+S. Выйти: Ctrl+Shift+Q.</p>
 </div>
 <script>
-  // The shell remembers the server and jumps to its screen; everything else
-  // (pairing, settings, language) lives on the server's page.
+  // The shell remembers the server and hands the code to the server's page,
+  // which pairs itself. Everything else (settings, language) lives on that page.
+  const DEFAULT_SERVER = 'https://kds.posterpos.ee';
+  const KEY = 'kds_server';
   const qs = new URLSearchParams(location.search);
-  if (qs.get('error')) document.getElementById('err').textContent = 'Не удалось открыть экран: ' + qs.get('error');
-  window.servupApp.getServer().then((s) => { document.getElementById('url').value = (s || '').replace(/^https?:\/\//, ''); });
+  let saved = '';
+  const url = document.getElementById('url'); const code = document.getElementById('code'); const err = document.getElementById('err');
+  if (qs.get('error')) err.textContent = 'Не удалось открыть экран: ' + qs.get('error');
+  window.servupApp.getServer().then((s) => { saved = s || ''; url.value = (saved || DEFAULT_SERVER).replace(/^https?:\/\//, ''); });
+  if (qs.has('change')) document.getElementById('adv').open = true;
+  const normalize = (v) => {
+    v = v.trim().replace(/\/+$/, '');
+    if (!v) return DEFAULT_SERVER;
+    if (/^https?:\/\//.test(v)) return v;
+    return (/^(\d+\.){3}\d+(:\d+)?$/.test(v) || /^localhost(:\d+)?$/.test(v) || /^[a-z0-9-]+(:\d+)?$/i.test(v) ? 'http://' : 'https://') + v;
+  };
   document.getElementById('go').onclick = async () => {
-    let v = document.getElementById('url').value.trim().replace(/\/+$/, '');
-    if (!v) return;
-    if (!/^https?:\/\//.test(v)) v = (/^(\d+\.){3}\d+(:\d+)?$|^localhost|^[a-z0-9-]+(:\d+)?$/i.test(v) && !v.includes('.') ? 'http://' : (/^(\d+\.){3}\d+/.test(v) ? 'http://' : 'https://')) + v;
-    const err = document.getElementById('err'); err.textContent = 'Проверяю…';
+    let c = code.value.replace(/\D/g, '');
+    // A code typed into the server field by mistake is still a code.
+    if (!c && /^\d{6}$/.test(url.value.trim())) { c = url.value.trim(); url.value = (saved || DEFAULT_SERVER).replace(/^https?:\/\//, ''); }
+    const v = normalize(url.value);
+    err.textContent = 'Проверяю…';
     try {
       const r = await fetch(v + '/health', { cache: 'no-store' });
       const j = await r.json();
-      if (!j.ok) throw new Error('сервер ответил, но не готов');
-      await window.servupApp.saveServer(v);
-    } catch (e) { err.textContent = 'Сервер не отвечает по адресу ' + v + '. Проверьте адрес и Wi-Fi.'; }
+      if (!j.ok) throw new Error('не готов');
+      await window.servupApp.saveServer(v + (c.length === 6 ? '#code=' + c : ''));
+    } catch (e) { err.textContent = 'Сервер ' + v.replace(/^https?:\/\//, '') + ' не отвечает. Проверьте Wi-Fi; адрес сервера под «Сервер».'; }
   };
 </script>
 </body>

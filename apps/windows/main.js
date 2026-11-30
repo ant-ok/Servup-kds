@@ -32,7 +32,11 @@ app.whenReady().then(() => {
     if (url && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'launcher.html'), { query: { error: `${desc} (${code})` } });
   });
 });
-ipcMain.handle('kds:save-server', (e, server) => { writeCfg({ ...readCfg(), server }); openScreen(server); });
+ipcMain.handle('kds:save-server', (e, value) => {
+  const [server, code] = String(value).split('#code='); // the code is used once, the server is kept
+  writeCfg({ ...readCfg(), server });
+  win.loadURL(`${server}/kds/?app=windows${code ? `#code=${code}` : ''}`);
+});
 ipcMain.handle('kds:get-server', () => readCfg().server ?? '');
 ipcMain.handle('kds:change-server', () => openLauncher());
 app.on('window-all-closed', () => app.quit());
