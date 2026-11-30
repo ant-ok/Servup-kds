@@ -34,7 +34,7 @@ const LANGS = {
     inHall: 'В зале', takeaway: 'С собой', delivery: 'Доставка', summary: 'Σ Сводка', staff: '+ {t}', other: 'Другой сотрудник — по PIN', cancelBtn: 'Отмена', pin: 'Введите свой PIN',
     scale: 'Масштаб', lang: 'Язык', holdToEnd: 'Чтобы завершить смену, удерживайте имя', endShift: 'Завершить смену: {name}?', guestWaits: 'ждёт {t}', paid: 'оплачен', guests: 'гостей {n}', register: 'касса {n}', changed: 'ИЗМЕНЁН',
     yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура',
-    settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия' },
+    settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко' },
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
@@ -46,7 +46,7 @@ const LANGS = {
     inHall: 'Saalis', takeaway: 'Kaasa', delivery: 'Kuller', summary: 'Σ Kokkuvõte', staff: '+ {t}', other: 'Teine töötaja — PIN-iga', cancelBtn: 'Loobu', pin: 'Sisesta oma PIN',
     scale: 'Suurus', lang: 'Keel', holdToEnd: 'Vahetuse lõpetamiseks hoia nime all', endShift: 'Lõpetada vahetus: {name}?', guestWaits: 'ootab {t}', paid: 'makstud', guests: 'külalisi {n}', register: 'kassa {n}', changed: 'MUUDETUD',
     yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept',
-    settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon' },
+    settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali' },
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
@@ -58,7 +58,7 @@ const LANGS = {
     inHall: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', summary: 'Σ Summary', staff: '+ {t}', other: 'Someone else — by PIN', cancelBtn: 'Cancel', pin: 'Enter your PIN',
     scale: 'Size', lang: 'Language', holdToEnd: 'Hold a name to end their shift', endShift: 'End shift: {name}?', guestWaits: 'waiting {t}', paid: 'paid', guests: '{n} guests', register: 'register {n}', changed: 'CHANGED',
     yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe',
-    settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version' },
+    settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
 let lang = store.get('kds_lang', null) || 'ru';
@@ -112,18 +112,33 @@ function toast(msg, kind = 'error') {
 // ---- sounds: a cook listens more than looks. Three tones you can tell apart ----
 // new order: two rising notes · cancellation or change: low double buzz · overdue: single long note.
 let audio;
+// The "new order" tone is chosen per tablet (a bar next to a kitchen wants to
+// tell its own screen by ear); cancel / overdue / delivery stay distinct.
+// Each note: [frequency, start, length, wave].
+const TONES = {
+  chime: { name: 'Динь-дон', notes: [[660, 0, 0.18], [880, 0.18, 0.3]] },
+  bell: { name: 'Колокольчик', notes: [[1320, 0, 0.5, 'sine'], [1980, 0, 0.35, 'sine']] },
+  ding: { name: 'Короткий', notes: [[987, 0, 0.14]] },
+  triple: { name: 'Тройной', notes: [[784, 0, 0.1], [784, 0.14, 0.1], [784, 0.28, 0.18]] },
+  low: { name: 'Низкий', notes: [[330, 0, 0.25], [440, 0.22, 0.35]] },
+  horn: { name: 'Гудок', notes: [[392, 0, 0.5, 'square']] },
+};
 const SOUNDS = {
-  new: [[660, 0, 0.18], [880, 0.18, 0.3]],
   cancel: [[220, 0, 0.18], [220, 0.26, 0.18]],
   overdue: [[520, 0, 0.6]],
   delivery: [[880, 0, 0.12], [880, 0.16, 0.12], [880, 0.32, 0.12]],
 };
-function play(kind) {
-  if (!audio || state.station.display?.sound === 'off' || store.get('kds_sound', 'on') === 'off') return;
-  for (const [f, at, len] of SOUNDS[kind] ?? SOUNDS.new) {
+const VOLUMES = { quiet: 0.08, normal: 0.25, loud: 0.6 };
+function play(kind, { force = false } = {}) {
+  if (!audio) return;
+  if (!force && (state.station.display?.sound === 'off' || store.get('kds_sound', 'on') === 'off')) return;
+  const notes = kind === 'new' ? (TONES[store.get('kds_tone', 'chime')] ?? TONES.chime).notes : (SOUNDS[kind] ?? TONES.chime.notes);
+  const vol = VOLUMES[store.get('kds_volume', 'normal')] ?? VOLUMES.normal;
+  for (const [f, at, len, wave = 'sine'] of notes) {
     const o = audio.createOscillator(); const g = audio.createGain();
+    o.type = wave;
     o.frequency.value = f;
-    g.gain.setValueAtTime(0.25, audio.currentTime + at);
+    g.gain.setValueAtTime(vol, audio.currentTime + at);
     g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + at + len);
     o.connect(g).connect(audio.destination);
     o.start(audio.currentTime + at); o.stop(audio.currentTime + at + len);
@@ -839,6 +854,13 @@ function renderSettingsSheet() {
   document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
   document.querySelectorAll('#scaleSeg button').forEach((b) => b.classList.toggle('on', b.dataset.scale === sc));
   document.querySelectorAll('#soundSeg button').forEach((b) => { b.classList.toggle('on', b.dataset.sound === snd); b.textContent = t(b.dataset.sound === 'on' ? 'on' : 'off'); });
+  $('setToneLabel').textContent = t('tone');
+  $('setVolumeLabel').textContent = t('volume');
+  const tone = store.get('kds_tone', 'chime'); const vol = store.get('kds_volume', 'normal');
+  $('toneSeg').innerHTML = Object.entries(TONES).map(([k, v]) => `<button data-tone="${k}" class="${k === tone ? 'on' : ''}">${esc(v.name)}</button>`).join('');
+  $('toneSeg').querySelectorAll('button').forEach((b) => { b.onclick = () => { store.set('kds_tone', b.dataset.tone); renderSettingsSheet(); play('new', { force: true }); }; });
+  document.querySelectorAll('#volumeSeg button').forEach((b) => { b.classList.toggle('on', b.dataset.volume === vol); b.textContent = t(b.dataset.volume); });
+  $('soundRows').classList.toggle('hidden', snd === 'off');
   const d = state.device ?? {};
   $('setInfo').innerHTML = [
     [t('infoStation'), state.station?.name], [t('infoVenue'), d.spot_name], [t('infoDevice'), d.name],
@@ -848,6 +870,7 @@ function renderSettingsSheet() {
 document.querySelectorAll('#langSeg button').forEach((b) => { b.onclick = () => { lang = b.dataset.lang; store.set('kds_lang', lang); applyScale(); }; });
 document.querySelectorAll('#scaleSeg button').forEach((b) => { b.onclick = () => { store.set('kds_scale', Number(b.dataset.scale)); applyScale(); }; });
 document.querySelectorAll('#soundSeg button').forEach((b) => { b.onclick = () => { store.set('kds_sound', b.dataset.sound); applyScale(); if (b.dataset.sound === 'on') play('new'); }; });
+document.querySelectorAll('#volumeSeg button').forEach((b) => { b.onclick = () => { store.set('kds_volume', b.dataset.volume); renderSettingsSheet(); play('new', { force: true }); }; });
 $('settingsBtn').onclick = () => { renderSettingsSheet(); $('settings').classList.remove('hidden'); };
 $('settingsClose').onclick = () => $('settings').classList.add('hidden');
 $('settings').onclick = (e) => { if (e.target.id === 'settings') $('settings').classList.add('hidden'); };

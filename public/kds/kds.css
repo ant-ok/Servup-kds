@@ -231,3 +231,5 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .sheet-info { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; color: var(--muted); font: 500 12px var(--mono); border-top: 1px solid var(--line); padding-top: 12px; }
 .sheet-info span:nth-child(even) { color: var(--text); font-weight: 600; display: inline; }
 #settingsBtn { font-size: 16px; padding: 5px 10px; }
+.seg.wrap { flex-wrap: wrap; } .seg.wrap button { flex: 1 1 30%; font-size: 15px; padding: 12px 8px; }
+#soundRows { display: grid; gap: 16px; } #soundRows.hidden { display: none; }
