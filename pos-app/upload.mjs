@@ -19,7 +19,8 @@ export async function uploadBundle({ appId, appSecret, kdsUrl }) {
   let body = {}; try { body = JSON.parse(text); } catch { body = {}; }
   if (!res.ok || body.error) {
     const err = body.error && typeof body.error === 'object' ? body.error : body;
-    const why = err.message ?? err.error_message ?? (typeof body.error === 'string' || typeof body.error === 'number' ? `код ${body.error}` : '') || text.slice(0, 300) || `HTTP ${res.status}`;
+    const code = typeof body.error === 'string' || typeof body.error === 'number' ? `код ${body.error}` : '';
+    const why = err.message || err.error_message || code || text.slice(0, 300) || `HTTP ${res.status}`;
     throw Object.assign(new Error(`Poster не принял файл приложения: ${why}`), { status: 502, expose: true });
   }
   return { bytes: bundle.length };
