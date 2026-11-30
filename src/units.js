@@ -12,6 +12,17 @@ export class ActionError extends Error {
   }
 }
 
+async function openSession(c, emp, device, action = 'shift_login') {
+  const token = newToken();
+  await c.query(
+    `INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at)
+     VALUES ($1, $2, $3, now() + make_interval(hours => $4))`,
+    [hmac(token), emp.id, device.id, config.kds.sessionHours],
+  );
+  await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action });
+  return { token, employee: { id: emp.id, name: emp.name } };
+}
+
 export async function startSession(pin, device) {
   return tx(async (c) => {
     const emp = (await c.query(
@@ -19,14 +30,28 @@ export async function startSession(pin, device) {
       [device.account_id, pinLookup(device.account_id, pin)],
     )).rows[0];
     if (!emp) return null;
-    const token = newToken();
-    await c.query(
-      `INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at)
-       VALUES ($1, $2, $3, now() + make_interval(hours => $4))`,
-      [hmac(token), emp.id, device.id, config.kds.sessionHours],
-    );
-    await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action: 'shift_login' });
-    return { token, employee: emp };
+    return openSession(c, emp, device);
+  });
+}
+
+// Inside the Poster register the cashier is already signed in to Poster: the
+// paired register vouches for them, so no PIN. The employee comes from the
+// Poster user id (synced from Poster) or is created from the name given.
+export async function startPosSession({ posterUserId, name }, device) {
+  if (device.kind !== 'pos') throw new ActionError('Вход без PIN только из кассы Poster', 403);
+  const uid = Number(posterUserId);
+  if (!Number.isInteger(uid) || uid <= 0) throw new ActionError('Нет пользователя кассы', 400);
+  return tx(async (c) => {
+    let emp = (await c.query('SELECT id, name, active FROM employees WHERE account_id = $1 AND poster_user_id = $2', [device.account_id, uid])).rows[0];
+    if (!emp) {
+      emp = (await c.query(
+        `INSERT INTO employees (account_id, poster_user_id, name, kds_access) VALUES ($1, $2, $3, true) RETURNING id, name, active`,
+        [device.account_id, uid, String(name || `Сотрудник #${uid}`).slice(0, 80)])).rows[0];
+    } else {
+      await c.query('UPDATE employees SET kds_access = true, updated_at = now() WHERE id = $1 AND NOT kds_access', [emp.id]);
+    }
+    if (!emp.active) throw new ActionError('Сотрудник отключён в админке KDS', 403);
+    return openSession(c, emp, device, 'pos_login');
   });
 }
 

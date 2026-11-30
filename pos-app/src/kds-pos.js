@@ -203,14 +203,35 @@
   }
 
   // ---- the station screen inside the register ---------------------------------------------
+  // The popup takes almost the whole register screen: the board needs width.
+  function popupSize() {
+    var sw = (window.screen && window.screen.availWidth) || 1280;
+    var sh = (window.screen && window.screen.availHeight) || 800;
+    return { width: Math.max(700, Math.min(1500, sw - 60)), height: Math.max(480, Math.min(950, sh - 120)) };
+  }
+  function activeUser() {
+    try {
+      return Promise.resolve(P.users && P.users.getActiveUser ? P.users.getActiveUser() : null)
+        .then(function (u) { return u && u.id ? { id: u.id, name: u.name || '' } : null; })
+        .catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
   function showBoard() {
     stop();
-    var h = Math.max(420, Math.min(800, (window.innerHeight || 800) - 120));
-    root().innerHTML = '<div class="kdsp"><iframe id="kdsp-frame" style="height:' + (h - 60) + 'px" allow="autoplay"'
-      + ' src="' + esc(kdsUrl()) + '/kds/?embed=1#pair=' + encodeURIComponent(conn.token) + '"></iframe>'
-      + '<div class="row"><span class="muted">' + esc(conn.name || '') + '</span>'
-      + '<button class="link" id="kdsp-unpair">Отключить эту кассу от KDS</button></div></div>';
-    P.interface.popup({ width: 980, height: h, title: 'KDS' });
+    var size = popupSize();
+    root().innerHTML = '<div class="kdsp"><p class="muted">Загрузка…</p></div>';
+    P.interface.popup({ width: size.width, height: size.height, title: 'KDS' });
+    activeUser().then(function (user) {
+      var src = kdsUrl() + '/kds/?embed=1#pair=' + encodeURIComponent(conn.token)
+        + (user ? '&uid=' + encodeURIComponent(user.id) + '&uname=' + encodeURIComponent(user.name) : '');
+      root().innerHTML = '<div class="kdsp"><iframe id="kdsp-frame" style="height:' + (size.height - 70) + 'px" allow="autoplay"'
+        + ' src="' + esc(src) + '"></iframe>'
+        + '<div class="row"><span class="muted">' + esc(conn.name || '') + (user ? ' \u00b7 ' + esc(user.name) : '') + '</span>'
+        + '<button class="link" id="kdsp-unpair">Отключить эту кассу от KDS</button></div></div>';
+      wireUnpair();
+    });
+  }
+  function wireUnpair() {
     document.getElementById('kdsp-unpair').onclick = function () {
       if (!window.confirm('Отключить эту кассу от KDS?')) return;
       conn = { url: conn.url };

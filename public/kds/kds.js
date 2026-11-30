@@ -7,13 +7,18 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } },
 };
 
+const EMBED_PARAM = new URLSearchParams(location.search).has('embed');
 // ---- device pairing: admin gives a link /kds/#pair=TOKEN ----------------
-const pair = new URLSearchParams(location.hash.slice(1)).get('pair');
+const hashParams = new URLSearchParams(location.hash.slice(1));
+const pair = hashParams.get('pair');
+// Inside the Poster register: the cashier is already signed in to Poster, the
+// register passes who they are, and the screen signs them in without a PIN.
+const posUser = EMBED_PARAM && hashParams.get('uid') ? { id: hashParams.get('uid'), name: hashParams.get('uname') ?? '' } : null;
 if (pair) { store.set('kds_device', pair); history.replaceState(null, '', location.pathname + location.search); }
 // Inside the Poster register the frame may be denied storage: the link's token still works for this load.
 const deviceToken = store.get('kds_device', null) ?? pair ?? null;
 // ?embed=1: shown inside the Poster register — no fullscreen, starts at once.
-const EMBED = new URLSearchParams(location.search).has('embed');
+const EMBED = EMBED_PARAM;
 if (EMBED) document.documentElement.classList.add('embed');
 
 // ---- language: every device chooses its own (Estonian kitchens, Russian bars, trainees) ----
@@ -689,9 +694,17 @@ async function start() {
   // touch anywhere turns it back on; until then new orders flash instead of beeping.
   const unlock = () => { audio?.resume?.().catch(() => {}); document.removeEventListener('pointerdown', unlock); };
   document.addEventListener('pointerdown', unlock);
-  if (audio?.state === 'suspended') setTimeout(() => toast(t('touchSound'), 'info'), 1500);
+  if (audio?.state === 'suspended' && !EMBED) setTimeout(() => toast(t('touchSound'), 'info'), 1500);
 
   try { Object.assign(state.settings, (await api('/me')).settings); } catch (err) { if (err.code === 'device') return showUnpaired(); }
+  if (posUser && !state.staff.some((x) => String(x.posterUserId) === String(posUser.id))) {
+    try {
+      const sess = await api('/pos-login', { poster_user_id: posUser.id, name: posUser.name });
+      state.staff = [{ id: sess.employee.id, name: sess.employee.name, token: sess.token, posterUserId: posUser.id }];
+      state.current = sess.employee.id;
+      saveStaff(); renderStaff();
+    } catch (err) { toast(err.message); }
+  }
   $('addStaff').textContent = t('staff', { t: state.settings.makerTitle });
   applyScale();
   // Bump bar / any USB keyboard: 1-9 = that order's main button, Enter = the first order, Backspace = bring back the last finished one.

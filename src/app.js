@@ -12,7 +12,7 @@ import {
 } from './auth.js';
 import { orderStatus } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
-import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError } from './units.js';
+import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError, startPosSession } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -270,6 +270,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       return res.status(401).json({ error: 'Неверный PIN' });
     }
     res.json(s);
+  });
+
+  // The register's cashier, already signed in to Poster: no PIN.
+  kds.post('/pos-login', async (req, res) => {
+    const b = req.body ?? {};
+    res.json(await startPosSession({ posterUserId: b.poster_user_id, name: b.name }, req.device));
   });
 
   kds.post('/logout', async (req, res) => {

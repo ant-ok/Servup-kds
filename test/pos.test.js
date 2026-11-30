@@ -136,6 +136,29 @@ test('event from the register: the check is fetched right away', async () => {
   assert.equal((await pos('/api/pos/event', { method: 'POST', body: { type: 'closed' } })).data.queued, 0, 'no ids: a poll instead');
 });
 
+test('the cashier at a paired register signs in without a PIN; a plain screen cannot', async () => {
+  const v = await s.venue();
+  const d = await posDevice(v);
+  const reg = as((await pair(d.pair_code, { tablet: 3 })).data.token);
+  // Poster user 1 exists after the catalog sync (Анна); user 77 is unknown and gets created
+  await v.engine.syncCatalog();
+  const anna = (await reg('/api/kds/pos-login', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data;
+  assert.ok(anna.token && anna.employee.name.startsWith('Анна'));
+  const fresh = (await reg('/api/kds/pos-login', { method: 'POST', body: { poster_user_id: 77, name: 'Новый кассир' } })).data;
+  assert.equal(fresh.employee.name, 'Новый кассир');
+  const emps = (await v.admin('/api/admin/employees')).data;
+  assert.ok(emps.find((e) => e.poster_user_id === 77)?.kds_access, 'created with screen access, no PIN');
+  // the session works for real actions
+  const t = v.fake.open({ table: '2' }); v.fake.add(t, 10, 1); await v.engine.pollOpen();
+  const u = (await reg('/api/kds/board')).data.tickets[0].units[0];
+  const r = await reg('/api/kds/action', { method: 'POST', body: { op_id: 'pos-nopin', token: fresh.token, action: 'ready', unit_ids: [u.id] } });
+  assert.equal(r.status, 200);
+  assert.equal((await reg('/api/kds/pos-login', { method: 'POST', body: { poster_user_id: 'x' } })).status, 400);
+  // a kitchen tablet is not a register: PIN only
+  const scr = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня' } })).data;
+  assert.equal((await as(scr.token)('/api/kds/pos-login', { method: 'POST', body: { poster_user_id: 1 } })).status, 403);
+});
+
 test('register endpoints need a device token', async () => {
   const anon = s.client();
   assert.equal((await anon('/api/pos/order-status?ids=1')).status, 401);
@@ -194,6 +217,7 @@ const harness = (bundle, { order, tablet = 1 } = {}) => `<!doctype html><html><h
       closePopup: () => { window.__calls.closed++; (handlers.afterPopupClosed || []).forEach((f) => f()); },
     },
     orders: { getActive: async () => ({ order: ${JSON.stringify(order ?? null)} }) },
+    users: { getActiveUser: async () => ({ id: 4, name: 'Даниель' }) },
     on: (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); },
   };
   window.__fire = (ev, data) => (handlers[ev] || []).forEach((f) => f(data));
@@ -268,8 +292,10 @@ test('the bundle in a fake Poster terminal: pairing, readiness, close event, the
     // "Функции" → the station screen in a frame. It survives a page reload (token kept).
     await page.reload();
     await page.evaluate(() => window.__fire('applicationIconClicked', { place: 'functions' }));
+    await page.waitForSelector('#kdsp-frame');
     const src = await page.getAttribute('#kdsp-frame', 'src');
     assert.ok(src.startsWith(`${s.base}/kds/?embed=1#pair=`));
+    assert.match(src, /&uid=4&uname=/, 'the register tells the board who is at it');
     const popups = await page.evaluate(() => window.__calls.popups);
     assert.equal(popups.at(-1).title, 'KDS');
     assert.deepEqual(errors, []);

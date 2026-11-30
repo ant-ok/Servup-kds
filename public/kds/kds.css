@@ -193,5 +193,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .staff { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-.embed .top { padding-top: 6px; }
-.embed .clock { display: none; }
+.embed .top { padding: 6px 10px; gap: 8px; }
+.embed .clock, .embed #scaleBtn { display: none; }
+.embed .strip { padding: 6px 10px 0; gap: 12px; }
+/* In the register popup the cards fill the width they have: one order is one
+   wide card, two sit side by side, more wrap; nothing is squeezed to 280px. */
+.embed .board { padding: 8px 10px; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.embed .ticket { max-width: 720px; }
+.embed .done-strip { padding: 0 10px 10px; }
+.embed .summary { width: 300px; }
