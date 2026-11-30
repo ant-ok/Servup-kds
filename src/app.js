@@ -20,6 +20,7 @@ import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay, 
 import { stationResolver } from './sync/reconcile.js';
 import { venueTimeZone, venueCurrency, logEvent } from './sync/engine.js';
 import { savePlatformSettings, describePlatformSettings } from './platformSettings.js';
+import { uploadBundle } from '../pos-app/upload.mjs';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
 import { exchangeOAuthCode, exchangeManageCode } from './poster/client.js';
 
@@ -891,6 +892,13 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     }
     await savePlatformSettings({ poster_app_id: b.poster_app_id, poster_app_secret: b.poster_app_secret });
     res.json(describePlatformSettings());
+  });
+  // Build the register app with this server's address and hand it to Poster.
+  platform.post('/pos-app/upload', async (req, res) => {
+    if (!config.poster.appId || !config.poster.appSecret) throw new ActionError('Сначала сохраните Application Id и Secret приложения Poster', 400);
+    const { bytes } = await uploadBundle({ appId: config.poster.appId, appSecret: config.poster.appSecret, kdsUrl: config.publicUrl });
+    await savePlatformSettings({ pos_app_uploaded_at: new Date().toISOString() });
+    res.json({ ok: true, bytes, uploaded_at: describePlatformSettings().pos_app_uploaded_at });
   });
   // Open a venue's admin panel to help them set it up.
   platform.post('/accounts/:id/impersonate', async (req, res) => {

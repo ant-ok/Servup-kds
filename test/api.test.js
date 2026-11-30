@@ -637,6 +637,38 @@ test('platform: Poster application keys are entered on the page, enable OAuth at
   assert.equal((await s.client()('/auth/poster/start')).status, 503);
 });
 
+test('platform: "upload the register app" builds the bundle with this server address and signs it for Poster', async () => {
+  const http = await import('node:http');
+  const received = [];
+  const fake = http.createServer(async (req, res) => {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    received.push(Buffer.concat(chunks).toString('latin1'));
+    res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ response: true }));
+  }).listen(0);
+  process.env.POSTER_PLATFORM_UPLOAD_URL = `http://127.0.0.1:${fake.address().port}/upload`;
+  try {
+    const p = await s.platform();
+    await p('/api/platform/settings', { method: 'PUT', body: { poster_app_id: '', poster_app_secret: '' } });
+    assert.equal((await p('/api/platform/pos-app/upload', { method: 'POST' })).status, 400, 'no keys yet');
+    await p('/api/platform/settings', { method: 'PUT', body: { poster_app_id: '4242', poster_app_secret: 'shh-secret' } });
+    const r = await p('/api/platform/pos-app/upload', { method: 'POST' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.ok(r.data.bytes > 1000);
+    assert.equal(received.length, 1);
+    assert.match(received[0], /name="application_id"\r\n\r\n4242/);
+    assert.match(received[0], /name="sign"\r\n\r\n[0-9a-f]{32}/);
+    const { config } = await import('../src/config.js');
+    assert.ok(received[0].includes(JSON.stringify(config.publicUrl)), 'the KDS address is baked into the bundle');
+    assert.ok(!received[0].includes('shh-secret'), 'the secret never leaves the server');
+    assert.ok((await p('/api/platform/settings')).data.pos_app_uploaded_at);
+  } finally {
+    delete process.env.POSTER_PLATFORM_UPLOAD_URL;
+    await p_close(fake);
+    await (await s.platform())('/api/platform/settings', { method: 'PUT', body: { poster_app_id: '', poster_app_secret: '' } });
+  }
+});
+const p_close = (srv) => new Promise((r) => srv.close(r));
+
 test('webhooks for unknown venues are logged and answered 200', async () => {
   const c = s.client();
   const r = await c('/webhooks/poster', { method: 'POST', body: { account: 'ghost', object: 'transaction', object_id: 1, action: 'changed', time: '1' } });

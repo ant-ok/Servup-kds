@@ -91,6 +91,7 @@ async function loadSettings() {
   $('appId').value = st.poster_app_id || '';
   $('appSecret').placeholder = st.poster_app_secret_set ? 'Application Secret (сохранён; введите, чтобы заменить)' : 'Application Secret';
   $('oauthState').innerHTML = st.oauth_enabled ? '<span class="pill ok">подключение через Poster включено</span>' : '<span class="pill bad">ключи не заданы</span>';
+  $('posAppState').textContent = st.pos_app_uploaded_at ? `Последняя загрузка: ${dt(st.pos_app_uploaded_at)}.` : 'Ещё не загружалось.';
   const names = { redirect: 'oAuth → redirect_url', connect: 'Страница подключения', manage: 'Manage-платформа', webhook: 'URL для вебхуков' };
   $('urls').innerHTML = Object.entries(st.urls).map(([k, u]) => `<tr><td class="muted">${names[k]}</td><td><code>${esc(u)}</code></td></tr>`).join('');
 }
@@ -99,6 +100,12 @@ $('settingsForm').onsubmit = async (e) => {
   const body = { poster_app_id: $('appId').value };
   if ($('appSecret').value) body.poster_app_secret = $('appSecret').value;
   try { await api('/settings', { method: 'PUT', body }); $('appSecret').value = ''; toast('Сохранено'); loadSettings(); } catch (err) { toast(err.message); }
+};
+$('posUpload').onclick = async () => {
+  const b = $('posUpload'); b.disabled = true; b.textContent = 'Загружаю…';
+  try { const r = await api('/pos-app/upload', { method: 'POST' }); toast(`Загружено в Poster (${r.bytes} байт)`); loadSettings(); }
+  catch (err) { toast(err.message); }
+  b.disabled = false; b.textContent = 'Выложить приложение в кассу';
 };
 $('logAll').onclick = () => { logFor = 'all'; $('logTitle').textContent = 'по всем заведениям'; loadLog(); };
 load().catch(() => {});

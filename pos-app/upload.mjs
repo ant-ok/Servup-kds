@@ -4,10 +4,21 @@
 import crypto from 'node:crypto';
 import { buildBundle } from './build.mjs';
 
-const URL = process.env.POSTER_PLATFORM_UPLOAD_URL
+const uploadUrl = () => process.env.POSTER_PLATFORM_UPLOAD_URL
   ?? 'https://platform.joinposter.com/api/application.uploadPOSPlatformBundle?format=json';
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
+
+// Build the bundle for this installation and hand it to Poster. Used by the
+// platform page ("Выложить приложение в кассу") and by the CLI below.
+export async function uploadBundle({ appId, appSecret, kdsUrl }) {
+  if (!appId || !appSecret) throw new Error('Сначала сохраните Application Id и Secret приложения Poster');
+  const bundle = buildBundle(kdsUrl);
+  const res = await fetch(uploadUrl(), { method: 'POST', body: uploadForm({ appId, appSecret, bundle }), signal: AbortSignal.timeout(30000) });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || body.error) throw new Error(`Poster не принял бандл: ${body.message ?? body.error ?? `HTTP ${res.status}`}`);
+  return { bytes: bundle.length };
+}
 
 export function uploadForm({ appId, appSecret, bundle }) {
   const form = new FormData();
@@ -24,12 +35,8 @@ if (process.argv[1]?.endsWith('upload.mjs')) {
     console.error('Нужны POSTER_APP_ID и POSTER_APP_SECRET (dev.joinposter.com → ваше приложение)');
     process.exit(1);
   }
-  const bundle = buildBundle();
-  const res = await fetch(URL, { method: 'POST', body: uploadForm({ appId, appSecret, bundle }) });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok || body.error) {
-    console.error('Poster не принял бандл:', JSON.stringify(body));
-    process.exit(1);
-  }
-  console.log('✓ Бандл загружен в Poster');
+  try {
+    const { bytes } = await uploadBundle({ appId, appSecret, kdsUrl: process.env.KDS_URL ?? process.env.PUBLIC_URL ?? '' });
+    console.log(`✓ Бандл загружен в Poster (${bytes} байт)`);
+  } catch (err) { console.error(err.message); process.exit(1); }
 }
