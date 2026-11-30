@@ -406,6 +406,10 @@ test('admin panel: sign in, reports show who made what, settings save', async ()
   await page.fill('#account', String(v.acc.id));
   await page.fill('#password', 'password-123');
   await page.click('#loginForm > button');
+  await page.waitForSelector('.stats');
+  assert.match(await page.textContent('main'), /Обзор/);
+  assert.match(await page.textContent('.stats'), /Связь с Poster/);
+  await page.click('[data-tab=reports]');
   await page.waitForSelector('table');
   assert.match(await page.textContent('main'), /Иван/);
   await page.click('[data-tab=settings]');
@@ -413,10 +417,17 @@ test('admin panel: sign in, reports show who made what, settings save', async ()
   await page.fill('#maker', 'Бармен');
   await page.click('#save');
   await pollUntil(async () => (await v.admin('/api/admin/settings')).data.maker_title === 'Бармен');
-  for (const tab of ['anomalies', 'stations', 'employees', 'rates', 'devices', 'status']) {
+  for (const tab of ['anomalies', 'stations', 'employees', 'rates', 'devices', 'status', 'home']) {
     await page.click(`[data-tab=${tab}]`);
     await page.waitForSelector('main .card');
   }
+  // dialogs replace browser prompts: a new station is created through one
+  await page.click('[data-tab=stations]');
+  await page.click('#addSt');
+  await page.waitForSelector('#dlg[open]');
+  await page.fill('#dlg input[name=name]', 'Гриль');
+  await page.click('#dlg button[value=ok]');
+  await pollUntil(async () => (await v.admin('/api/admin/stations')).data.some((x) => x.name === 'Гриль'));
   assert.deepEqual(errors, []);
   await page.close();
 });
