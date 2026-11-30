@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KDS — админка</title>
+  <title>Paprika KDS — админка</title>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -13,6 +13,7 @@
   <div id="login" class="login hidden">
     <form id="loginForm" class="card">
       <h1>Paprika KDS</h1>
+      <p class="muted">Админка заведения: экраны, станции, настройки и отчёты.</p>
       <a href="/auth/poster/start" id="posterLogin" class="hidden"><button type="button" class="poster">Войти через Poster</button></a>
       <input id="account" placeholder="Заведение (аккаунт кассы или номер)" autocomplete="username">
       <input type="password" id="password" placeholder="Пароль администратора" autocomplete="current-password">
@@ -24,23 +25,37 @@
 
   <div id="app" class="hidden">
     <header>
-      <strong id="venueName">KDS</strong>
-      <nav id="tabs">
-        <button data-tab="reports" class="active">Отчёты</button>
-        <button data-tab="anomalies">Контроль</button>
-        <button data-tab="stations">Станции</button>
-        <button data-tab="employees">Сотрудники</button>
-        <button data-tab="rates">Позиции</button>
-        <button data-tab="devices">Экраны и кассы</button>
-        <button data-tab="settings">Настройки</button>
-        <button data-tab="status">Состояние</button>
-      </nav>
-      <button id="setupBtn" class="light small">Мастер настройки</button>
-      <button id="logout" class="ghost">Выйти</button>
+      <div class="brand"><strong id="venueName">KDS</strong><span class="pill" id="modePill"></span></div>
+      <div class="head-actions">
+        <button id="setupBtn" class="light small">Мастер настройки</button>
+        <button id="logout" class="ghost small">Выйти</button>
+      </div>
     </header>
     <div id="banner" class="banner hidden"></div>
-    <main id="view"></main>
+    <div class="layout">
+      <nav id="tabs" aria-label="Разделы">
+        <div class="group"><span class="group-title">Работа</span>
+          <button data-tab="home" class="active"><i>⌂</i>Обзор</button>
+          <button data-tab="devices"><i>▣</i>Экраны и кассы</button>
+          <button data-tab="stations"><i>⌗</i>Станции</button>
+        </div>
+        <div class="group"><span class="group-title">Люди и меню</span>
+          <button data-tab="employees"><i>☺</i>Сотрудники</button>
+          <button data-tab="rates"><i>≡</i>Позиции и нормы</button>
+        </div>
+        <div class="group"><span class="group-title">Анализ</span>
+          <button data-tab="reports"><i>▤</i>Отчёты</button>
+          <button data-tab="anomalies"><i>!</i>Контроль потерь</button>
+        </div>
+        <div class="group"><span class="group-title">Система</span>
+          <button data-tab="settings"><i>⚙</i>Настройки</button>
+          <button data-tab="status"><i>⇄</i>Связь с Poster</button>
+        </div>
+      </nav>
+      <main id="view"></main>
+    </div>
   </div>
+  <dialog id="dlg"></dialog>
   <div id="toast" class="toast hidden"></div>
   <script src="admin.js"></script>
 </body>
