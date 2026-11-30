@@ -72,7 +72,7 @@ jobs:
         run: |
           npm ci
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          cd android && chmod +x gradlew && ./gradlew --no-daemon --stacktrace assembleRelease
           cp app/build/outputs/apk/release/app-release*.apk "../../../ServupKDS-${APP_VERSION_NAME}.apk"
       - uses: actions/upload-artifact@v4
         with: { name: android-apk, path: ServupKDS-*.apk }
