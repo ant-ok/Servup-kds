@@ -40,7 +40,7 @@ $('loginForm').onsubmit = async (e) => {
 $('logout').onclick = async () => { await fetch('/api/admin/logout', { method: 'POST', headers: { 'content-type': 'application/json' } }); showLogin(); };
 
 // ---- tabs --------------------------------------------------------------------
-let tab = 'reports';
+let tab = 'home';
 for (const b of document.querySelectorAll('#tabs button')) {
   b.onclick = () => {
     tab = b.dataset.tab;
@@ -50,6 +50,73 @@ for (const b of document.querySelectorAll('#tabs button')) {
 }
 const views = {};
 const render = run(async () => { await views[tab](); checkBanner().catch(() => {}); });
+
+// ---- overview: is everything working, what is left to set up ---------------------------
+const goTab = (name) => { tab = name; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x.dataset.tab === name)); render(); window.scrollTo(0, 0); };
+views.home = async () => {
+  const today = bizToday();
+  const [st, devices, stations, stats] = await Promise.all([api('/status'), api('/devices'), api('/stations'),
+    api(`/reports/stations?from=${today}&to=${today}`).catch(() => [])]);
+  stationsCache = stations;
+  const view = $('view');
+  view.innerHTML = '';
+  const classic = st.accounting === 'off';
+  const screens = devices.filter((d) => d.active);
+  const online = screens.filter((d) => minutesAgo(d.last_seen_at) < 3);
+  const made = stats.reduce((s, r) => s + Number(r.portions ?? 0), 0);
+  view.appendChild(pageHead('Обзор', 'Состояние заведения прямо сейчас и что осталось настроить.',
+    '<button id="hAddScreen">+ Подключить экран</button> <button class="light" id="hWizard">Мастер настройки</button>'));
+  const statsEl = document.createElement('div');
+  statsEl.className = 'stats';
+  const poster = !st.posterConnected ? ['bad', 'не подключён'] : st.health.ok ? ['ok', 'работает'] : ['bad', 'нет связи'];
+  statsEl.innerHTML = `
+    <div class="stat ${poster[0]}"><b>${poster[1]}</b><span>Связь с Poster</span></div>
+    <div class="stat ${screens.length ? (online.length === screens.length ? 'ok' : 'warn') : ''}"><b>${online.length} / ${screens.length}</b><span>Экранов в сети</span></div>
+    <div class="stat"><b>${st.counts.open_units}</b><span>Порций готовится сейчас</span></div>
+    <div class="stat"><b>${made}</b><span>Порций сделано сегодня</span></div>`;
+  view.appendChild(statsEl);
+
+  // What is left to do, in the order a venue meets it.
+  const prep = stations.filter((s) => s.kind === 'prep');
+  const items = [
+    { ok: st.posterConnected, txt: 'Poster подключён', sub: st.posterConnected ? 'Чеки приходят с кассы сами.' : 'Войдите через Poster или подключите заведение на главной странице.', tab: 'status' },
+    { ok: prep.length > 0 && !st.unroutedWorkshops?.length, soft: prep.length > 0, txt: 'Станции и цеха', sub: prep.length ? (st.unroutedWorkshops?.length ? `Цеха без экрана: ${st.unroutedWorkshops.join(', ')}. Их позиции никуда не попадут.` : `${prep.length} ${prep.length === 1 ? 'станция' : 'станции'}, каждому цеху Poster назначен экран.`) : 'Создайте хотя бы одну станцию: бар, кухня, раздача.', tab: 'stations' },
+    { ok: screens.length > 0, txt: 'Экраны подключены', sub: screens.length ? `${screens.length} ${screens.length === 1 ? 'устройство' : 'устройств'}, в сети ${online.length}.` : 'Выдайте код и введите его на планшете или в кассе.', tab: 'devices' },
+    ...(classic ? [] : [
+      { ok: Number(st.counts.kds_staff) > 0 && Number(st.counts.kds_staff_without_pin) === 0, soft: Number(st.counts.kds_staff) > 0, txt: 'Сотрудники и PIN', sub: Number(st.counts.kds_staff) === 0 ? 'Отметьте, кто работает на экранах, и выдайте PIN.' : Number(st.counts.kds_staff_without_pin) > 0 ? `Без PIN: ${st.counts.kds_staff_without_pin}.` : `${st.counts.kds_staff} с доступом, у всех есть PIN.`, tab: 'employees' }]),
+    { ok: st.hasPassword, soft: true, txt: 'Пароль админки', sub: st.hasPassword ? 'Задан. Вход по названию заведения и паролю или через Poster.' : 'Не задан: вход пока только через Poster. Задайте в Настройках.', tab: 'settings' },
+  ];
+  const todo = card('Что настроить');
+  todo.insertAdjacentHTML('beforeend', `<ul class="todo">${items.map((i) => `<li class="${i.ok ? 'done' : i.soft ? 'soft' : 'open'}">
+    <span class="mark">${i.ok ? '✓' : '!'}</span><span class="txt">${esc(i.txt)}<small>${esc(i.sub)}</small></span>
+    <button class="light small" data-go="${i.tab}">Открыть</button></li>`).join('')}</ul>`);
+  view.appendChild(todo);
+
+  if (screens.length) {
+    const sc = card('Экраны', '<button class="light small" data-go="devices">Все устройства</button>');
+    sc.appendChild(table([
+      { key: 'name', title: 'Название' },
+      { key: 'kind', title: 'Тип', fmt: (v) => (v === 'pos' ? 'Касса Poster' : 'Экран') },
+      { key: 'station_name', title: 'Показывает', fmt: (v) => v ?? 'Все станции' },
+      { key: 'last_seen_at', title: 'Связь', html: (r) => onlinePill(r.last_seen_at) },
+    ], screens));
+    view.appendChild(sc);
+  }
+
+  const how = card('Как это работает');
+  how.insertAdjacentHTML('beforeend', `<div class="how">
+    <div><b>1. Касса</b><span>Официант или бармен пробивает позиции в Poster. KDS забирает чек сам, ничего нажимать не нужно${classic ? '' : ' (или после «Отправить в цех», если так выбрано в Настройках)'}.</span></div>
+    <div><b>2. Станция</b><span>Позиция попадает на экран своей станции по цеху Poster: напитки на бар, горячее на кухню. Раздача видит заказ целиком.</span></div>
+    <div><b>3. Экран</b><span>${classic ? 'Одно касание: готово. Без PIN и без выбора сотрудника.' : 'Касание «взял», ещё одно «готово». Кто что сделал, видно в отчётах.'} Карточка краснеет, если заказ ждёт слишком долго.</span></div>
+    <div><b>4. Архив и отчёты</b><span>На экране кнопка «✓ Сделано» показывает всё за смену. В админке отчёты по сотрудникам, станциям и позициям.</span></div>
+  </div>`);
+  view.appendChild(how);
+
+  view.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => goTab(b.dataset.go); });
+  view.querySelector('#hWizard').onclick = () => { setupStep = 0; goTab('setup'); };
+  view.querySelector('#hAddScreen').onclick = () => { pendingAdd = 'screen'; goTab('devices'); };
+};
+let pendingAdd = null;
 
 // ---- period picker shared by reports -----------------------------------------
 // Business day: before the venue's day start (06:00 unless changed in Settings)
@@ -102,6 +169,45 @@ function table(cols, rows, { onRow, foot } = {}) {
   if (onRow) wrap.querySelectorAll('tbody tr').forEach((tr) => { tr.onclick = () => onRow(rows[tr.dataset.i]); });
   return wrap;
 }
+// Every page starts with a title and one sentence about what the page is for.
+function pageHead(title, lead = '', actionsHtml = '') {
+  const h = document.createElement('div');
+  h.className = 'page-head';
+  h.innerHTML = `<h1>${title}</h1>${lead ? `<p>${lead}</p>` : ''}${actionsHtml ? `<div class="actions">${actionsHtml}</div>` : ''}`;
+  return h;
+}
+// A labelled control with a hint under it: label, control, why it matters.
+const field = (label, control, hint = '', cls = '') => {
+  const tag = /type="checkbox"/.test(control) ? 'div' : 'label';
+  return `<${tag} class="field ${cls}">${label ? `<span>${label}</span>` : ''}${control}${hint ? `<small>${hint}</small>` : ''}</${tag}>`;
+};
+const section = (title, lead, fieldsHtml) => `<div class="section"><h3>${title}</h3>${lead ? `<p class="muted">${lead}</p>` : ''}<div class="fields">${fieldsHtml}</div></div>`;
+
+// Forms in a dialog: the browser's prompt() can't explain anything and looks alien inside Poster.
+function askForm({ title, lead = '', fields = [], okText = 'Сохранить', danger = false, html = '' }) {
+  return new Promise((resolve) => {
+    const dlg = $('dlg');
+    const control = (f) => {
+      if (f.type === 'select') return `<select name="${f.key}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(f.value ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+      if (f.type === 'textarea') return `<textarea name="${f.key}" rows="3" placeholder="${esc(f.placeholder ?? '')}">${esc(f.value ?? '')}</textarea>`;
+      return `<input name="${f.key}" type="${f.type ?? 'text'}" value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder ?? '')}" ${f.attrs ?? ''} autocomplete="off">`;
+    };
+    dlg.innerHTML = `<form method="dialog" class="dlg-form"><h2>${esc(title)}</h2>${lead ? `<p class="lead">${lead}</p>` : ''}${html}
+      ${fields.map((f) => field(esc(f.label), control(f), f.hint ?? '')).join('')}
+      <div class="dlg-nav"><button type="button" class="ghost" data-cancel>Отмена</button><button value="ok" class="${danger ? 'danger' : ''}">${esc(okText)}</button></div></form>`;
+    const form = dlg.querySelector('form');
+    form.querySelector('[data-cancel]').onclick = () => dlg.close('cancel');
+    dlg.onclose = () => { const v = dlg.returnValue === 'ok' ? Object.fromEntries(new FormData(form)) : null; dlg.onclose = null; resolve(v); };
+    dlg.showModal();
+    form.querySelector('input:not([type=hidden]),select,textarea')?.focus();
+  });
+}
+const askConfirm = async (title, lead = '', okText = 'Да', danger = true) => (await askForm({ title, lead, okText, danger })) !== null;
+const showInfo = (title, bodyHtml) => askForm({ title, html: bodyHtml, okText: 'Закрыть' });
+const minutesAgo = (v) => (v ? (Date.now() - new Date(v)) / 60000 : Infinity);
+const onlinePill = (lastSeen) => (minutesAgo(lastSeen) < 3 ? '<span class="online on">в сети</span>'
+  : `<span class="online">${lastSeen ? `не в сети с ${dt(lastSeen)}` : 'ещё не подключался'}</span>`);
+
 function card(title, actionsHtml = '') {
   const c = document.createElement('section');
   c.className = 'card';
@@ -237,12 +343,13 @@ views.setup = async () => {
   w.querySelector('#done').onclick = () => { setupStep = 0; tab = 'reports'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x.dataset.tab === 'reports')); render(); };
   view.appendChild(w);
 };
-$('setupBtn').onclick = () => { setupStep = 0; document.querySelectorAll('#tabs button').forEach((x) => x.classList.remove('active')); tab = 'setup'; render(); };
+$('setupBtn').onclick = () => { setupStep = 0; goTab('setup'); };
 
 // ---- reports -----------------------------------------------------------------
 views.reports = async () => {
   const view = $('view');
   view.innerHTML = '';
+  view.appendChild(pageHead('Отчёты', 'Кто сколько приготовил и как быстро, что продавали, какие позиции тормозят. Любую таблицу можно скачать в Excel.'));
   view.appendChild(periodBar(render));
   const [bart, sell, prods, stats, runs] = await Promise.all([
     api(`/reports/makers?${qs()}`), api(`/reports/sellers?${qs()}`), api(`/reports/products?${qs()}`),
@@ -340,12 +447,11 @@ async function showDetails(name) {
 
 const fixUnit = run(async (unitId, done) => {
   const list = employeesCache.filter((e) => e.kds_access && e.active);
-  const choice = prompt(`Кто на самом деле приготовил? Введите номер:\n${list.map((e, i) => `${i + 1}. ${e.name}`).join('\n')}`);
-  const emp = list[Number(choice) - 1];
-  if (!emp) return;
-  const reason = prompt('Причина исправления (попадёт в журнал):');
-  if (!reason) return;
-  await api(`/units/${unitId}/reassign`, { method: 'POST', body: { employee_id: emp.id, reason } });
+  const r = await askForm({ title: 'Кто на самом деле приготовил?', lead: 'Исправление попадёт в журнал с причиной.',
+    fields: [{ key: 'employee_id', label: 'Сотрудник', type: 'select', options: list.map((e) => [e.id, e.name]) },
+      { key: 'reason', label: 'Причина', placeholder: 'Отметил не тот, кто готовил' }], okText: 'Исправить' });
+  if (!r || !r.reason?.trim()) return;
+  await api(`/units/${unitId}/reassign`, { method: 'POST', body: { employee_id: Number(r.employee_id), reason: r.reason.trim() } });
   toast('Исправлено, запись добавлена в журнал');
   done();
 });
@@ -354,9 +460,10 @@ const fixUnit = run(async (unitId, done) => {
 views.anomalies = async () => {
   const view = $('view');
   view.innerHTML = '';
+  view.appendChild(pageHead('Контроль потерь', 'Случаи, на которые стоит посмотреть: приготовили и удалили из чека, заказ завис, порцию отметил не тот, кто взял, ручные исправления.'));
   view.appendChild(periodBar(render));
   const a = await api(`/reports/anomalies?${qs()}`);
-  const c1 = card(`Приготовлено, но удалено из чека — ${a.removed.length}`);
+  const c1 = card(`Приготовлено, но удалено из чека <span class="pill ${a.removed.length ? 'warn' : ''}">${a.removed.length}</span>`);
   c1.insertAdjacentHTML('beforeend', '<p class="muted">Позицию приготовили, а потом убрали из чека. Частая причина потерь: проверьте каждый случай.</p>');
   c1.appendChild(table([
     { key: 'ready_at', title: 'Сделано', fmt: dt }, { key: 'cancelled_at', title: 'Удалено', fmt: dt }, { key: 'name', title: 'Позиция' },
@@ -364,19 +471,19 @@ views.anomalies = async () => {
     { key: 'made_by', title: 'Сделал' }, { key: 'sold_by', title: 'Официант' }, { key: 'table_name', title: 'Стол' }, { key: 'check_id', title: 'Чек' },
   ], a.removed));
   view.appendChild(c1);
-  const c2 = card(`Висят больше 30 минут — ${a.unfinished.length}`);
+  const c2 = card(`Висят больше 30 минут <span class="pill ${a.unfinished.length ? 'warn' : ''}">${a.unfinished.length}</span>`);
   c2.appendChild(table([
     { key: 'created_at', title: 'Заказано', fmt: dt }, { key: 'name', title: 'Позиция' }, { key: 'taken_by', title: 'Взял' },
     { key: 'table_name', title: 'Стол' }, { key: 'check_id', title: 'Чек' },
   ], a.unfinished));
   view.appendChild(c2);
-  const c3 = card(`Перехваты — ${a.intercepted.length}`);
+  const c3 = card(`Перехваты <span class="pill">${a.intercepted.length}</span>`);
   c3.insertAdjacentHTML('beforeend', '<p class="muted">Позицию взял один сотрудник, а готовой отметил другой.</p>');
   c3.appendChild(table([
     { key: 'at', title: 'Когда', fmt: dt }, { key: 'name', title: 'Позиция' }, { key: 'from_name', title: 'Взял' }, { key: 'by_name', title: 'Отметил' },
   ], a.intercepted));
   view.appendChild(c3);
-  const c4 = card(`Ручные исправления — ${a.corrections.length}`);
+  const c4 = card(`Ручные исправления <span class="pill">${a.corrections.length}</span>`);
   c4.appendChild(table([
     { key: 'at', title: 'Когда', fmt: dt }, { key: 'unit_id', title: 'Порция' }, { key: 'details', title: 'Причина', fmt: (v) => v?.reason },
   ], a.corrections));
@@ -385,29 +492,35 @@ views.anomalies = async () => {
 
 // ---- employees -------------------------------------------------------------------
 views.employees = async () => {
-  const list = await api('/employees');
+  const [list, st] = await Promise.all([api('/employees'), api('/status')]);
+  const classic = st.accounting === 'off';
   const view = $('view');
   view.innerHTML = '';
-  const c = card('Сотрудники', '<button class="small" id="addEmp">+ Сотрудник вне Poster</button>');
-  c.insertAdjacentHTML('beforeend', '<p class="muted">Сотрудники подтягиваются из Poster. Отметьте тех, кто работает на экранах (повара, бармены, раздача), и выдайте каждому PIN.</p>');
+  view.appendChild(pageHead('Сотрудники', classic
+    ? 'Сейчас включён классический режим: экраны работают без PIN, и этот список почти не нужен. Он пригодится, если включить «учёт по сотрудникам» в Настройках.'
+    : 'Список подтягивается из Poster. Отметьте тех, кто работает на экранах (повара, бармены, раздача), и выдайте каждому PIN для входа на планшете.',
+    '<button class="light" id="addEmp">+ Сотрудник вне Poster</button>'));
+  const c = card('Список');
   c.appendChild(table([
     { key: 'name', title: 'Имя' }, { key: 'role_name', title: 'Роль в Poster', fmt: (v, r) => v ?? (r.poster_user_id ? '' : 'добавлен вручную') },
-    { key: 'kds_access', title: 'Работает на KDS', html: (r) => `<input type="checkbox" data-bt="${r.id}" ${r.kds_access ? 'checked' : ''}>` },
-    { key: 'has_pin', title: 'PIN', html: (r) => `${r.has_pin ? '<span class="pill ok">задан</span>' : '<span class="pill">нет</span>'} <button class="light small" data-pin="${r.id}">Задать</button>` },
+    { key: 'kds_access', title: 'Работает на экранах', html: (r) => `<input type="checkbox" data-bt="${r.id}" ${r.kds_access ? 'checked' : ''}>` },
+    { key: 'has_pin', title: 'PIN', html: (r) => `${r.has_pin ? '<span class="pill ok">задан</span>' : `<span class="pill ${classic ? '' : 'warn'}">нет</span>`} <button class="light small" data-pin="${r.id}">${r.has_pin ? 'Сменить' : 'Задать'}</button>` },
     { key: 'active', title: 'Активен', html: (r) => `<input type="checkbox" data-act="${r.id}" ${r.active ? 'checked' : ''}>` },
   ], list));
   view.appendChild(c);
-  c.querySelector('#addEmp').onclick = run(async () => {
-    const name = prompt('Имя сотрудника');
-    if (name) { await api('/employees', { method: 'POST', body: { name } }); render(); }
+  view.querySelector('#addEmp').onclick = run(async () => {
+    const r = await askForm({ title: 'Сотрудник вне Poster', lead: 'Например, помощник на кухне, которого нет в кассе.', fields: [{ key: 'name', label: 'Имя', placeholder: 'Имя Фамилия' }], okText: 'Добавить' });
+    if (r?.name?.trim()) { await api('/employees', { method: 'POST', body: { name: r.name.trim() } }); render(); }
   });
   c.querySelectorAll('[data-bt]').forEach((el) => { el.onchange = run(() => api(`/employees/${el.dataset.bt}`, { method: 'PATCH', body: { kds_access: el.checked } })); });
   c.querySelectorAll('[data-act]').forEach((el) => { el.onchange = run(() => api(`/employees/${el.dataset.act}`, { method: 'PATCH', body: { active: el.checked } })); });
   c.querySelectorAll('[data-pin]').forEach((el) => {
     el.onclick = run(async () => {
-      const pin = prompt('Новый PIN (4–8 цифр). Пусто — удалить PIN.');
-      if (pin === null) return;
-      await api(`/employees/${el.dataset.pin}`, { method: 'PATCH', body: { pin } });
+      const emp = list.find((x) => String(x.id) === el.dataset.pin);
+      const r = await askForm({ title: `PIN для ${emp?.name ?? ''}`, lead: 'Сотрудник вводит его на экране, чтобы отмечать позиции от своего имени.',
+        fields: [{ key: 'pin', label: 'PIN', type: 'text', attrs: 'inputmode="numeric" pattern="[0-9]*" maxlength="8"', placeholder: '4–8 цифр', hint: 'Оставьте пустым, чтобы убрать PIN.' }] });
+      if (r === null) return;
+      await api(`/employees/${el.dataset.pin}`, { method: 'PATCH', body: { pin: r.pin } });
       toast('PIN сохранён');
       render();
     });
@@ -421,8 +534,9 @@ views.rates = async () => {
   list.forEach((p) => { p.station_name = stName.get(p.station_id); });
   const view = $('view');
   view.innerHTML = '';
-  const c = card('Позиции: ставки, нормы времени, рецептура',
-    '<button class="light small" id="suggest">Заполнить нормы по факту</button>');
+  view.appendChild(pageHead('Позиции и нормы', 'Меню из Poster. Норма — сколько секунд должна занимать порция: на экране таймер краснеет, если дольше. Ставка нужна только при учёте по сотрудникам. Заметка показывается повару по кнопке «i».',
+    '<button class="light" id="suggest">Заполнить нормы по факту</button>'));
+  const c = card('Меню');
   c.insertAdjacentHTML('beforeend', `<p class="muted"><b>Ставка</b> — сколько получает сотрудник за порцию; фиксируется в момент отметки «готово».
     <b>Норма</b> — сколько секунд от «взял» до «готово»; на экране таймер краснеет, если дольше. «Заполнить по факту» берёт время,
     за которое делали 75% порций за последние 30 дней. <b>Техкарта</b> подтягивается из Poster; заметка — ваши подсказки по приготовлению и подаче.</p>`);
@@ -443,20 +557,23 @@ views.rates = async () => {
   });
   c.querySelectorAll('[data-note]').forEach((b) => {
     b.onclick = run(async () => {
-      const current = list.find((p) => String(p.id) === b.dataset.note)?.recipe_note ?? '';
-      const note = prompt('Заметка к рецептуре (видна на экране по кнопке «i»)', current);
-      if (note === null) return;
-      await api(`/products/${b.dataset.note}/info`, { method: 'PUT', body: { recipe_note: note.trim() || null } });
+      const prod = list.find((p) => String(p.id) === b.dataset.note);
+      const r = await askForm({ title: prod?.name ?? 'Заметка', lead: 'Видна повару на экране по кнопке «i» рядом с позицией: как подавать, на что обратить внимание.',
+        fields: [{ key: 'note', label: 'Заметка', type: 'textarea', value: prod?.recipe_note ?? '', placeholder: 'Подавать с лаймом, лёд крупный' }] });
+      if (r === null) return;
+      await api(`/products/${b.dataset.note}/info`, { method: 'PUT', body: { recipe_note: r.note.trim() || null } });
       render();
     });
   });
   c.querySelectorAll('[data-recipe]').forEach((b) => {
     b.onclick = run(async () => {
       const r = await api(`/products/${b.dataset.recipe}/recipe`);
-      alert(r.ingredients.length ? `${r.name}:\n${r.ingredients.map((i) => `• ${i.name} — ${i.netto} ${i.unit}`).join('\n')}` : `${r.name}: в Poster нет техкарты`);
+      await showInfo(r.name, r.ingredients.length
+        ? `<ul style="margin:0;padding-left:18px">${r.ingredients.map((i) => `<li>${esc(i.name)} — ${esc(i.netto)} ${esc(i.unit)}</li>`).join('')}</ul>`
+        : '<p class="muted">В Poster нет техкарты для этой позиции.</p>');
     });
   });
-  c.querySelector('#suggest').onclick = run(async () => {
+  view.querySelector('#suggest').onclick = run(async () => {
     const r = await api('/products/norms/suggest', { method: 'POST', body: {} });
     toast(r.updated ? `Нормы заполнены: ${r.updated}` : 'Мало данных: нужно хотя бы 5 приготовленных порций за 30 дней');
     render();
@@ -468,65 +585,75 @@ views.devices = async () => {
   const [list, spots] = await Promise.all([api('/devices'), api('/spots')]);
   const view = $('view');
   view.innerHTML = '';
+  view.appendChild(pageHead('Экраны и кассы', 'Экран — планшет, ТВ или компьютер на кухне, в баре или на раздаче. Касса Poster — кнопка «KDS» прямо в терминале официанта. Каждое устройство подключается один раз шестизначным кодом.'));
   const spotOptions = (sel) => `<option value="">по станции / все</option>${spots.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}`;
-  const c = card('Экраны и кассы', '<button class="small" id="addDev">+ Экран</button> <button class="light small" id="addPos">+ Касса Poster</button>');
   const stOptions = (sel) => `<option value="">Все станции</option>${stationsCache.map((st) =>
     `<option value="${st.id}" ${st.id === sel ? 'selected' : ''}>${esc(st.name)}${st.kind === 'expo' ? ' (раздача)' : ''}</option>`).join('')}`;
-  c.insertAdjacentHTML('beforeend', `<p class="muted"><b>Экран</b> — планшет или ТВ на кухне, в баре или на раздаче; заказы на него приходят с кассы заведения сами.
-    <b>Касса Poster</b> — для заведений на Poster: кнопка «KDS» прямо в терминале открывает экран станции, а «Готовность» показывает официанту, что уже готово.
-    Нужно, чтобы приложение KDS было установлено в Poster.</p>
-    <p class="muted">Новое устройство будет показывать: <select id="newStation">${stOptions(stationsCache[0]?.id)}</select>
-      ${spots.length > 1 ? ` в заведении <select id="newSpot">${spotOptions(null)}</select>` : ''}</p><div id="newDev"></div>`);
-  if (spots.length > 1) c.insertAdjacentHTML('beforeend', '<p class="muted">Заведение у планшета: он показывает только чеки этой точки. «По станции» — точка берётся из станции, которую он показывает; у станции «все точки» планшет видит всё.</p>');
-  c.appendChild(table([
+
+  // One form for a new device: name, what it shows, (venue), kind.
+  const add = card('Подключить устройство');
+  add.insertAdjacentHTML('beforeend', `<div class="add-form">
+      ${field('Название', `<input id="newName" placeholder="Планшет на баре">`)}
+      ${field('Показывает', `<select id="newStation">${stOptions(stationsCache[0]?.id)}</select>`)}
+      ${spots.length > 1 ? field('Заведение', `<select id="newSpot">${spotOptions(null)}</select>`) : '<span></span>'}
+      <div class="toolbar" style="margin:0"><button id="addDev">Код для экрана</button><button class="light" id="addPos">Код для кассы Poster</button></div>
+    </div>
+    ${spots.length > 1 ? '<p class="muted">Заведение у планшета: он показывает только чеки этой точки. «По станции» — точка берётся из станции; у станции «все точки» планшет видит всё.</p>' : ''}
+    <div id="newDev"></div>`);
+  view.appendChild(add);
+
+  const c = card('Подключённые устройства');
+  if (!list.length) c.insertAdjacentHTML('beforeend', '<p class="empty">Пока ни одного. Выдайте код выше и введите его на планшете.</p>');
+  else c.appendChild(table([
     { key: 'name', title: 'Название' },
     { key: 'kind', title: 'Тип', fmt: (v, r) => (v === 'pos' ? `Касса Poster${r.poster_tablet_id ? ` №${r.poster_tablet_id}` : ''}` : 'Экран') },
+    { key: 'last_seen_at', title: 'Связь', html: (r) => (r.active ? onlinePill(r.last_seen_at) : '<span class="pill">отключён</span>') },
     { key: 'station_id', title: 'Показывает', html: (r) => `<select data-dst="${r.id}">${stOptions(r.station_id)}</select>` },
     ...(spots.length > 1 ? [{ key: 'spot_id', title: 'Заведение', html: (r) => `<select data-dspot="${r.id}">${spotOptions(r.spot_id)}</select>` }] : []),
-    { key: 'last_seen_at', title: 'Последняя связь', fmt: dt },
     { key: 'active', title: '', html: (r) => (r.active
-      ? `<button class="light small" data-code="${r.id}">Новый код</button> <button class="danger small" data-off="${r.id}">Отключить</button>`
-      : '<span class="pill">отключён</span>') },
+      ? `<button class="light small" data-code="${r.id}" title="Переподключить это же устройство или заменить его другим">Новый код</button> <button class="danger small" data-off="${r.id}">Отключить</button>`
+      : '') },
   ], list));
   view.appendChild(c);
 
   const showCode = (d, kind) => {
-    // A register pairs by code only; the link would turn a browser into a stray screen on its token.
-    const link = d.token && kind !== 'pos' ? `${location.origin}/kds/#pair=${d.token}` : null;
-    c.querySelector('#newDev').innerHTML = `<div class="card">
-      <p>Код подключения (действует 15 минут, один раз):</p>
-      <p style="font-size:40px;letter-spacing:8px;font-weight:700;margin:8px 0">${esc(d.pair_code)}</p>
-      <p class="muted">${kind === 'pos'
-        ? 'В кассе Poster нажмите кнопку «KDS» и введите этот код.'
-        : 'Откройте на устройстве адрес <code>' + esc(location.origin) + '/kds/</code> и введите код.'}</p>
-      ${link ? `<p class="muted">Или откройте на устройстве ссылку (покажется один раз): <code>${esc(link)}</code>
-        <button class="light small" id="copy">Копировать</button></p>` : ''}</div>`;
-    c.querySelector('#copy')?.addEventListener('click', () => navigator.clipboard?.writeText(link).then(() => toast('Скопировано')));
+    const box = add.querySelector('#newDev');
+    box.innerHTML = `<div class="card pair">
+      <div class="code">${esc(d.pair_code)}</div>
+      <ol>${kind === 'pos'
+        ? '<li>На кассе Poster откройте приложение <b>KDS</b> (кнопка в меню терминала).</li><li>Введите этот код.</li><li>Касса покажет экран станции и готовность для официанта.</li>'
+        : `<li>На планшете откройте приложение <b>Paprika KDS</b> или адрес <code>${esc(location.host)}/kds/</code> в браузере.</li><li>Введите этот код.</li><li>Экран подключится и запомнит устройство, код больше не понадобится.</li>`}</ol>
+      <div class="exp">Код действует 15 минут и срабатывает один раз. Устройство: «${esc(d.name)}».</div></div>`;
+    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
-  const add = (kind) => run(async () => {
-    const name = prompt(kind === 'pos' ? 'Название кассы' : 'Название экрана',
-      kind === 'pos' ? 'Касса у бара' : `${stationsCache[0]?.name ?? 'Экран'} — планшет`);
-    if (!name) return;
-    const d = await api('/devices', { method: 'POST', body: { name, kind, station_id: c.querySelector('#newStation').value || null, spot_id: c.querySelector('#newSpot')?.value || null } });
+  const addDevice = (kind) => run(async () => {
+    const name = add.querySelector('#newName').value.trim() || (kind === 'pos' ? 'Касса Poster' : `${stationsCache.find((s) => String(s.id) === add.querySelector('#newStation').value)?.name ?? 'Экран'} — планшет`);
+    const d = await api('/devices', { method: 'POST', body: { name, kind, station_id: add.querySelector('#newStation').value || null, spot_id: add.querySelector('#newSpot')?.value || null } });
     showCode(d, kind);
+    render.pendingRefresh = true;
   });
-  c.querySelector('#addDev').onclick = add('screen');
-  c.querySelector('#addPos').onclick = add('pos');
+  add.querySelector('#addDev').onclick = addDevice('screen');
+  add.querySelector('#addPos').onclick = addDevice('pos');
+  if (pendingAdd) { pendingAdd = null; add.querySelector('#newName').focus(); }
   c.querySelectorAll('[data-code]').forEach((b) => {
     b.onclick = run(async () => {
-      if (!confirm('Выдать новый код? После подключения по нему старое устройство отключится.')) return;
+      const d0 = list.find((x) => String(x.id) === b.dataset.code);
+      if (!await askConfirm(`Новый код для «${d0?.name ?? ''}»`, 'Подходит, чтобы переподключить то же устройство или заменить его другим. После ввода нового кода старое устройство отключится.', 'Выдать код', false)) return;
       const d = await api(`/devices/${b.dataset.code}/code`, { method: 'POST', body: {} });
-      showCode(d, list.find((x) => String(x.id) === b.dataset.code)?.kind);
+      showCode({ ...d, name: d0?.name }, d0?.kind);
     });
   });
   c.querySelectorAll('[data-dst]').forEach((el) => {
-    el.onchange = run(async () => { await api(`/devices/${el.dataset.dst}`, { method: 'PATCH', body: { station_id: el.value || null } }); toast('Сохранено'); });
+    el.onchange = run(async () => { await api(`/devices/${el.dataset.dst}`, { method: 'PATCH', body: { station_id: el.value || null } }); toast('Сохранено — экран переключится сам'); });
   });
   c.querySelectorAll('[data-dspot]').forEach((el) => {
     el.onchange = run(async () => { await api(`/devices/${el.dataset.dspot}`, { method: 'PATCH', body: { spot_id: el.value || null } }); toast('Сохранено'); });
   });
   c.querySelectorAll('[data-off]').forEach((b) => {
-    b.onclick = run(async () => { if (confirm('Отключить устройство?')) { await api(`/devices/${b.dataset.off}`, { method: 'DELETE' }); render(); } });
+    b.onclick = run(async () => {
+      const d0 = list.find((x) => String(x.id) === b.dataset.off);
+      if (await askConfirm(`Отключить «${d0?.name ?? ''}»?`, 'Устройство перестанет получать заказы. Подключить снова можно новым кодом.', 'Отключить')) { await api(`/devices/${b.dataset.off}`, { method: 'DELETE' }); render(); }
+    });
   });
   view.appendChild(await pickupCard());
 };
@@ -546,7 +673,7 @@ async function pickupCard() {
         <button class="danger small" id="pkRenew">Сменить ссылку</button></p></div>`);
     c.querySelector('#pkCopy').onclick = () => navigator.clipboard?.writeText(link).then(() => toast('Скопировано'));
     c.querySelector('#pkRenew').onclick = run(async () => {
-      if (!confirm('Старая ссылка перестанет работать. Сменить?')) return;
+      if (!await askConfirm('Сменить ссылку экрана выдачи?', 'Старая ссылка перестанет работать: телевизор придётся открыть заново по новой.', 'Сменить')) return;
       draw((await api('/pickup/renew', { method: 'POST', body: {} })).token);
     });
   };
@@ -589,32 +716,40 @@ views.settings = async () => {
   const [st, acc] = await Promise.all([api('/settings'), api('/account')]);
   const view = $('view');
   view.innerHTML = '';
-  const c = card('Настройки');
+  view.appendChild(pageHead('Настройки', 'Как заказы попадают на экраны, когда карточка меняет цвет и как считать работу сотрудников. Всё остальное на экране выбирается на нём самом (кнопка ⚙).'));
+  const c = card('Заведение');
+  const opt = (v, cur, label) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${label}</option>`;
   c.insertAdjacentHTML('beforeend', `
-    <div class="kv">
-      <span>Название заведения</span><input id="accName" value="${esc(acc.name)}">
-      <span>Когда заказ появляется на экране</span><select id="release">
-        <option value="on_add" ${st.release_mode !== 'on_send' ? 'selected' : ''}>Сразу, как пробили в чек</option>
-        <option value="on_send" ${st.release_mode === 'on_send' ? 'selected' : ''}>После «Отправить в цех» в Poster (или оплаты)</option></select>
-      <span>Позиции одного заказа в одной карточке, сек</span><input type="number" id="merge" min="0" max="600" value="${st.round_merge_sec ?? 90}" title="Позиции, пробитые в чек в течение этого времени после появления карточки, попадают в неё же. Позже — отдельная карточка «Дозаказ». 0 — каждая порция сразу отдельной карточкой.">
-      <span>Формат заведения</span><select id="quick">
-        <option value="0" ${st.quick_service ? '' : 'selected'}>Зал: столы, официанты</option>
-        <option value="1" ${st.quick_service ? 'selected' : ''}>Фастфуд: номера заказов, оплата сразу, экран выдачи</option></select>
-      <span>Учёт по сотрудникам</span><select id="accounting">
-        <option value="off" ${st.accounting === 'off' ? 'selected' : ''}>Классический KDS: одно касание = готово, без PIN</option>
-        <option value="staff" ${st.accounting !== 'off' ? 'selected' : ''}>С учётом: кто взял и кто приготовил, вход по PIN</option></select>
-      <span>Как экран называет сотрудников</span><input id="maker" value="${esc(st.maker_title ?? 'Сотрудник')}" placeholder="Бармен / Повар / Сотрудник">
-      <span>Жёлтый через, мин</span><input type="number" id="warn" value="${st.warn_minutes}">
-      <span>Красный через, мин</span><input type="number" id="crit" value="${st.critical_minutes}">
-      <span>Готовые видны, сек</span><input type="number" id="vis" value="${st.ready_visible_seconds}">
-      <span>Начало рабочего дня, час</span><input type="number" id="dsh" min="0" max="12" value="${st.day_start_hour}">
-      <span>Валюта и часовой пояс</span><span class="muted">${esc(st.currency)} · ${esc(st.timezone)} — из настроек Poster</span>
-      <span>Новый пароль админки</span><input type="password" id="pwd" placeholder="не менять" autocomplete="new-password">
-    </div>
-    <p><label class="inline"><input type="checkbox" id="credit" ${st.credit_made_then_removed !== false ? 'checked' : ''}>
-      Начислять сотруднику, если позиция приготовлена, а потом удалена из чека</label></p>
-    <p class="muted">Вход в админку: заведение <code>${esc(acc.poster_account ?? acc.id)}</code> и пароль${acc.poster_account ? ', или «Войти через Poster»' : ''}.</p>
-    <button id="save">Сохранить</button>`);
+    ${section('', '', `
+      ${field('Название', `<input id="accName" value="${esc(acc.name)}">`, 'Показывается в шапке админки и в уведомлениях.')}
+      ${field('Формат заведения', `<select id="quick">${opt(0, st.quick_service ? 1 : 0, 'Зал: столы, официанты')}${opt(1, st.quick_service ? 1 : 0, 'Фастфуд: номера заказов, оплата сразу, экран выдачи')}</select>`,
+        'Фастфуд показывает номер заказа вместо стола и включает телевизор выдачи для гостей.')}
+      ${field('Валюта и часовой пояс', `<span class="muted">${esc(st.currency)} · ${esc(st.timezone)}</span>`, 'Берутся из настроек Poster.')}
+    `)}
+    ${section('Как заказы попадают на экран', '', `
+      ${field('Когда заказ появляется', `<select id="release">${opt('on_add', st.release_mode === 'on_send' ? 'on_send' : 'on_add', 'Сразу, как пробили в чек')}${opt('on_send', st.release_mode, 'После «Отправить бегунок» в Poster (или оплаты)')}</select>`,
+        'Для «после бегунка» на кассе Poster должно быть устройство для бегунков (принтер или Kitchen Kit), иначе кнопки на кассе нет. Без принтера оставьте «сразу».')}
+      ${field('Позиции одного заказа в одной карточке, сек', `<input type="number" id="merge" min="0" max="600" value="${st.round_merge_sec ?? 90}">`,
+        'Позиции, пробитые в течение этого времени, собираются в одну карточку. Добавленное позже становится отдельной карточкой «Дозаказ». 0 — без объединения.')}
+    `)}
+    ${section('Время и цвета карточек', 'Сколько ждёт гость от первой позиции в чеке.', `
+      ${field('Жёлтая через, мин', `<input type="number" id="warn" min="1" value="${st.warn_minutes}">`, 'Карточка желтеет: заказ ждёт дольше обычного.')}
+      ${field('Красная через, мин', `<input type="number" id="crit" min="1" value="${st.critical_minutes}">`, 'Карточка краснеет и уходит в начало, если так настроена станция.')}
+      ${field('Готовые видны, сек', `<input type="number" id="vis" min="5" value="${st.ready_visible_seconds}">`, 'Сколько готовая карточка остаётся внизу экрана, чтобы её можно было вернуть одним касанием. Полный список за смену всегда есть в «✓ Сделано».')}
+      ${field('Начало рабочего дня, час', `<input type="number" id="dsh" min="0" max="12" value="${st.day_start_hour}">`, 'До этого часа чеки относятся к предыдущему дню: заведение, которое работает после полуночи, видит целую смену в одном отчёте.')}
+    `)}
+    ${section('Сотрудники', '', `
+      ${field('Учёт по сотрудникам', `<select id="accounting">${opt('off', st.accounting === 'off' ? 'off' : 'staff', 'Классический KDS: одно касание = готово, без PIN')}${opt('staff', st.accounting === 'off' ? 'off' : 'staff', 'С учётом: кто взял и кто приготовил, вход по PIN')}</select>`,
+        'Классический режим подходит большинству. Учёт нужен, если платите за порции или хотите видеть, кто что сделал.')}
+      ${field('Как экран называет сотрудников', `<input id="maker" value="${esc(st.maker_title ?? 'Сотрудник')}" placeholder="Бармен / Повар / Сотрудник">`, 'Слово на кнопке «+ Сотрудник» и в вопросах «кто приготовил».')}
+      ${field('', `<label class="inline"><input type="checkbox" id="credit" ${st.credit_made_then_removed !== false ? 'checked' : ''}> Начислять сотруднику, если позиция приготовлена, а потом удалена из чека</label>`,
+        'Такие случаи отдельно видны в «Контроле потерь».', 'wide')}
+    `)}
+    ${section('Доступ', '', `
+      ${field('Новый пароль админки', `<input type="password" id="pwd" placeholder="не менять" autocomplete="new-password">`,
+        `Вход: заведение <code>${esc(acc.poster_account ?? acc.id)}</code> и пароль${acc.poster_account ? ', или кнопка «Войти через Poster»' : ''}. Минимум 8 символов.`)}
+    `)}
+    <div class="save-bar"><button id="save">Сохранить</button><span class="muted">Экраны подхватят изменения сами.</span></div>`);
   view.appendChild(c);
   c.querySelector('#save').onclick = run(async () => {
     await api('/settings', { method: 'PUT', body: {
@@ -685,28 +820,28 @@ views.stations = async () => {
   stationsCache = list;
   const view = $('view');
   view.innerHTML = '';
-  const c = card('Станции', '<button class="small" id="addSt">+ Станция</button> <button class="light small" id="addExpo">+ Раздача</button>');
+  view.appendChild(pageHead('Станции', 'Станция — место, где готовят: бар, горячий цех, холодный цех, раздача. Каждая позиция из Poster попадает на станцию по своему цеху. Экран показывает одну станцию.',
+    '<button id="addSt">+ Станция</button> <button class="light" id="addExpo">+ Раздача</button>'));
+  const c = document.createElement('div');
   const spotName = (id) => spots.find((x) => x.id === id)?.name ?? `точка ${id}`;
   const spotSel = (stn) => spots.length > 1 ? `<label class="inline">Заведение: <select data-spot="${stn.id}"><option value="">все точки</option>${spots.map((x) => `<option value="${x.id}" ${stn.spot_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : '';
   const routedTo = (stn) => workshops.filter((w) => stn.spot_id == null ? w.station_id === stn.id : w.by_spot?.[stn.spot_id] === stn.id).map((w) => w.name);
   if (spots.length > 1) c.insertAdjacentHTML('beforeend', `<p class="muted">В аккаунте Poster ${spots.length} заведения: ${spots.map((x) => esc(x.name)).join(', ')}. Станция с выбранным заведением получает чеки только его касс; «все точки» — чеки всех заведений.</p>`);
-  c.insertAdjacentHTML('beforeend', `<p class="muted">Станция — место, где готовят: бар, горячий цех, холодный цех, кондитерская.
-    Каждая позиция из Poster попадает на станцию по своему цеху. Если цеха не отмечены, система сопоставляет по названию
-    («Кухня» ↔ «Кухня горячая»), а станция без совпадений забирает все остальные цеха.
-    <b>Раздача</b> видит заказ целиком и отмечает, кто его отдал.</p>`);
+  if (!list.length) c.insertAdjacentHTML('beforeend', '<p class="empty">Станций ещё нет. Добавьте первую или пройдите мастер настройки.</p>');
   for (const stn of list) {
     const box = document.createElement('div');
-    box.className = 'card';
+    box.className = 'card station';
     const routed = routedTo(stn);
     const spotPill = stn.spot_id != null ? ` <span class="pill">${esc(spotName(stn.spot_id))}</span>` : '';
     box.innerHTML = stn.kind === 'expo'
       ? `<h2><span>${esc(stn.name)} <span class="pill">раздача</span>${spotPill}</span><span>${spotSel(stn)} <button class="danger small" data-del="${stn.id}">Удалить</button></span></h2>
-         <p class="muted">Показывает все заказы до отметки «Отдано».</p>`
+         <p class="muted">Раздача видит каждый заказ целиком, со всех станций, до отметки «Отдано». Это экран у окна выдачи или у официантов.</p>`
       : `<h2><span>${esc(stn.name)}${spotPill}</span><span>${spotSel(stn)} <button class="light small" data-ren="${stn.id}">Переименовать</button>
            <button class="danger small" data-del="${stn.id}">Удалить</button></span></h2>
-         <div class="grid2"><div><b>Цеха Poster</b><br>${workshops.map((w) => `<label class="inline"><input type="checkbox" data-ws="${stn.id}:${w.id}"
-           ${stn.workshop_ids.includes(w.id) ? 'checked' : ''}> ${esc(w.name)}</label>`).join('') || '<span class="muted">Цеха ещё не загружены из Poster</span>'}</div>
-         <div><b>Сейчас сюда идут:</b> ${routed.length ? routed.map(esc).join(', ') : '<span class="muted">ничего</span>'}
+         <div class="grid2"><div><b>Цеха Poster на этой станции</b><div class="ws">${workshops.map((w) => `<label class="inline"><input type="checkbox" data-ws="${stn.id}:${w.id}"
+           ${stn.workshop_ids.includes(w.id) ? 'checked' : ''}> ${esc(w.name)}</label>`).join('') || '<span class="muted">Цеха ещё не загружены из Poster: откройте «Связь с Poster» → «Обновить меню»</span>'}</div>
+           ${stn.workshop_ids.length ? '' : '<p class="muted" style="margin:8px 0 0">Цеха не отмечены: станция подбирается по названию («Кухня» ↔ «Кухня горячая»), а станция без совпадений забирает остальные цеха. Отметьте цеха, чтобы не зависеть от названий.</p>'}</div>
+         <div><b>Сейчас сюда идут:</b> ${routed.length ? routed.map(esc).join(', ') : '<span class="muted">ничего — отметьте цеха слева</span>'}
            <p><label class="inline"><input type="checkbox" data-grp="${stn.id}" ${stn.group_items ? 'checked' : ''}>
            Группировать одинаковые позиции («Бургер ×4»)</label></p></div></div>
          ${displayForm(stn)}`;
@@ -714,14 +849,16 @@ views.stations = async () => {
   }
   view.appendChild(c);
   const add = (kind) => run(async () => {
-    const name = prompt('Название', kind === 'expo' ? 'Раздача' : 'Горячий цех');
-    if (name) { await api('/stations', { method: 'POST', body: { name, kind } }); render(); }
+    const r = await askForm({ title: kind === 'expo' ? 'Новая раздача' : 'Новая станция',
+      lead: kind === 'expo' ? 'Экран, который видит заказы целиком и отмечает «отдано».' : 'Место, где готовят. После создания отметьте цеха Poster, которые сюда идут.',
+      fields: [{ key: 'name', label: 'Название', value: kind === 'expo' ? 'Раздача' : 'Горячий цех' }], okText: 'Создать' });
+    if (r?.name?.trim()) { await api('/stations', { method: 'POST', body: { name: r.name.trim(), kind } }); render(); }
   });
   c.querySelectorAll('[data-spot]').forEach((el) => {
     el.onchange = run(async () => { await api(`/stations/${el.dataset.spot}`, { method: 'PATCH', body: { spot_id: el.value === '' ? null : Number(el.value) } }); render(); });
   });
-  c.querySelector('#addSt').onclick = add('prep');
-  c.querySelector('#addExpo').onclick = add('expo');
+  view.querySelector('#addSt').onclick = add('prep');
+  view.querySelector('#addExpo').onclick = add('expo');
   c.querySelectorAll('[data-ws]').forEach((el) => {
     el.onchange = run(async () => {
       const id = Number(el.dataset.ws.split(':')[0]);
@@ -744,13 +881,15 @@ views.stations = async () => {
   });
   c.querySelectorAll('[data-ren]').forEach((b) => {
     b.onclick = run(async () => {
-      const name = prompt('Новое название');
-      if (name) { await api(`/stations/${b.dataset.ren}`, { method: 'PATCH', body: { name } }); render(); }
+      const cur = list.find((x) => String(x.id) === b.dataset.ren);
+      const r = await askForm({ title: 'Переименовать станцию', fields: [{ key: 'name', label: 'Название', value: cur?.name ?? '' }] });
+      if (r?.name?.trim()) { await api(`/stations/${b.dataset.ren}`, { method: 'PATCH', body: { name: r.name.trim() } }); render(); }
     });
   });
   c.querySelectorAll('[data-del]').forEach((b) => {
     b.onclick = run(async () => {
-      if (confirm('Удалить станцию? Экраны этой станции переключатся на «Все станции».')) { await api(`/stations/${b.dataset.del}`, { method: 'DELETE' }); render(); }
+      const cur = list.find((x) => String(x.id) === b.dataset.del);
+      if (await askConfirm(`Удалить «${cur?.name ?? ''}»?`, 'Экраны этой станции переключатся на «Все станции». Отчёты за прошлое сохранятся.', 'Удалить')) { await api(`/stations/${b.dataset.del}`, { method: 'DELETE' }); render(); }
     });
   });
 };
@@ -761,9 +900,9 @@ views.status = async () => {
   const h = st.health;
   const view = $('view');
   view.innerHTML = '';
-  const c = card('Связь с Poster', '<button class="light small" id="syncCat">Обновить меню и сотрудников</button>');
+  view.appendChild(pageHead('Связь с Poster', 'KDS опрашивает кассу каждые несколько секунд и получает вебхуки. Здесь видно, живо ли соединение, и журнал всего, что происходило.'));
+  const c = card('Соединение', `${h.ok ? '<span class="pill ok">работает</span>' : '<span class="pill bad">проблема</span>'} <button class="light small" id="syncCat">Обновить меню и сотрудников</button>`);
   c.insertAdjacentHTML('beforeend', `<div class="kv">
-    <span>Состояние</span><span>${h.ok ? '<span class="pill ok">работает</span>' : '<span class="pill bad">проблема</span>'}</span>
     <span>Опрос открытых чеков</span><span>${dt(h.lastPollOkAt)}</span>
     <span>Полная сверка</span><span>${dt(h.lastFullOkAt)}</span>
     <span>Меню и сотрудники</span><span>${dt(h.lastCatalogAt)}</span>
@@ -771,7 +910,7 @@ views.status = async () => {
     <span>Последняя ошибка</span><span>${h.lastError ? `${esc(h.lastError)} — ${dt(h.lastErrorAt)}` : '—'}</span>
     <span>Товаров в меню</span><span>${st.counts.products}</span>
     <span>Открытых порций</span><span>${st.counts.open_units}</span></div>
-    <p class="muted">Адрес для вебхуков в Poster: <code>${esc(st.webhookUrl)}</code></p>`);
+    <p class="muted">Вебхуки Poster настраиваются сами при подключении через Poster. Адрес, если нужно указать вручную: <code>${esc(st.webhookUrl)}</code></p>`);
   view.appendChild(c);
   c.querySelector('#syncCat').onclick = run(async () => { await api('/sync/catalog', { method: 'POST' }); toast('Обновлено'); render(); });
 
@@ -807,13 +946,14 @@ async function checkBanner() {
   bootStatus = st;
   document.title = `${st.account.name} — KDS`;
   $('venueName').textContent = st.account.name;
+  $('modePill').textContent = st.accounting === 'off' ? 'классический' : 'с учётом сотрудников';
+  $('modePill').title = 'Режим отметки на экранах, меняется в Настройках';
+  // The banner is for what stops orders reaching the screens; everything else is the overview's checklist.
   const msgs = [];
-  if (!st.posterConnected) msgs.push('Poster не подключён: заказы не поступают. Подключите через Poster или попросите поддержку указать токен.');
-  else if (!st.health.ok) msgs.push(`Нет связи с Poster${st.health.lastError ? `: ${st.health.lastError}` : ''}.`);
-  if (st.unroutedWorkshops?.length) msgs.push(`Цеха без экрана: ${st.unroutedWorkshops.join(', ')}. Их позиции никуда не попадут (вкладка «Станции»).`);
-  if (Number(st.counts.kds_staff) === 0) msgs.push('Нет сотрудников с доступом к KDS: отметьте их во вкладке «Сотрудники».');
-  if (Number(st.counts.kds_staff_without_pin) > 0) msgs.push(`Сотрудников без PIN: ${st.counts.kds_staff_without_pin}.`);
-  if (!st.hasPassword) msgs.push('Не задан пароль админки (Настройки), вход пока только через Poster.');
+  if (!st.posterConnected) msgs.push('Poster не подключён: заказы не поступают. Войдите через Poster или подключите заведение на главной странице.');
+  else if (!st.health.ok) msgs.push(`Нет связи с Poster${st.health.lastError ? `: ${st.health.lastError}` : ''}. Проверьте «Связь с Poster».`);
+  if (st.unroutedWorkshops?.length) msgs.push(`Цеха без экрана: ${st.unroutedWorkshops.join(', ')}. Их позиции никуда не попадут — отметьте цеха в «Станциях».`);
+  if (st.accounting !== 'off' && Number(st.counts.kds_staff) === 0) msgs.push('Включён учёт по сотрудникам, но никому не дан доступ к экранам: отметьте людей в «Сотрудниках».');
   $('banner').innerHTML = msgs.map(esc).join('<br>');
   // The wizard walks through exactly these points: no nagging while it is open.
   $('banner').classList.toggle('hidden', !msgs.length || tab === 'setup');
