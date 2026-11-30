@@ -76,6 +76,7 @@
     '.kdsp .sw label.on{background:#2563eb;color:#fff;border-color:#2563eb}.kdsp .sw input{display:none}',
     '.kdsp .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.kdsp button.light{background:#e8eefc;color:#2563eb;padding:8px 12px}',
     '.kdsp .res{font-size:13px;min-height:18px;margin-top:6px}',
+    '.kdsp button.rushon{background:#dc2626}.kdsp button.fire{background:#b45309}.kdsp .rushtag{color:#dc2626;font-size:14px;letter-spacing:.08em}',
   ].join('');
 
   function root() {
@@ -165,6 +166,12 @@
     var head = data.served ? '<span class="big ok">Отдано' + (data.servedBy ? ': ' + esc(data.servedBy) : '') + '</span>'
       : data.allReady ? '<span class="big ok">Всё готово — можно забирать</span>'
         : '<span class="big wait">Готово ' + data.ready + ' из ' + data.total + '</span>';
+    var check = data.check || {};
+    var due = check.dueAt ? '<div class="muted">К ' + new Date(check.dueAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</div>' : '';
+    var rushBtn = '<button class="' + (check.rush ? 'rushon' : 'light') + '" id="kdsp-rush">' + (check.rush ? '\u2605 Срочный — снять' : 'Срочно') + '</button>';
+    var courses = (data.courses || []).filter(function (c) { return !c.fired; }).map(function (c) {
+      return '<button class="fire" data-fire="' + c.course + '">Подавать ' + c.course + '-ю подачу (' + c.total + ')</button>';
+    }).join(' ');
     var stations = data.stations.map(function (s) {
       var pct = s.total ? Math.round((s.ready / s.total) * 100) : 0;
       return '<div class="st"><div class="row"><b>' + esc(s.name) + '</b><span>' + s.ready + '/' + s.total
@@ -173,14 +180,33 @@
     }).join('');
     var units = data.units.map(function (u) {
       var who = u.status === 'ready' ? u.readyBy : u.status === 'taken' ? u.takenBy : '';
-      return '<li><span>' + esc(u.name) + (u.modifiers ? ' <small>' + esc(u.modifiers) + '</small>' : '') + '</span>'
-        + '<span class="s-' + u.status + '">' + STATUS[u.status] + (who ? ' · ' + esc(who) : '') + '</span></li>';
+      var st = u.held ? 'ждёт ' + u.course + '-й подачи' : STATUS[u.status];
+      return '<li><span>' + esc(u.name) + (u.modifiers ? ' <small>' + esc(u.modifiers) + '</small>' : '') + (u.guest ? ' <small>гость ' + u.guest + '</small>' : '') + '</span>'
+        + '<span class="' + (u.held ? 'muted' : 's-' + u.status) + '">' + st + (who ? ' · ' + esc(who) : '') + '</span></li>';
     }).join('');
     el.innerHTML = '<div class="kdsp">'
-      + '<div class="row"><h2>' + (data.check.table ? 'Стол ' + esc(data.check.table) : 'Чек ' + esc(data.check.id)) + '</h2>'
+      + '<div class="row"><h2>' + (check.rush ? '<span class="rushtag">СРОЧНО</span> ' : '') + (check.table ? 'Стол ' + esc(check.table) : 'Чек ' + esc(check.id)) + '</h2>'
       + '<span class="muted">' + mmss(data.waitingSec) + ' с момента заказа</span></div>'
-      + head + stations + '<ul>' + units + '</ul>'
+      + due + head + stations + '<ul>' + units + '</ul>'
+      + '<div class="acts">' + rushBtn + ' ' + courses + '</div>'
       + '<p class="muted">Обновляется автоматически</p></div>';
+    var hints = orderHints(order);
+    var body = { ids: hints.ids, table: hints.table, tablet: settings.spotTabletId };
+    var rb = document.getElementById('kdsp-rush');
+    if (rb) rb.onclick = function () {
+      rb.disabled = true;
+      activeUser().then(function (u) {
+        return request('POST', '/api/pos/rush', Object.assign({ rush: !check.rush, by: u ? u.name : 'касса' }, body));
+      }).catch(function (err) { rb.disabled = false; alert(err.message); });
+    };
+    var fires = el.querySelectorAll('[data-fire]');
+    for (var i = 0; i < fires.length; i++) {
+      fires[i].onclick = function (e) {
+        e.target.disabled = true;
+        request('POST', '/api/pos/fire', Object.assign({ course: Number(e.target.getAttribute('data-fire')) }, body))
+          .catch(function (err) { e.target.disabled = false; alert(err.message); });
+      };
+    }
   }
 
   function showOrderStatus() {
@@ -348,6 +374,26 @@
     if (!conn.token || !kdsUrl()) return showPairing(open);
     open();
   });
+
+  // "Table 5 is ready": every portion of an order marked ready on the screens
+  // becomes a Poster notification on this register, addressed to the waiter.
+  var readySince = new Date(Date.now() - 60000).toISOString();
+  var notified = {};
+  function pollReady() {
+    if (!conn.token || !kdsUrl() || !(P.interface && P.interface.showNotification)) return;
+    request('GET', '/api/pos/ready-events?since=' + encodeURIComponent(readySince)).then(function (r) {
+      readySince = r.now || new Date().toISOString();
+      (r.events || []).forEach(function (ev) {
+        if (notified[ev.ticket_id]) return;
+        notified[ev.ticket_id] = true;
+        var title = (ev.table_name ? 'Стол ' + ev.table_name : 'Заказ ' + String(ev.transaction_id).slice(-3)) + ' готов';
+        var opts = { title: title, message: 'Все позиции готовы, можно забирать' + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') };
+        if (ev.waiter_poster_id) opts.waiter = ev.waiter_poster_id;
+        try { P.interface.showNotification(opts); } catch (e) { /* older register */ }
+      });
+    }).catch(function () {});
+  }
+  setInterval(pollReady, 10000);
 
   // A closed check is the moment an order must reach the bar in quick service.
   P.on('afterOrderClose', function (data) {

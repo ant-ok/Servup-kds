@@ -436,6 +436,55 @@ test('the register pings a live screen: the screen answers and shows it', async 
   await page.close();
 });
 
+test('screen: a held course is dimmed with a fire button, rush goes first with a badge, short items get a start hint', async () => {
+  const v = await setupVenue();
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { courses: { 'Кофе': 2 }, accounting: 'off' } });
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin(`/api/admin/products/10/info`, { method: 'PUT', body: { norm_seconds: 600 } });
+  await v.admin(`/api/admin/products/11/info`, { method: 'PUT', body: { norm_seconds: 120 } });
+  const page = await openScreen(v, 'Бар');
+  const a = v.fake.open({ table: '1' }); v.fake.add(a, 10, 1); v.fake.add(a, 11, 1); v.fake.add(a, 12, 1); // мохито 10 мин, негрони 2 мин, латте = 2-я подача
+  const b = v.fake.open({ table: '2', comment: 'срочно' }); v.fake.add(b, 13, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket.rush');
+  const titles = await page.locator('.ticket .table').allTextContents();
+  assert.match(titles[0], /СРОЧНО.*Стол 2/s, 'rush first');
+  const held = page.locator('.ticket:not(.rush) .unit.held');
+  assert.equal(await held.count(), 1);
+  assert.match(await held.textContent(), /Латте.*Подача 2.*ждёт огня/s);
+  assert.match(await page.textContent('.ticket:not(.rush) .t-actions'), /Огонь: подача 2/);
+  assert.match(await page.textContent('.ticket:not(.rush) .start-in'), /старт через \d+:\d\d/, 'the 2-minute drink waits for the 10-minute one');
+  // fire course 2 from the screen
+  await page.click('.ticket:not(.rush) .t-actions .fire');
+  await page.click('#confirmYes');
+  await page.waitForFunction(() => document.querySelectorAll('.unit.held').length === 0, null, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  void bar;
+});
+
+test('screen: batch mode shows one row per item across orders; "Made 1" readies the oldest portion', async () => {
+  const v = await setupVenue();
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'off' } });
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'batches' } } });
+  const page = await openScreen(v, 'Бар');
+  const a = v.fake.open({ table: '1' }); v.fake.add(a, 10, 2);
+  const b = v.fake.open({ table: '2' }); v.fake.add(b, 10, 1); v.fake.add(b, 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.batch');
+  const rows = await page.locator('.batch').allTextContents();
+  assert.equal(rows.length, 2);
+  assert.match(rows[0], /3.*Мохито.*Стол 1 ×2, Стол 2/s);
+  await page.click('.batch .one');
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = 'ready'`, [v.acc.id])).rows[0].n === 1, { timeout: 5000 });
+  await page.waitForFunction(() => /^2/.test(document.querySelector('.batch .b-n')?.textContent ?? ''), null, { timeout: 5000 });
+  await page.click('.batch .all');
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = 'ready' AND name = 'Мохито'`, [v.acc.id])).rows[0].n === 3, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('phone: no horizontal scrolling, one column', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар', { width: 375, height: 740 });

@@ -39,7 +39,7 @@ export async function makers(q) {
         count(*) FILTER (WHERE ${CREDITED} AND u.rate IS NULL)           AS without_rate,
         count(*) FILTER (WHERE u.made_then_removed)                      AS made_then_removed,
         round(avg(extract(epoch FROM u.ready_at - u.taken_at)) FILTER (WHERE ${CREDITED}))   AS avg_make_sec,
-        round(avg(extract(epoch FROM u.ready_at - u.created_at)) FILTER (WHERE ${CREDITED})) AS avg_total_sec,
+        round(avg(extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) FILTER (WHERE ${CREDITED})) AS avg_total_sec,
         count(DISTINCT u.transaction_id) FILTER (WHERE ${CREDITED})      AS checks,
         string_agg(DISTINCT s.name, ', ')                                AS stations,
         round(100.0 * count(*) FILTER (WHERE ${CREDITED} AND u.ready_at - u.taken_at <= make_interval(secs => pi.norm_seconds))
@@ -92,8 +92,8 @@ export async function stations(q) {
   const { rows } = await query(
     `SELECT s.id, s.name,
         count(*) FILTER (WHERE ${CREDITED})                                                     AS portions,
-        round(avg(extract(epoch FROM u.ready_at - u.created_at)) FILTER (WHERE ${CREDITED}))   AS avg_total_sec,
-        round(percentile_cont(0.9) WITHIN GROUP (ORDER BY extract(epoch FROM u.ready_at - u.created_at))
+        round(avg(extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) FILTER (WHERE ${CREDITED}))   AS avg_total_sec,
+        round(percentile_cont(0.9) WITHIN GROUP (ORDER BY extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at)))
               FILTER (WHERE ${CREDITED}))                                                       AS p90_total_sec,
         COALESCE(sum(u.rate) FILTER (WHERE ${CREDITED}), 0)                                     AS earned,
         count(DISTINCT u.ready_by)                                                              AS people
@@ -108,7 +108,7 @@ export async function products(q) {
   const { rows } = await query(
     `SELECT u.poster_product_id AS product_id, u.name, s.name AS station,
         count(*) FILTER (WHERE ${CREDITED})                                                     AS portions,
-        round(avg(extract(epoch FROM u.ready_at - u.created_at)) FILTER (WHERE ${CREDITED}))   AS avg_total_sec,
+        round(avg(extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) FILTER (WHERE ${CREDITED}))   AS avg_total_sec,
         count(*) FILTER (WHERE u.made_then_removed)                                            AS made_then_removed,
         max(u.rate)                                                                            AS rate,
         max(pi.norm_seconds)                                                                   AS norm_sec,
@@ -131,7 +131,7 @@ export async function details(q) {
     `SELECT u.id, u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.status, u.made_then_removed,
         u.name, u.modifiers, u.qty, u.rate, s.name AS station, t.poster_transaction_id AS check_id, t.table_name,
         t.waiter_name AS sold_by, tb.name AS taken_by, rb.name AS made_by, sb.name AS served_by,
-        round(extract(epoch FROM u.ready_at - u.created_at)) AS total_sec
+        round(extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) AS total_sec
      FROM units u
      JOIN transactions t ON t.id = u.transaction_id
      JOIN tickets tk ON tk.id = u.ticket_id
@@ -162,8 +162,8 @@ export async function anomalies(q) {
     `SELECT u.id, u.name, s.name AS station, u.status, u.created_at, tb.name AS taken_by, t.table_name, t.poster_transaction_id AS check_id
      FROM units u JOIN transactions t ON t.id = u.transaction_id
      LEFT JOIN stations s ON s.id = u.station_id LEFT JOIN employees tb ON tb.id = u.taken_by
-     WHERE u.account_id = $1 AND u.status IN ('new','taken') AND u.created_at >= $2 AND u.created_at < $3
-       AND u.created_at < now() - interval '30 minutes' ORDER BY u.created_at`, args)).rows;
+     WHERE u.account_id = $1 AND u.status IN ('new','taken') AND u.fired_at IS NOT NULL AND u.created_at >= $2 AND u.created_at < $3
+       AND u.fired_at < now() - interval '30 minutes' ORDER BY u.created_at`, args)).rows;
   const intercepted = (await query(
     `SELECT a.at, a.action, a.unit_id, u.name, e.name AS by_name, prev.name AS from_name
      FROM audit_log a JOIN units u ON u.id = a.unit_id

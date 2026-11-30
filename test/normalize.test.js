@@ -69,6 +69,20 @@ test('normalizeTransaction without history: sentCount unknown, no register', () 
   assert.equal(t.status, 1, 'missing status defaults to open');
 });
 
+test('dueTime: delivery time from the check history, only for delivery/takeaway and only when later than the order', () => {
+  const base = { transaction_id: '5', date_start: '2026-11-29 12:00:00', products: [{ product_id: '1', num: '1', guestNumber: 2 }] };
+  const hist = (dt) => [{ type_history: 'open', time: '1', spot_tablet_id: '1' }, { type_history: 'changedeliveryinfo', time: '2', value_text: { deliveryTime: dt } }];
+  const tz = { timeZone: 'Europe/Tallinn' };
+  const d = n.normalizeTransaction({ ...base, service_mode: '3', history: hist('2026-11-29 12:40:00') }, tz);
+  assert.equal(d.dueAt.toISOString(), '2026-11-29T10:40:00.000Z');
+  assert.equal(d.products[0].guestNumber, 2, 'guest number per line');
+  assert.equal(n.normalizeTransaction({ ...base, service_mode: '1', history: hist('2026-11-29 12:40:00') }, tz).dueAt, null, 'dine-in: no due time');
+  assert.equal(n.normalizeTransaction({ ...base, service_mode: '2', history: hist('2026-11-29 12:01:00') }, tz).dueAt, null, 'the opening time Poster writes by default is not a due time');
+  assert.equal(n.normalizeTransaction({ ...base, service_mode: '3' }, tz).dueAt, null);
+  const two = n.normalizeTransaction({ ...base, service_mode: '3', history: [...hist('2026-11-29 12:40:00'), ...hist('2026-11-29 13:10:00').slice(1)] }, tz);
+  assert.equal(two.dueAt.toISOString(), '2026-11-29T11:10:00.000Z', 'the latest change wins');
+});
+
 test('catalog product: variants, dish modifiers, photo, cooking time, description', () => {
   const p = n.normalizeCatalogProduct({
     product_id: '9', product_name: 'Паста', category_name: 'Горячее', workshop: '2', hidden: '1',

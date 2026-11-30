@@ -105,6 +105,88 @@ test('merge window 0: every poll with new items is its own card', async () => {
   } finally { await setSetting('round_merge_sec', 90); }
 });
 
+test('courses by category: the main course waits for fire, the starter starts; fire from a screen, then auto-fire', async () => {
+  await setSetting('courses', { 'Кухня': 2 });
+  try {
+    // the bar preset has no kitchen station: add one so the burger has somewhere to go
+    await db.query(`INSERT INTO stations (account_id, name, kind) VALUES ($1, 'Кухня', 'prep')`, [v.accountId]);
+    await v.engine.loadStations();
+    const id = v.fake.open({ table: '4' });
+    v.fake.add(id, 10, 1); // Мохито: course 1
+    v.fake.add(id, 20, 1); // Бургер: category Кухня -> course 2, held
+    await poll();
+    const us = await unitsOf(v, id);
+    const byName = Object.fromEntries(us.map((u) => [u.name, u]));
+    assert.equal(byName['Мохито'].course, 1); assert.ok(byName['Мохито'].fired_at, 'course 1 fires at once');
+    assert.equal(byName['Бургер'].course, 2); assert.equal(byName['Бургер'].fired_at, null, 'course 2 is held');
+    // the summary does not count a held portion as "to make"
+    const sum = await (await import('../src/kitchen.js')).getSummary(v.device, null);
+    assert.deepEqual(sum.items.map((i) => i.name), ['Мохито']);
+    // fire course 2 explicitly
+    const r = await units.fireCourse({ accountId: v.accountId, transactionId: byName['Бургер'].transaction_id, course: 2 });
+    assert.deepEqual(r, { fired: 1, course: 2 });
+    assert.ok((await unitsOf(v, id)).find((u) => u.name === 'Бургер').fired_at);
+    // a check with mains only starts at once
+    const id2 = v.fake.open({ table: '6' }); v.fake.add(id2, 20, 1); await poll();
+    assert.ok((await unitsOf(v, id2))[0].fired_at, 'the lowest course present fires');
+    // auto-fire: course 2 starts by itself 1 minute after course 1 is ready
+    await setSetting('course_auto_fire_min', 1);
+    const id3 = v.fake.open({ table: '8' }); v.fake.add(id3, 10, 1); v.fake.add(id3, 20, 1); await poll();
+    const u3 = await unitsOf(v, id3);
+    const starter = u3.find((u) => u.name === 'Мохито');
+    await db.query(`UPDATE units SET status = 'ready', ready_at = now() - interval '30 seconds' WHERE id = $1`, [starter.id]);
+    assert.deepEqual(await units.autoFireCourses(), [], 'too early');
+    await db.query(`UPDATE units SET ready_at = now() - interval '2 minutes' WHERE id = $1`, [starter.id]);
+    assert.deepEqual(await units.autoFireCourses(), [v.accountId]);
+    assert.ok((await unitsOf(v, id3)).find((u) => u.name === 'Бургер').fired_at, 'auto-fired');
+  } finally { await setSetting('courses', {}); await setSetting('course_auto_fire_min', 0); await db.query(`UPDATE stations SET active = false WHERE account_id = $1 AND name = 'Кухня'`, [v.accountId]); await v.engine.loadStations(); }
+});
+
+test('rush: a word in the check comment flags the order; the register can clear it; a new comment flags it again', async () => {
+  const id = v.fake.open({ table: '9', comment: 'СРОЧНО, гость спешит' });
+  v.fake.add(id, 10, 1);
+  await poll();
+  const tx = async () => (await db.query('SELECT id, rush, rush_by FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2', [v.accountId, id])).rows[0];
+  assert.deepEqual([(await tx()).rush, (await tx()).rush_by], [true, 'comment']);
+  assert.equal((await board(v.device))[0].rush, true, 'the board carries the flag');
+  await units.setRush({ accountId: v.accountId, transactionId: (await tx()).id, rush: false, by: 'Анна' });
+  await poll();
+  assert.equal((await tx()).rush, false, 'cleared, and an unchanged comment does not re-flag');
+  v.fake.transactions.get(String(id)).transaction_comment = 'срочно!!';
+  await poll();
+  assert.equal((await tx()).rush, true, 'a changed comment with the word flags again');
+  const plain = v.fake.open({ table: '10', comment: 'без лука' }); v.fake.add(plain, 10, 1); await poll();
+  assert.equal((await board(v.device)).find((t) => t.table_name === '10').rush, false);
+});
+
+test('due time: a delivery check carries its delivery time onto the board', async () => {
+  const id = v.fake.open({ table: '12' }); v.fake.add(id, 10, 1);
+  const raw = v.fake.transactions.get(String(id));
+  raw.service_mode = '3';
+  const due = Date.now() + 25 * 60000;
+  raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now()), value_text: { deliveryTime: String(due) } });
+  await poll();
+  const tk = (await board(v.device)).find((t) => t.table_name === '12');
+  assert.ok(Math.abs(new Date(tk.due_at) - due) < 1000, 'due_at on the board');
+  const dine = v.fake.open({ table: '13' }); v.fake.add(dine, 10, 1); await poll();
+  assert.equal((await board(v.device)).find((t) => t.table_name === '13').due_at, null);
+});
+
+test('ready events for the register: an order whose every fired portion is ready, once, addressed to the waiter', async () => {
+  const ivan = await staff(v, 'Иван', '1111');
+  const since = new Date();
+  const id = v.fake.open({ table: '11', waiter: 1 }); v.fake.add(id, 10, 2); await poll();
+  const us = await unitsOf(v, id);
+  await act(ivan, 'ready', [us[0].id]);
+  assert.deepEqual(await units.readyEvents(v.accountId, { since }), [], 'half ready: nothing yet');
+  await act(ivan, 'ready', [us[1].id]);
+  const ev = await units.readyEvents(v.accountId, { since });
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].table_name, '11');
+  assert.equal(ev[0].waiter_poster_id, 1);
+  assert.deepEqual(await units.readyEvents(v.accountId, { since: new Date() }), [], 'not repeated after the moment passes');
+});
+
 test('a fully made card is not reopened by a late item: it gets a new card', async () => {
   const id = v.fake.open();
   v.fake.add(id, 10, 1);

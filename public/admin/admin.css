@@ -74,6 +74,9 @@ label.inline { display: flex; gap: 8px; align-items: center; }
 .field input[type=checkbox] { width: auto; }
 .field label.inline { font-weight: 500; }
 .field.wide { grid-column: 1 / -1; }
+.course-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 16px; }
+.course-map label { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.course-map select { width: 150px; }
 .save-bar { position: sticky; bottom: 0; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(4px); padding: 10px 0 6px; display: flex; gap: 10px; align-items: center; }
 
 /* ---- overview ---- */

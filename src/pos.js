@@ -31,7 +31,7 @@ export async function orderStatus(accountId, hints) {
   const t = await findCheck(accountId, hints);
   if (!t) return { found: false };
   const units = (await query(
-    `SELECT u.id, u.name, u.modifiers, u.status, u.created_at, u.ready_at, s.name AS station,
+    `SELECT u.id, u.name, u.modifiers, u.status, u.created_at, u.ready_at, u.course, u.fired_at, u.guest_number, s.name AS station,
             tb.name AS taken_by, rb.name AS ready_by, tk.served_at, sb.name AS served_by
      FROM units u JOIN tickets tk ON tk.id = u.ticket_id
      LEFT JOIN stations s ON s.id = u.station_id
@@ -52,9 +52,17 @@ export async function orderStatus(accountId, hints) {
   }
   const ready = units.filter((u) => u.status === 'ready').length;
   const first = units.reduce((m, u) => (!m || u.created_at < m ? u.created_at : m), null);
+  const courses = new Map();
+  for (const u of units) {
+    const cs = courses.get(u.course) ?? { course: u.course, total: 0, ready: 0, fired: false };
+    cs.total++; if (u.status === 'ready') cs.ready++; if (u.fired_at) cs.fired = true;
+    courses.set(u.course, cs);
+  }
   return {
     found: true,
-    check: { id: t.poster_transaction_id, table: t.table_name, waiter: t.waiter_name, status: t.status },
+    check: { id: t.poster_transaction_id, txId: t.id, table: t.table_name, waiter: t.waiter_name, waiterPosterId: t.waiter_poster_id, status: t.status,
+      rush: !!t.rush, rushBy: t.rush_by, dueAt: t.due_at },
+    courses: [...courses.values()].sort((a, b) => a.course - b.course),
     total: units.length,
     ready,
     allReady: units.length > 0 && ready === units.length,
@@ -63,6 +71,6 @@ export async function orderStatus(accountId, hints) {
     waitingSec: first ? Math.round((Date.now() - new Date(first)) / 1000) : 0,
     stations: [...stations.values()],
     units: units.map((u) => ({ name: u.name, modifiers: u.modifiers, status: u.status, station: u.station,
-      takenBy: u.taken_by, readyBy: u.ready_by })),
+      takenBy: u.taken_by, readyBy: u.ready_by, course: u.course, held: !u.fired_at, guest: u.guest_number })),
   };
 }
