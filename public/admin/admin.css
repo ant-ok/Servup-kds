@@ -72,3 +72,5 @@ td.err { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-spac
 .screen-row b { min-width: 140px; }
 .in-poster #logout { display: none; }
 @media print { header, nav, .banner, .wizard .nav, .wizard .steps, #toast { display: none !important; } }
+.wizard h3 { font-size: 15px; color: var(--muted); margin: 14px 0 8px; font-weight: 600; }
+.choices.acc .choice.sel { background: #eef3ff; }

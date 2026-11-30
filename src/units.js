@@ -34,6 +34,23 @@ export async function startSession(pin, device) {
   });
 }
 
+// Classic KDS: the screen itself is the maker. One technical employee per
+// device ("Экран: Кухня"), created on first use; allowed only when the venue
+// keeps no per-person accounting.
+export async function startDeviceSession(device) {
+  const settings = await getSettings(device.account_id);
+  if (settings.accounting !== 'off') throw new ActionError('В этом заведении вход по PIN', 403);
+  return tx(async (c) => {
+    let emp = (await c.query('SELECT id, name FROM employees WHERE account_id = $1 AND device_id = $2', [device.account_id, device.id])).rows[0];
+    if (!emp) {
+      emp = (await c.query(
+        `INSERT INTO employees (account_id, name, role_name, kds_access, device_id) VALUES ($1, $2, 'screen', true, $3) RETURNING id, name`,
+        [device.account_id, `Экран: ${device.name}`.slice(0, 80), device.id])).rows[0];
+    }
+    return openSession(c, emp, device, 'screen_login');
+  });
+}
+
 // Inside the Poster register the cashier is already signed in to Poster: the
 // paired register vouches for them, so no PIN. The employee comes from the
 // Poster user id (synced from Poster) or is created from the name given.

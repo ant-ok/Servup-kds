@@ -336,6 +336,16 @@ async function onRowTap(group) {
   const ids = group.map((x) => x.id);
   const what = `«${u.name}»${group.length > 1 ? ` ×${group.length}` : ''}`;
   if (u.status === 'cancelled') return;
+  if (CLASSIC()) {
+    const me = currentStaff();
+    if (!me) return toast(t('offline'));
+    if (u.status === 'ready') {
+      const age = (Date.now() + state.serverOffset - new Date(u.ready_at)) / 1000;
+      if (age > state.settings.undoWindowSec) return toast(t('undoLate'));
+      return enqueue('undo', ids, me);
+    }
+    return enqueue('ready', ids, me);
+  }
   if (u.status === 'new') {
     // Fry, drinks: one tap is "ready". Long dishes: first tap is "took it".
     if (state.station.display?.tap_mode === 'ready') {
@@ -489,15 +499,16 @@ function unitRow(group, { expo }) {
   li.className = `unit ${u.status}${u.taken_by === state.current ? ' mine' : ''}${group.some((x) => pend.has(x.id)) ? ' pending' : ''}`;
   const who = u.status === 'ready' ? t('readyBy', { name: u.ready_by_name }) : u.status === 'taken' ? t('took', { name: u.taken_by_name })
     : u.status === 'cancelled' ? t('cancel') : (expo ? t('waits') : '');
-  const qty = Number(u.qty) !== 1 ? ` × ${u.qty}` : '';
-  const count = group.length > 1 ? `<span class="count">×${group.length}</span>` : '';
+  const n = group.length * (Number(u.qty) || 1);
+  const qty = '';
+  const count = n > 1 ? `<span class="count">${n}×</span>` : '';
   const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
   const mod = u.modifiers ? `<span class="mod${/^\s*(без|-)/i.test(u.modifiers) ? ' minus' : ''}">${esc(u.modifiers)}</span>` : '';
   // "norm" mode shows the per-portion timer against the norm; "guest" mode keeps one number on the card.
   const timer = u.status === 'taken' && u.taken_at && state.station.display?.wait_display === 'norm'
     ? `<span class="rtimer" data-taken="${esc(u.taken_at)}" data-norm="${u.norm_seconds ?? ''}"></span>` : '';
   if (state.filterKey && u.item_key === state.filterKey) li.classList.add('hl');
-  const meta = `${who ? `<span class="who">${esc(who)}</span>` : ''}${timer}${station}`;
+  const meta = `${who && !(CLASSIC() && u.status !== 'cancelled') ? `<span class="who">${esc(who)}</span>` : ''}${timer}${station}`;
   li.innerHTML = `<span class="box"></span><span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
   li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); };
   if (!expo) li.onclick = () => onRowTap(group);
@@ -517,6 +528,7 @@ function ticketTitle(tk) {
   if (state.quickService) return t('order', { n: orderNo(tk) });
   return tk.table_name ? t('table', { t: tk.table_name }) : t('check', { n: tk.transaction_id });
 }
+const CLASSIC = () => state.settings.accounting === 'off';
 const ageSec = (tk) => (Date.now() + state.serverOffset - new Date(tk.created_at)) / 1000;
 const isOverdue = (tk) => ageSec(tk) >= state.settings.criticalMinutes * 60;
 
@@ -533,12 +545,14 @@ function render() {
   renderStrip(active);
 
   board.innerHTML = '';
+  board.style.gridTemplateColumns = d.columns && d.columns !== 'auto' ? `repeat(${Number(d.columns)}, minmax(0, 1fr))` : '';
   for (const tk of active) {
     const open = tk.units.filter(isOpen);
     const live = tk.units.filter((u) => u.status !== 'cancelled');
     const readyCnt = live.filter((u) => u.status === 'ready').length;
     const card = document.createElement('article');
-    card.className = 'ticket';
+    card.className = `ticket svc${tk.service_mode || 1}`;
+    if (tk.aggregator?.color) card.style.setProperty('--stripe', tk.aggregator.color);
     card.dataset.created = tk.created_at;
     if (expo && live.length && readyCnt === live.length) card.classList.add('all-ready');
     if (state.flash.has(tk.id)) card.classList.add('flash');
@@ -555,6 +569,8 @@ function render() {
       <div class="t-actions"></div>`;
     const ul = card.querySelector('.units');
     for (const g of groupUnits(expo ? live : tk.units)) ul.appendChild(unitRow(g, { expo }));
+    // Classic KDS: the whole header is the "bump" target, like a bump bar key.
+    if (CLASSIC() && !expo && open.length) card.querySelector('.t-head').onclick = () => onAllReady(tk);
 
     const actions = card.querySelector('.t-actions');
     const b = document.createElement('button');
@@ -595,7 +611,7 @@ function render() {
         if (who) marks.set(who, [...(marks.get(who) ?? []), u.id]);
       }
       if (!marks.size) return toast(t('notYours'), 'info');
-      if (await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) for (const [who, ids] of marks) enqueue('undo', ids, who);
+      if (CLASSIC() || await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) for (const [who, ids] of marks) enqueue('undo', ids, who);
     };
     strip.appendChild(d);
   }
@@ -697,6 +713,16 @@ async function start() {
   if (audio?.state === 'suspended' && !EMBED) setTimeout(() => toast(t('touchSound'), 'info'), 1500);
 
   try { Object.assign(state.settings, (await api('/me')).settings); } catch (err) { if (err.code === 'device') return showUnpaired(); }
+  document.documentElement.classList.toggle('classic', CLASSIC());
+  if (CLASSIC() && !posUser) {
+    // Classic KDS: no people, no PIN. The screen itself is the maker.
+    try {
+      const sess = await api('/device-login', {});
+      state.staff = [{ id: sess.employee.id, name: sess.employee.name, token: sess.token, screen: true }];
+      state.current = sess.employee.id;
+      saveStaff(); renderStaff();
+    } catch (err) { toast(err.message); }
+  }
   if (posUser && !state.staff.some((x) => String(x.posterUserId) === String(posUser.id))) {
     try {
       const sess = await api('/pos-login', { poster_user_id: posUser.id, name: posUser.name });

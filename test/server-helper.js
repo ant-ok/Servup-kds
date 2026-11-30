@@ -50,7 +50,7 @@ export async function startServer({ exchangeCode, exchangeManage } = {}) {
 
   // A venue with a fake Poster, a logged-in admin and a bar screen.
   let seq = 0;
-  const venue = async ({ preset = 'bar', name } = {}) => {
+  const venue = async ({ preset = 'bar', name, accounting = 'staff' } = {}) => {
     seq++;
     const p = await platform();
     const token = `t${seq}-${Math.random().toString(36).slice(2, 6)}`;
@@ -58,6 +58,8 @@ export async function startServer({ exchangeCode, exchangeManage } = {}) {
       body: { name: name ?? `Заведение ${seq}`, poster_account: `v${seq}${token.slice(-4)}`, token, password: 'password-123', preset } })).data;
     const admin = client();
     await admin('/api/admin/login', { method: 'POST', body: { account: String(acc.id), password: 'password-123' } });
+    // Most tests exercise the per-person flow (PIN, who took, who made); classic mode is tested on its own.
+    await admin('/api/admin/settings', { method: 'PUT', body: { accounting } });
     const stations = (await admin('/api/admin/stations')).data;
     const fake = fakeFor(token);
     const engine = engines.get(acc.id);

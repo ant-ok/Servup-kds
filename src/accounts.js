@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
   maker_title: 'Сотрудник',       // what the screen calls people: «Бармен», «Повар»...
   release_mode: 'on_add',         // on_add: as soon as it's on the check; on_send: after "send to workshop" in Poster
   quick_service: false,           // fast food: order numbers instead of tables, checks paid at once, pickup screen for guests
+  accounting: 'off',              // off: classic KDS, one tap, no PIN (most venues); staff: who took / who made, PIN per person
 };
 
 // Per-station screen behaviour; the admin edits it, the screen reads it with the board.
@@ -19,11 +20,12 @@ export const STATION_DISPLAY = {
   order: 'oldest',          // oldest: by arrival; late_first: overdue orders jump to the front
   quick_first: false,       // inside a card, short-norm items (beer) above long ones (cocktails)
   summary_open: false,      // the "what to cook" column is always open
+  columns: 'auto',          // fixed number of card columns, or auto by width
   alert_repeat_min: 0,      // 0 = off; otherwise overdue orders beep again every N minutes
   sound: 'on',              // on | off
   wait_display: 'guest',    // guest: one number, how long the guest waits; norm: also "taken / norm"
 };
-export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'] };
+export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'] };
 export function cleanStationDisplay(raw = {}) {
   const out = {};
   for (const [k, def] of Object.entries(STATION_DISPLAY)) {

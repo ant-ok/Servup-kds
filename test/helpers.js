@@ -18,8 +18,11 @@ export async function resetDb() {
 }
 
 // A venue with its own fake Poster account, synced catalog and screens.
-export async function venue({ preset = 'bar', name = 'Тест' } = {}) {
+export async function venue({ preset = 'bar', name = 'Тест', accounting = 'staff' } = {}) {
   const acc = await createAccount({ name, posterAccount: `p${Math.random().toString(36).slice(2, 8)}`, token: 't', preset });
+  // Most tests exercise the per-person flow (PIN, who took, who made).
+  await db.query(`INSERT INTO settings (account_id, key, value) VALUES ($1, 'accounting', $2)
+                  ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value`, [acc.id, JSON.stringify(accounting)]);
   const fake = new FakePoster();
   const engine = new SyncEngine({ accountId: acc.id, poster: fake });
   await engine.syncCatalog();

@@ -202,3 +202,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .embed .ticket { max-width: 720px; }
 .embed .done-strip { padding: 0 10px 10px; }
 .embed .summary { width: 300px; }
+
+/* ---- classic KDS: no people on screen ---- */
+.classic .staff, .classic #addStaff { display: none; }
+.classic .t-head { cursor: pointer; }
+.classic .t-head:active { background: color-mix(in srgb, var(--text) 6%, transparent); }
+/* order type stripe on the left edge: hall / takeaway / delivery / aggregator colour */
+.ticket { border-left: 5px solid var(--stripe, var(--line)); }
+.ticket.svc2 { --stripe: var(--warn); }
+.ticket.svc3 { --stripe: #A78BFA; }
+/* the whole header carries the age colour, readable across the kitchen */
+.ticket.warn .t-head { background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.ticket.crit .t-head { background: color-mix(in srgb, var(--crit) 24%, transparent); }
+.unit .count { font: 800 calc(16px * var(--scale)) var(--mono); color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); padding: 1px 7px; border-radius: 6px; margin-right: 8px; }
+.unit.ready .count { color: var(--muted); background: transparent; }

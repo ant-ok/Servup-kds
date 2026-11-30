@@ -114,15 +114,20 @@ const csvLink = (kind, extra) => `<a href="/api/admin/reports/${kind}?${qs({ ...
 // ---- first-run wizard: type → stations → staff PINs → screens → done ----------
 let setupStep = 0;
 let setupChosen = null;
-const STEPS = ['Тип заведения', 'Станции', 'Сотрудники', 'Экраны', 'Готово'];
+let setupAccounting = 'off';
+const STEP_NAMES = { 0: 'Тип заведения', 1: 'Станции', 2: 'Сотрудники', 3: 'Экраны', 4: 'Готово' };
+const stepList = () => (setupAccounting === 'off' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4]);
 function wizardFrame(title, lead) {
   const w = document.createElement('section');
   w.className = 'card wizard';
-  w.innerHTML = `<ul class="steps">${STEPS.map((n, i) => `<li class="${i === setupStep ? 'cur' : i < setupStep ? 'done' : ''}">${i + 1}. ${n}</li>`).join('')}</ul>
+  const steps = stepList();
+  w.innerHTML = `<ul class="steps">${steps.map((n, i) => `<li class="${n === setupStep ? 'cur' : n < setupStep ? 'done' : ''}">${i + 1}. ${STEP_NAMES[n]}</li>`).join('')}</ul>
     <h2>${title}</h2><p class="lead">${lead}</p><div class="body"></div><div class="nav"></div>`;
   return w;
 }
 const goStep = (n) => { setupStep = n; render(); window.scrollTo(0, 0); };
+const nextStep = () => { const l = stepList(); goStep(l[Math.min(l.indexOf(setupStep) + 1, l.length - 1)]); };
+const prevStep = () => { const l = stepList(); goStep(l[Math.max(l.indexOf(setupStep) - 1, 0)]); };
 views.setup = async () => {
   const view = $('view');
   view.innerHTML = '';
@@ -132,12 +137,17 @@ views.setup = async () => {
     const types = [['fastfood', 'Фастфуд', 'Кухня и выдача. Номера заказов вместо столов, «С собой / В зале», телевизор для гостей.'],
       ['restaurant', 'Ресторан', 'Кухня, бар и раздача. Раздача видит заказ целиком и отмечает, кто отдал.'],
       ['bar', 'Бар', 'Один экран на баре: кто взял, кто сделал.']];
-    w.querySelector('.body').innerHTML = `<div class="choices">${types.map(([k, t, d]) => `<button type="button" class="choice ${setupChosen === k ? 'sel' : ''}" data-preset="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+    setupAccounting = st.accounting ?? 'off';
+    w.querySelector('.body').innerHTML = `<h3>Как отмечать</h3><div class="choices acc">
+        <button type="button" class="choice ${setupAccounting === 'off' ? 'sel' : ''}" data-acc="off"><b>Классический KDS</b><span>Одно касание: позиция готова. Касание по шапке: весь заказ. Без PIN и без вопросов. Так работает большинство.</span></button>
+        <button type="button" class="choice ${setupAccounting === 'staff' ? 'sel' : ''}" data-acc="staff"><b>С учётом сотрудников</b><span>Каждый входит по PIN, экран записывает, кто взял и кто приготовил. Для сдельной оплаты и контроля.</span></button>
+      </div><h3>Тип заведения</h3><div class="choices">${types.map(([k, t, d]) => `<button type="button" class="choice ${setupChosen === k ? 'sel' : ''}" data-preset="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
+    w.querySelectorAll('[data-acc]').forEach((b) => { b.onclick = () => { setupAccounting = b.dataset.acc; w.querySelectorAll('[data-acc]').forEach((x) => x.classList.toggle('sel', x === b)); }; });
     w.querySelectorAll('[data-preset]').forEach((b) => {
       b.onclick = run(async () => {
         setupChosen = b.dataset.preset;
-        try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen } }); }
-        catch (err) { if (!/уже проходили/.test(err.message)) throw err; toast(err.message); }
+        try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen, accounting: setupAccounting } }); }
+        catch (err) { if (!/уже проходили/.test(err.message)) throw err; toast(err.message); await api('/settings', { method: 'PUT', body: { accounting: setupAccounting } }); }
         stationsCache = await api('/stations');
         goStep(1);
       });
@@ -159,10 +169,10 @@ views.setup = async () => {
       ${unrouted.length ? `<p class="error">Цеха без экрана: ${esc(unrouted.map((x) => x.name).join(', '))}. Их позиции не покажутся нигде. Во вкладке «Станции» отметьте их у нужной станции.</p>` : ''}
       <p class="muted">Экраны: ${stations.map((s) => `<b>${esc(s.name)}</b>${s.kind === 'expo' ? ' (раздача)' : ''}`).join(', ')}.</p>`;
     w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="refresh">Обновить</button> <button class="light" id="manual">Настроить вручную</button> <button class="big" id="next">Всё верно, дальше</button></span>`;
-    w.querySelector('#back').onclick = () => goStep(0);
+    w.querySelector('#back').onclick = prevStep;
     w.querySelector('#refresh').onclick = () => render();
     w.querySelector('#manual').onclick = () => { tab = 'stations'; render(); };
-    w.querySelector('#next').onclick = () => goStep(2);
+    w.querySelector('#next').onclick = nextStep;
     view.appendChild(w);
     return;
   }
@@ -174,9 +184,9 @@ views.setup = async () => {
       ${emps.length ? '' : '<p class="muted">Сотрудники из Poster ещё не загрузились. Нажмите «Обновить» через минуту или добавьте человека во вкладке «Сотрудники».</p>'}
       <div id="pinsOut"></div>`;
     w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="refresh">Обновить</button> <button class="big" id="pins">Выдать PIN</button> <button class="light" id="next">Дальше</button></span>`;
-    w.querySelector('#back').onclick = () => goStep(1);
+    w.querySelector('#back').onclick = prevStep;
     w.querySelector('#refresh').onclick = () => render();
-    w.querySelector('#next').onclick = () => goStep(3);
+    w.querySelector('#next').onclick = nextStep;
     w.querySelector('#pins').onclick = run(async () => {
       const ids = [...w.querySelectorAll('input:checked')].map((i) => Number(i.value));
       const rows = await api('/setup/pins', { method: 'POST', body: { ids } });
@@ -190,7 +200,7 @@ views.setup = async () => {
   }
   if (setupStep === 3) {
     const stations = await api('/stations');
-    const w = wizardFrame('Планшеты', `На каждом планшете откройте <b>${esc(location.origin)}/kds/</b> и введите код своей станции. Код действует 15 минут и один раз. Дальше экран привязан к станции навсегда.`);
+    const w = wizardFrame('Планшеты', `На каждом планшете откройте <b>${esc(location.origin)}/kds/</b> и введите код своей станции. Код действует 15 минут и один раз. Дальше экран привязан к станции навсегда.${setupAccounting === 'off' ? ' PIN никому не нужен: экран работает сразу.' : ''}`);
     w.querySelector('.body').innerHTML = stations.map((s) => `<div class="screen-row"><b>${esc(s.name)}</b><button class="light" data-code="${s.id}" data-name="${esc(s.name)}">Получить код</button><span class="out" id="out${s.id}"></span></div>`).join('')
       + (st.quickService ? `<div class="screen-row"><b>ТВ для гостей</b><button class="light" id="tvLink">Ссылка на экран выдачи</button><span id="tvOut"></span></div>` : '');
     w.querySelectorAll('[data-code]').forEach((b) => {
@@ -204,8 +214,8 @@ views.setup = async () => {
       $('tvOut').innerHTML = `<code>${esc(`${location.origin}/pickup/#k=${token}`)}</code> <span class="muted">откройте на телевизоре</span>`;
     }));
     w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="big" id="next">Дальше</button>`;
-    w.querySelector('#back').onclick = () => goStep(2);
-    w.querySelector('#next').onclick = () => goStep(4);
+    w.querySelector('#back').onclick = prevStep;
+    w.querySelector('#next').onclick = nextStep;
     view.appendChild(w);
     return;
   }
@@ -217,7 +227,7 @@ views.setup = async () => {
     <li><b>Настройки экрана:</b> одно или два касания, порядок заказов, звуки, вкладка «Станции».</li>
     <li><b>Пароль админки:</b> задайте во вкладке «Настройки», чтобы входить без Poster.</li></ul>`;
   w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="big" id="done">Открыть отчёты</button>`;
-  w.querySelector('#back').onclick = () => goStep(3);
+  w.querySelector('#back').onclick = prevStep;
   w.querySelector('#done').onclick = () => { setupStep = 0; tab = 'reports'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x.dataset.tab === 'reports')); render(); };
   view.appendChild(w);
 };
@@ -576,6 +586,9 @@ views.settings = async () => {
       <span>Формат заведения</span><select id="quick">
         <option value="0" ${st.quick_service ? '' : 'selected'}>Зал: столы, официанты</option>
         <option value="1" ${st.quick_service ? 'selected' : ''}>Фастфуд: номера заказов, оплата сразу, экран выдачи</option></select>
+      <span>Учёт по сотрудникам</span><select id="accounting">
+        <option value="off" ${st.accounting === 'off' ? 'selected' : ''}>Классический KDS: одно касание = готово, без PIN</option>
+        <option value="staff" ${st.accounting !== 'off' ? 'selected' : ''}>С учётом: кто взял и кто приготовил, вход по PIN</option></select>
       <span>Как экран называет сотрудников</span><input id="maker" value="${esc(st.maker_title ?? 'Сотрудник')}" placeholder="Бармен / Повар / Сотрудник">
       <span>Жёлтый через, мин</span><input type="number" id="warn" value="${st.warn_minutes}">
       <span>Красный через, мин</span><input type="number" id="crit" value="${st.critical_minutes}">
@@ -594,6 +607,7 @@ views.settings = async () => {
       warn_minutes: Number(c.querySelector('#warn').value), critical_minutes: Number(c.querySelector('#crit').value),
       ready_visible_seconds: Number(c.querySelector('#vis').value), day_start_hour: Number(c.querySelector('#dsh').value),
       credit_made_then_removed: c.querySelector('#credit').checked, maker_title: c.querySelector('#maker').value.trim() || 'Сотрудник',
+      accounting: c.querySelector('#accounting').value,
       release_mode: c.querySelector('#release').value, quick_service: c.querySelector('#quick').value === '1',
     } });
     const pwd = c.querySelector('#pwd').value;
@@ -638,6 +652,7 @@ function displayForm(stn) {
   const chk = (key, label) => `<label class="inline"><input type="checkbox" data-disp="${stn.id}:${key}" ${d[key] ? 'checked' : ''}> ${label}</label>`;
   return `<details class="disp"><summary>Как работает экран этой станции</summary>
     <div class="kv">
+      <span>Колонок карточек</span>${sel('columns', [['auto', 'По ширине экрана'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']])}
       <span>Отметка позиции</span>${sel('tap_mode', [['take_ready', 'Два касания: «взял», потом «готово» (кухня)'], ['ready', 'Одно касание = «готово» (фри, напитки)']])}
       <span>Порядок заказов</span>${sel('order', [['oldest', 'По времени прихода'], ['late_first', 'Просроченные первыми']])}
       <span>Время на карточке</span>${sel('wait_display', [['guest', 'Одна цифра: сколько ждёт гость'], ['norm', 'Плюс таймер позиции к норме']])}
@@ -646,7 +661,7 @@ function displayForm(stn) {
     </div>
     <p>${chk('quick_first', 'Быстрые позиции сверху (пиво над коктейлями — по норме времени)')}<br>
        ${chk('summary_open', 'Сводка «сколько всего сделать» открыта всегда')}</p>
-    <p class="muted">Масштаб и язык выбираются на каждом экране отдельно (кнопки в его шапке). Цвета таймера: жёлтый и красный — во вкладке «Настройки».</p>
+    <p class="muted">Масштаб и язык выбираются на каждом экране отдельно (кнопки в его шапке). Цвета таймера: жёлтый и красный — во вкладке «Настройки». В классическом режиме (без учёта по сотрудникам) любая позиция отмечается одним касанием, а касание по шапке карточки закрывает весь заказ.</p>
   </details>`;
 }
 

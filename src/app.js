@@ -12,7 +12,7 @@ import {
 } from './auth.js';
 import { orderStatus } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
-import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError, startPosSession } from './units.js';
+import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -244,7 +244,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({
       device: req.device,
       settings: { warnMinutes: Number(s.warn_minutes), criticalMinutes: Number(s.critical_minutes),
-        undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title },
+        undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
+        accounting: s.accounting === 'off' ? 'off' : 'staff' },
       health: engines.health(req.device.account_id),
     });
   });
@@ -272,6 +273,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json(s);
   });
 
+  // Classic KDS: the screen signs in as itself, no PIN (venue setting accounting=off).
+  kds.post('/device-login', async (req, res) => res.json(await startDeviceSession(req.device)));
   // The register's cashier, already signed in to Poster: no PIN.
   kds.post('/pos-login', async (req, res) => {
     const b = req.body ?? {};
@@ -368,7 +371,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const settings = await getSettings(a);
     res.json({
       account: req.account, health: engines.health(a), counts, posterConnected: acc.connected, hasPassword: acc.has_password,
-      setupDone: settings.setup_done === true, quickService: settings.quick_service === true,
+      setupDone: settings.setup_done === true, quickService: settings.quick_service === true, accounting: settings.accounting === 'off' ? 'off' : 'staff',
       webhookUrl: `${config.publicUrl}/webhooks/poster`,
       // Workshops whose products appear on no screen at all.
       unroutedWorkshops: workshops.filter((w) => !resolver(w.id)).map((w) => w.name),
@@ -396,7 +399,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       for (const [i, [name, kind, group]] of stations.entries()) {
         await c.query('INSERT INTO stations (account_id, name, kind, group_items, sort) VALUES ($1,$2,$3,$4,$5)', [a, name, kind, group, i]);
       }
-      for (const [k, v] of Object.entries({ maker_title: { restaurant: 'Сотрудник', fastfood: 'Повар' }[preset] ?? 'Бармен', quick_service: preset === 'fastfood' })) {
+      const accounting = req.body?.accounting === 'staff' ? 'staff' : req.body?.accounting === 'off' ? 'off' : null;
+      for (const [k, v] of Object.entries({ maker_title: { restaurant: 'Сотрудник', fastfood: 'Повар' }[preset] ?? 'Бармен', quick_service: preset === 'fastfood', ...(accounting ? { accounting } : {}) })) {
         await c.query(`INSERT INTO settings (account_id, key, value) VALUES ($1, $2, $3)
                        ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value`, [a, k, JSON.stringify(v)]);
       }
@@ -459,7 +463,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true });
   });
 
-  const EDITABLE = ['setup_done', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
+  const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
     'release_mode', 'quick_service', 'pickup_minutes', 'aggregators'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
@@ -477,6 +481,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   }
   admin.get('/settings', async (req, res) => res.json(withVenue(await getSettings(A(req)))));
   admin.put('/settings', async (req, res) => {
+    if (req.body?.accounting !== undefined && !['staff', 'off'].includes(req.body.accounting)) {
+      return res.status(400).json({ error: 'accounting: staff или off' });
+    }
     if (req.body?.aggregators !== undefined) {
       const clean = cleanAggregators(req.body.aggregators);
       if (!clean) return res.status(400).json({ error: 'Агрегатор: нужны название, слова для поиска и цвет вида #00AAFF' });

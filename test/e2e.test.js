@@ -109,6 +109,30 @@ test('one-tap station: a single tap marks the portion ready, no "taken" step', a
   await page.close();
 });
 
+test('classic KDS in the browser: no PIN pad, a tap strikes the item, the header bumps the order, the strip brings it back', async () => {
+  const v = await s.venue({ accounting: 'off' });
+  await v.admin(`/api/admin/stations/${v.stations.find((x) => x.name === 'Бар').id}`, { method: 'PATCH', body: { group_items: true } });
+  const page = await openScreen(v, 'Бар');
+  const t9 = v.fake.open({ table: '9' }); v.fake.add(t9, 10, 2); v.fake.add(t9, 11, 1); // "2× Мохито" and a Латте
+  v.fake.add(v.fake.open({ table: '8' }), 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket .unit');
+  assert.equal(await page.locator('#addStaff').isHidden(), true, 'no staff button');
+  assert.match(await page.locator('.ticket .unit .count').first().textContent(), /2×/);
+  await page.click('.ticket .unit');
+  await page.waitForSelector('.unit.ready', { timeout: 5000 });
+  assert.equal(await page.locator('#pinpad').evaluate((e) => e.classList.contains('hidden')), true, 'no PIN asked');
+  assert.equal(await page.locator('.unit.ready .who').count(), 0, 'no names on classic cards');
+  // header tap closes the other order at once
+  await page.locator('.ticket').nth(1).locator('.t-head').click();
+  await page.waitForFunction(() => document.querySelectorAll('#board .ticket').length === 1, null, { timeout: 5000 });
+  await page.waitForSelector('.done-strip .done', { timeout: 5000 });
+  await page.click('.done-strip .done'); // no dialog in classic mode
+  await page.waitForFunction(() => document.querySelectorAll('#board .ticket').length === 2, null, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('wrong PIN shows an error and lets you retry', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар');

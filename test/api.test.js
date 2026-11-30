@@ -209,6 +209,34 @@ test('employees: name required, PIN format, duplicate PIN, PIN change ends sessi
   assert.equal(r.status, 401, 'old session is gone after the PIN changed');
 });
 
+test('classic KDS (accounting off): the screen signs in as itself, one tap marks ready, no PIN anywhere', async () => {
+  const v = await s.venue({ accounting: 'off' });
+  const d = await screen(v, 'Бар');
+  const sess = (await d.kds('/api/kds/device-login', { method: 'POST', body: {} })).data;
+  assert.match(sess.employee.name, /^Экран: /);
+  const again = (await d.kds('/api/kds/device-login', { method: 'POST', body: {} })).data;
+  assert.equal(again.employee.id, sess.employee.id, 'one technical employee per screen');
+  assert.equal((await d.kds('/api/kds/me')).data.settings.accounting, 'off');
+  const t = v.fake.open({ table: '4' }); v.fake.add(t, 10, 2); await v.engine.pollOpen();
+  const units = (await d.kds('/api/kds/board')).data.tickets[0].units;
+  const r = await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'classic-1', token: sess.token, action: 'ready', unit_ids: units.map((u) => u.id) } });
+  assert.equal(r.status, 200);
+  const { rows } = await s.db.query('SELECT status, ready_by FROM units WHERE account_id = $1', [v.acc.id]);
+  assert.ok(rows.every((x) => x.status === 'ready' && x.ready_by === sess.employee.id));
+  // reports still have a maker: the screen
+  const rep = (await v.admin(`/api/admin/reports/makers?from=${today()}&to=${today()}`)).data;
+  assert.ok(rep.some((m) => /^Экран: /.test(m.name) && Number(m.portions) >= 2), JSON.stringify(rep));
+  // switch to per-person accounting: the screen sign-in stops working
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'staff' } });
+  assert.equal((await d.kds('/api/kds/device-login', { method: 'POST', body: {} })).status, 403);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'maybe' } })).status, 400);
+  // station columns setting
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { columns: '4' } } });
+  assert.equal((await d.kds('/api/kds/board')).data.station.display.columns, '4');
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { columns: '12' } } })).status, 400);
+});
+
 test('employees without KDS access or inactive cannot sign in on a screen', async () => {
   const v = await s.venue();
   const e = await staff(v, 'Ольга', '5555');
