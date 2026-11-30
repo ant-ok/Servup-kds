@@ -12,7 +12,10 @@ export const DEFAULT_SETTINGS = {
   release_mode: 'on_add',         // on_add: as soon as it's on the check; on_send: after "send to workshop" in Poster
   quick_service: false,           // fast food: order numbers instead of tables, checks paid at once, pickup screen for guests
   accounting: 'off',              // off: classic KDS, one tap, no PIN (most venues); staff: who took / who made, PIN per person
-  round_merge_sec: 90,            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
+  round_merge_sec: 90,
+  courses: {},                    // Poster category name -> course number (1..9); unmapped = 1
+  course_auto_fire_min: 0,        // 0 = off; otherwise the next course fires N min after the previous ones are ready
+  rush_words: 'срочно, rush, vip, kiire', // words in the check comment that flag a rush order            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
 };
 
 // Per-station screen behaviour; the admin edits it, the screen reads it with the board.
@@ -25,8 +28,10 @@ export const STATION_DISPLAY = {
   alert_repeat_min: 0,      // 0 = off; otherwise overdue orders beep again every N minutes
   sound: 'on',              // on | off
   wait_display: 'guest',    // guest: one number, how long the guest waits; norm: also "taken / norm"
+  mode: 'cards',            // cards: one card per order; batches: one row per item across orders (fry, grill)
+  stagger: true,            // "start in m:ss" on short items so everything in a card is ready together
 };
-export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'] };
+export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'], mode: ['cards', 'batches'] };
 export function cleanStationDisplay(raw = {}) {
   const out = {};
   for (const [k, def] of Object.entries(STATION_DISPLAY)) {

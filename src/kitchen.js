@@ -14,7 +14,7 @@ async function stationOf(device) {
 export async function getSummary(device, engine) {
   const stationId = scope(device, await stationOf(device));
   const a = device.account_id;
-  const open = `u.account_id = $1 AND u.status IN ('new','taken') AND u.created_at > now() - interval '24 hours'
+  const open = `u.account_id = $1 AND u.status IN ('new','taken') AND u.fired_at IS NOT NULL AND u.created_at > now() - interval '24 hours'
                 AND ($2::int IS NULL OR u.station_id = $2)`;
   const items = (await query(
     `SELECT u.poster_product_id AS product_id, u.name, u.modifiers, u.item_key,

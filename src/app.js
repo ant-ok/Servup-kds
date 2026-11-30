@@ -10,9 +10,9 @@ import {
   hashPassword, pinAttemptAllowed, pinFailed, pinLookup, newToken, hmac, oauthState, checkOauthState,
   newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed,
 } from './auth.js';
-import { orderStatus } from './pos.js';
+import { orderStatus, findCheck } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
-import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession } from './units.js';
+import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -342,6 +342,17 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     notify(req.device.account_id);
     res.json({ ok: true });
   });
+  // Courses and rush from a screen or the pass (by our transaction id).
+  kds.post('/transactions/:id/fire', async (req, res) => {
+    const r = await fireCourse({ accountId: req.device.account_id, transactionId: Number(req.params.id), course: req.body?.course == null ? null : Number(req.body.course), actor: 'screen', deviceId: req.device.id });
+    notify(req.device.account_id);
+    res.json(r);
+  });
+  kds.post('/transactions/:id/rush', async (req, res) => {
+    const r = await setRush({ accountId: req.device.account_id, transactionId: Number(req.params.id), rush: req.body?.rush !== false, by: req.body?.by ? String(req.body.by).slice(0, 60) : null, deviceId: req.device.id });
+    notify(req.device.account_id);
+    res.json(r);
+  });
 
   app.use('/api/kds', kds);
 
@@ -424,6 +435,30 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     });
     await stationChanged(a);
   }
+  // Rush and courses from the register's order window; ready orders for waiter notifications.
+  const checkFromHints = async (req) => {
+    const b = req.body ?? {};
+    const t = await findCheck(req.device.account_id, { ids: ids(Array.isArray(b.ids) ? b.ids.join(',') : b.ids), table: b.table || null, tablet: b.tablet ?? null, spot: req.device.spot_id ?? null });
+    if (!t) throw new ActionError('KDS пока не видит этот чек', 404);
+    return t;
+  };
+  pos.post('/rush', async (req, res) => {
+    const t = await checkFromHints(req);
+    const r = await setRush({ accountId: req.device.account_id, transactionId: t.id, rush: req.body?.rush !== false, by: req.body?.by ? String(req.body.by).slice(0, 60) : 'касса', deviceId: req.device.id });
+    notify(req.device.account_id);
+    res.json(r);
+  });
+  pos.post('/fire', async (req, res) => {
+    const t = await checkFromHints(req);
+    const r = await fireCourse({ accountId: req.device.account_id, transactionId: t.id, course: req.body?.course == null ? null : Number(req.body.course), actor: 'pos', deviceId: req.device.id });
+    notify(req.device.account_id);
+    res.json(r);
+  });
+  pos.get('/ready-events', async (req, res) => {
+    const since = new Date(String(req.query.since ?? ''));
+    const from = Number.isNaN(since.getTime()) ? new Date(Date.now() - 60000) : since;
+    res.json({ events: await readyEvents(req.device.account_id, { since: from, spotId: req.device.spot_id ?? null }), now: new Date().toISOString() });
+  });
   pos.get('/screens', async (req, res) => res.json({ screens: await screensOf(req.device) }));
   pos.put('/screens/:id/workshops', async (req, res) => {
     if (!Array.isArray(req.body?.workshop_ids)) throw new ActionError('workshop_ids: список цехов', 400);
@@ -531,8 +566,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       const targets = stations.length ? stations : [{ id: null, name: 'экран' }];
       for (const st of targets) {
         await c.query(
-          `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at)
-           VALUES ($1, $2, $3, $4, $5, 0, $6, NULL, 1, now())`,
+          `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, fired_at)
+           VALUES ($1, $2, $3, $4, $5, 0, $6, NULL, 1, now(), now())`,
           [a, tk.id, t.id, st.id, `test:${st.id ?? 0}`, `Пробный заказ — ${st.name}`]);
       }
       await audit(c, { accountId: a, actor: 'admin', action: 'test_order', transactionId: posterId, details: { stations: targets.map((st) => st.name) } });
@@ -668,7 +703,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -692,6 +727,23 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.body?.accounting === 'staff') {
       await query('DELETE FROM kds_sessions WHERE employee_id IN (SELECT id FROM employees WHERE account_id = $1 AND device_id IS NOT NULL)', [A(req)]);
     }
+    if (req.body?.courses !== undefined) {
+      const c = req.body.courses;
+      if (typeof c !== 'object' || c === null || Array.isArray(c)) return res.status(400).json({ error: 'courses: объект «категория → номер подачи»' });
+      const clean = {};
+      for (const [k, v] of Object.entries(c)) {
+        const n = Number(v);
+        if (!Number.isInteger(n) || n < 1 || n > 9) return res.status(400).json({ error: `Подача для «${k}»: число от 1 до 9` });
+        if (n > 1) clean[String(k).slice(0, 120)] = n; // 1 is the default: not stored
+      }
+      req.body.courses = clean;
+    }
+    if (req.body?.course_auto_fire_min !== undefined) {
+      const n = Number(req.body.course_auto_fire_min);
+      if (!Number.isFinite(n) || n < 0 || n > 180) return res.status(400).json({ error: 'Авто-огонь: от 0 до 180 минут' });
+      req.body.course_auto_fire_min = Math.round(n);
+    }
+    if (req.body?.rush_words !== undefined) req.body.rush_words = String(req.body.rush_words).slice(0, 200);
     if (req.body?.round_merge_sec !== undefined) {
       const n = Number(req.body.round_merge_sec);
       if (!Number.isFinite(n) || n < 0 || n > 600) return res.status(400).json({ error: 'Объединение позиций: от 0 до 600 секунд' });
@@ -786,6 +838,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // Poster venues of this account; stations and registers may be tied to one.
   admin.get('/spots', async (req, res) => {
     res.json((await query('SELECT poster_spot_id AS id, name, address FROM spots WHERE account_id = $1 ORDER BY poster_spot_id', [A(req)])).rows);
+  });
+  // Poster categories in the menu, for the course mapping.
+  admin.get('/categories', async (req, res) => {
+    res.json((await query(
+      `SELECT category_name AS name, count(*)::int AS products FROM products WHERE account_id = $1 AND category_name IS NOT NULL AND NOT hidden
+       GROUP BY 1 ORDER BY 1`, [A(req)])).rows);
   });
   admin.get('/workshops', async (req, res) => {
     const resolve = await resolverFor(A(req));

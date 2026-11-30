@@ -3,6 +3,7 @@
 import http from 'node:http';
 import { Server } from 'socket.io';
 import { query } from './db.js';
+import { autoFireCourses } from './units.js';
 import { deviceByToken } from './auth.js';
 import { createApp } from './app.js';
 import { loadPlatformSettings } from './platformSettings.js';
@@ -65,6 +66,10 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
   engines.on('health', onHealth);
 
   // Housekeeping: idempotency keys, expired sessions, old raw webhooks.
+  // Courses that fire by themselves after the previous ones are done.
+  const autoFire = setInterval(() => {
+    autoFireCourses().then((accounts) => accounts.forEach(notify)).catch((err) => console.error('[auto-fire]', err.message));
+  }, 30000);
   const housekeeping = setInterval(() => {
     query(`DELETE FROM applied_ops WHERE created_at < now() - interval '2 days'`).catch(() => {});
     query(`DELETE FROM kds_sessions WHERE expires_at < now()`).catch(() => {});
@@ -74,6 +79,7 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
 
   const close = async () => {
     clearInterval(housekeeping);
+    clearInterval(autoFire);
     for (const t of pending.values()) clearTimeout(t);
     engines.off('changed', onChanged);
     engines.off('health', onHealth);

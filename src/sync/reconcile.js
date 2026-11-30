@@ -16,6 +16,21 @@ const hashProducts = (t, withSent) =>
 
 const norm = (s) => String(s ?? '').trim().toLowerCase();
 
+// "срочно" in the check comment flags the order, in whatever words the venue chose.
+export function rushWords(settings) {
+  return String(settings?.rush_words ?? 'срочно, rush, vip, kiire').split(',').map((w) => norm(w)).filter(Boolean);
+}
+export const isRushComment = (comment, settings) => {
+  const c = norm(comment);
+  return !!c && rushWords(settings).some((w) => c.includes(w));
+};
+// Course of a product by its Poster category ("Горячее" → 2); 1 when unmapped.
+export function courseOf(product, settings) {
+  const map = settings?.courses && typeof settings.courses === 'object' ? settings.courses : {};
+  const n = Number(map[product?.category ?? ''] ?? 1);
+  return Number.isInteger(n) && n >= 1 && n <= 9 ? n : 1;
+}
+
 // Which prep station makes products of a Poster workshop:
 //  1. a station that lists the workshop explicitly;
 //  2. otherwise a station without explicit workshops whose name matches the
@@ -56,7 +71,7 @@ export function stationResolver(stations, workshops) {
 }
 
 // Which lines of the check go to which station, and how many portions of each.
-export function desiredUnits(t, { catalog, stationFor, includeUnknown }) {
+export function desiredUnits(t, { catalog, stationFor, includeUnknown, settings = {} }) {
   const wanted = new Map(); // key -> { productId, stationId, name, modifiers, qtys: [] }
   const unknown = [];
   if (t.status === 3) return { wanted, unknown };
@@ -76,6 +91,8 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown }) {
       stationId,
       name: product?.name ?? line.name ?? `Товар #${line.productId}`,
       modifiers: [modifierName(product, line.modKey, line.modName), line.comment].filter(Boolean).join(' · ') || null,
+      course: courseOf(product, settings),
+      guestNumber: line.guestNumber ?? null,
       qtys: [],
     };
     // Whole portions become separate units; a weighed amount (0.05 l) is one unit.
@@ -95,7 +112,7 @@ export async function reconcileTransaction(client, accountId, t, opts) {
 
   const hash = hashProducts(t, settings.release_mode === 'on_send');
   const prev = (await client.query(
-    'SELECT id, status, products_hash, released_sent, fetched_at FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2', [accountId, t.id],
+    'SELECT id, status, products_hash, released_sent, fetched_at, comment, rush FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2', [accountId, t.id],
   )).rows[0];
   // A snapshot fetched before the one already applied is out of date: skip it.
   if (prev?.fetched_at && fetchedAt && fetchedAt < prev.fetched_at) return { changed: false, created: 0, cancelled: 0, unknown: [], stale: true };
@@ -118,6 +135,12 @@ export async function reconcileTransaction(client, accountId, t, opts) {
     [accountId, t.id, t.status, t.tableName, t.hallName, t.waiterId, t.waiterName, t.spotId, t.tabletId, t.guests,
      t.comment, t.openedAt, t.closedAt, t.sum, t.payedSum, createUnits ? hash : null, t.raw, t.sentCount, fetchedAt],
   )).rows[0].id;
+  // Due time from Poster; a rush word in a new or changed comment flags the order
+  // (clearing it from the register wins until the comment changes again).
+  const rushNow = (prev?.comment ?? null) !== (t.comment ?? null) && isRushComment(t.comment, settings);
+  await client.query(
+    `UPDATE transactions SET due_at = $2, rush = rush OR $3, rush_by = CASE WHEN $3 AND NOT rush THEN 'comment' ELSE rush_by END WHERE id = $1`,
+    [txId, t.dueAt ?? null, rushNow]);
 
   if (t.waiterId) {
     await client.query(
@@ -130,7 +153,7 @@ export async function reconcileTransaction(client, accountId, t, opts) {
   const result = { changed: false, created: 0, cancelled: 0, unknown: [] };
   if (prev && prev.products_hash === hash && !force) return result;
 
-  const { wanted, unknown } = desiredUnits(t, { catalog, stationFor, includeUnknown });
+  const { wanted, unknown } = desiredUnits(t, { catalog, stationFor, includeUnknown, settings });
   result.unknown = unknown;
 
   const existing = (await client.query(
@@ -202,11 +225,19 @@ export async function reconcileTransaction(client, accountId, t, opts) {
       ticket = { id, round };
     }
     const { id: ticketId, round } = ticket;
+    // Courses: the lowest course in this batch starts now; later ones wait for
+    // "fire" (from the register, the pass, a station, or the auto-fire timer).
+    // A later course whose earlier courses are already done starts now too.
+    const firedCourses = new Set((await client.query(
+      `SELECT DISTINCT course FROM units WHERE transaction_id = $1 AND fired_at IS NOT NULL AND status <> 'cancelled'`, [txId])).rows.map((r) => r.course));
+    const lowest = Math.min(...toCreate.map((u) => u.course ?? 1));
     for (const u of toCreate) {
+      const course = u.course ?? 1;
+      const fire = course === lowest || firedCourses.has(course);
       await client.query(
-        `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now],
+        `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, course, fired_at, guest_number)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+        [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now, course, fire ? now : null, u.guestNumber ?? null],
       );
     }
     if (t.sentCount != null) await client.query('UPDATE transactions SET released_sent = $2 WHERE id = $1', [txId, t.sentCount]);

@@ -107,7 +107,7 @@ export class SyncEngine extends EventEmitter {
     const a = this.accountId;
     const { rows } = await query('SELECT * FROM products WHERE account_id = $1', [a]);
     this.catalog = new Map(rows.map((r) => [r.poster_product_id, {
-      id: r.poster_product_id, name: r.name, workshopId: r.workshop_id, modifications: r.modifications,
+      id: r.poster_product_id, name: r.name, workshopId: r.workshop_id, modifications: r.modifications, category: r.category_name,
     }]));
     await this.loadStations();
   }

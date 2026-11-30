@@ -260,3 +260,30 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #settingsBtn { font-size: 16px; padding: 5px 10px; }
 .seg.wrap { flex-wrap: wrap; } .seg.wrap button { flex: 1 1 30%; font-size: 15px; padding: 12px 8px; }
 #soundRows { display: grid; gap: 16px; } #soundRows.hidden { display: none; }
+
+/* ---- rush, courses, stagger, due time, batches ---- */
+.ticket.rush { border-color: var(--crit); box-shadow: inset 4px 0 0 var(--crit); }
+.badge.rush { background: var(--crit); border-color: var(--crit); color: #fff; margin-right: 6px; }
+.unit.held { opacity: .55; cursor: default; }
+.unit.held .box { border-style: dashed; }
+.unit.held .who { color: var(--warn); }
+.unit.later .nm { color: var(--muted); }
+.start-in { font: 600 11px var(--mono); color: var(--muted); padding: 1px 6px; border-radius: 4px; border: 1px dashed var(--line); white-space: nowrap; }
+.start-in.go { color: var(--ok); border-color: var(--ok); border-style: solid; }
+.unit .guest { font: 500 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.t-actions button.fire { background: var(--warn); color: #1a1200; }
+.t-actions button.fire.secondary { background: transparent; color: var(--warn); border: 1px solid var(--warn); margin-top: 6px; }
+.board.batches { grid-template-columns: 1fr; gap: 8px; }
+.batch { display: grid; grid-template-columns: auto 1fr auto auto; gap: 14px; align-items: center; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.batch.rush { border-color: var(--crit); box-shadow: inset 4px 0 0 var(--crit); }
+.batch.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+.batch.crit { border-color: var(--crit); }
+.batch .b-n { font: 800 calc(40px * var(--scale)) var(--mono); min-width: 64px; text-align: center; color: var(--accent); }
+.batch .b-name { font-size: calc(22px * var(--scale)); font-weight: 650; }
+.batch .b-name .mod { display: inline; margin-left: 8px; font-size: calc(15px * var(--scale)); color: var(--warn); }
+.batch .b-for { color: var(--muted); font-size: calc(13px * var(--scale)); margin-top: 2px; }
+.batch .b-act { display: flex; gap: 8px; }
+.batch .b-act button { padding: 14px 18px; font-size: calc(17px * var(--scale)); font-weight: 650; border-radius: 10px; background: var(--ok); color: var(--ok-ink); }
+.batch .b-act button.secondary { background: transparent; color: var(--ok); border: 1px solid var(--ok); }
+.batch-empty { color: var(--muted); text-align: center; padding: 40px 0; font-size: 20px; }
+@media (max-width: 700px) { .batch { grid-template-columns: auto 1fr; } .batch .timer, .batch .b-act { grid-column: 2; justify-self: start; } }

@@ -60,6 +60,8 @@ export function normalizeProductLine(p) {
     modName: first(p, 'modificator_name', 'modification_name'),
     comment,
     workshopId: int(first(p, 'workshop', 'workshop_id')),
+    // Which guest at the table ordered it (0 = not set).
+    guestNumber: int(first(p, 'guestNumber', 'guest_number')) || null,
   };
 }
 
@@ -72,7 +74,29 @@ export function normalizeHistory(t, timeZone = config.timezone) {
     type: String(first(h, 'type_history', 'type') ?? ''),
     time: parseDate(first(h, 'time'), timeZone),
     tabletId: int(first(h, 'spot_tablet_id')),
+    value: h?.value_text && typeof h.value_text === 'object' ? h.value_text : null,
   }));
+}
+
+// Delivery and takeaway: the time the guest expects the order. Poster writes it
+// into the check's history ("changedeliveryinfo"); dine-in checks carry the
+// opening time there, so only a time clearly later than the order counts.
+export function dueTime(t, history, timeZone = config.timezone) {
+  const mode = int(first(t, 'service_mode'));
+  if (mode !== 2 && mode !== 3) return null;
+  const openedAt = parseDate(first(t, 'date_start', 'date_create'), timeZone);
+  let due = null;
+  for (const h of history ?? []) {
+    if (h.type !== 'changedeliveryinfo') continue;
+    const d = parseDate(h.value?.deliveryTime ?? h.value?.delivery_time, timeZone);
+    if (d) due = d;
+  }
+  if (!due) {
+    const d = parseDate(first(t, 'delivery_time', 'date_delivery'), timeZone);
+    if (d) due = d;
+  }
+  if (!due || (openedAt && due - openedAt < 5 * 60000)) return null;
+  return due;
 }
 
 export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
@@ -96,6 +120,8 @@ export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
     products: (Array.isArray(t.products) ? t.products : []).map(normalizeProductLine),
     // How many times the waiter pressed "send to workshop"; null = unknown.
     sentCount: history ? history.filter((h) => h.type === 'sendtokitchen').length : null,
+    serviceMode: int(first(t, 'service_mode')),
+    dueAt: dueTime(t, history, timeZone),
     raw: t,
   };
 }

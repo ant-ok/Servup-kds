@@ -773,7 +773,7 @@ function aggregatorsCard(list) {
 
 // ---- settings ------------------------------------------------------------------------------
 views.settings = async () => {
-  const [st, acc] = await Promise.all([api('/settings'), api('/account')]);
+  const [st, acc, cats] = await Promise.all([api('/settings'), api('/account'), api('/categories').catch(() => [])]);
   const view = $('view');
   view.innerHTML = '';
   view.appendChild(pageHead('Настройки', 'Как заказы попадают на экраны, когда карточка меняет цвет и как считать работу сотрудников. Всё остальное на экране выбирается на нём самом (кнопка ⚙).'));
@@ -791,6 +791,15 @@ views.settings = async () => {
         'Для «после бегунка» на кассе Poster должно быть устройство для бегунков (принтер или Kitchen Kit), иначе кнопки на кассе нет. Без принтера оставьте «сразу».')}
       ${field('Позиции одного заказа в одной карточке, сек', `<input type="number" id="merge" min="0" max="600" value="${st.round_merge_sec ?? 90}">`,
         'Позиции, пробитые в течение этого времени, собираются в одну карточку. Добавленное позже становится отдельной карточкой «Дозаказ». 0 — без объединения.')}
+    `)}
+    ${section('Подачи (курсы)', 'Закуски сначала, горячее потом. Poster не передаёт очередность подачи, поэтому она задаётся здесь по категориям меню. Позиции второй и следующих подач ждут «огня»: кнопка на экране станции, на раздаче или в кассе, либо авто-огонь по таймеру.', `
+      ${field('Подача по категориям', cats.length
+        ? `<div class="course-map">${cats.map((c) => `<label><span>${esc(c.name)} <small class="muted">${c.products}</small></span><select data-course="${esc(c.name)}">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${Number(st.courses?.[c.name] ?? 1) === n ? 'selected' : ''}>${n === 1 ? '1 — сразу' : `${n}-я подача`}</option>`).join('')}</select></label>`).join('')}</div>`
+        : '<span class="muted">Категории появятся после загрузки меню из Poster.</span>', 'Категория без выбора — первая подача. Заказ, где есть только горячее, стартует сразу.', 'wide')}
+      ${field('Авто-огонь, мин', `<input type="number" id="autoFire" min="0" max="180" value="${st.course_auto_fire_min ?? 0}">`, 'Следующая подача загорается сама через столько минут после готовности предыдущей. 0 — только вручную.')}
+    `)}
+    ${section('Срочные заказы', 'Срочный заказ встаёт первым на всех станциях с красной меткой.', `
+      ${field('Слова в комментарии к чеку', `<input id="rushWords" value="${esc(st.rush_words ?? 'срочно, rush, vip, kiire')}">`, 'Через запятую. Официант пишет слово в комментарий к чеку, и заказ становится срочным. Ещё срочность ставится кнопкой в кассе (окно «Готовность») и удержанием шапки карточки на экране.')}
     `)}
     ${section('Время и цвета карточек', 'Сколько ждёт гость от первой позиции в чеке.', `
       ${field('Жёлтая через, мин', `<input type="number" id="warn" min="1" value="${st.warn_minutes}">`, 'Карточка желтеет: заказ ждёт дольше обычного.')}
@@ -819,6 +828,8 @@ views.settings = async () => {
       accounting: c.querySelector('#accounting').value,
       release_mode: c.querySelector('#release').value, quick_service: c.querySelector('#quick').value === '1',
       round_merge_sec: Number(c.querySelector('#merge').value),
+      courses: Object.fromEntries([...c.querySelectorAll('[data-course]')].map((el) => [el.dataset.course, Number(el.value)])),
+      course_auto_fire_min: Number(c.querySelector('#autoFire').value), rush_words: c.querySelector('#rushWords').value.trim(),
     } });
     const pwd = c.querySelector('#pwd').value;
     await api('/account', { method: 'PATCH', body: { name: c.querySelector('#accName').value.trim(), ...(pwd ? { password: pwd } : {}) } });
@@ -859,9 +870,10 @@ async function telegramCard() {
 function displayForm(stn) {
   const d = stn.display ?? {};
   const sel = (key, opts) => `<select data-disp="${stn.id}:${key}">${opts.map(([v, l]) => `<option value="${v}" ${d[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  const chk = (key, label) => `<label class="inline"><input type="checkbox" data-disp="${stn.id}:${key}" ${d[key] ? 'checked' : ''}> ${label}</label>`;
+  const chk = (key, label) => `<label class="inline"><input type="checkbox" data-disp="${stn.id}:${key}" ${(d[key] ?? (key === 'stagger')) ? 'checked' : ''}> ${label}</label>`;
   return `<details class="disp"><summary>Как работает экран этой станции</summary>
     <div class="kv">
+      <span>Вид экрана</span>${sel('mode', [['cards', 'Карточки: один заказ — одна карточка'], ['batches', 'Партии: одна строка на позицию по всем заказам (фри, гриль)']])}
       <span>Колонок карточек</span>${sel('columns', [['auto', 'По ширине экрана'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']])}
       <span>Отметка позиции</span>${sel('tap_mode', [['take_ready', 'Два касания: «взял», потом «готово» (кухня)'], ['ready', 'Одно касание = «готово» (фри, напитки)']])}
       <span>Порядок заказов</span>${sel('order', [['oldest', 'По времени прихода'], ['late_first', 'Просроченные первыми']])}
@@ -869,7 +881,8 @@ function displayForm(stn) {
       <span>Повтор сигнала</span>${sel('alert_repeat_min', [[0, 'Выключен'], [1, 'Каждую минуту, пока заказ просрочен'], [2, 'Каждые 2 минуты'], [5, 'Каждые 5 минут']])}
       <span>Звук</span>${sel('sound', [['on', 'Включён'], ['off', 'Выключен']])}
     </div>
-    <p>${chk('quick_first', 'Быстрые позиции сверху (пиво над коктейлями — по норме времени)')}<br>
+    <p>${chk('stagger', 'Подсказка «старт через m:ss» у коротких позиций, чтобы всё в заказе было готово вместе (по нормам времени)')}<br>
+       ${chk('quick_first', 'Быстрые позиции сверху (пиво над коктейлями — по норме времени)')}<br>
        ${chk('summary_open', 'Сводка «сколько всего сделать» открыта всегда')}</p>
     <p class="muted">Язык, размер текста и звук выбираются на каждом экране отдельно (кнопка «⚙» в его шапке). Цвета таймера: жёлтый и красный — во вкладке «Настройки». В классическом режиме (без учёта по сотрудникам) любая позиция отмечается одним касанием, а касание по шапке карточки закрывает весь заказ.</p>
   </details>`;

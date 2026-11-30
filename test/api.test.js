@@ -321,6 +321,25 @@ test('test order: one portion per prep station, visible on the screen, finishing
   assert.match(qr.headers.get('content-type'), /svg/);
 });
 
+test('settings: courses, auto-fire and rush words are validated; categories are listed', async () => {
+  const v = await s.venue();
+  await v.engine.syncCatalog();
+  const cats = (await v.admin('/api/admin/categories')).data.map((c) => c.name);
+  assert.ok(cats.includes('Коктейли') && cats.includes('Кухня'));
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { courses: { 'Кухня': 7, 'Кофе': 1 } } })).status, 200);
+  assert.deepEqual((await v.admin('/api/admin/settings')).data.courses, { 'Кухня': 7 }, 'course 1 is the default and not stored');
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { courses: { 'Кухня': 12 } } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { courses: [1] } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { course_auto_fire_min: 500 } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { course_auto_fire_min: 5, rush_words: 'срочно, asap' } })).status, 200);
+  const st = (await v.admin('/api/admin/settings')).data;
+  assert.equal(st.course_auto_fire_min, 5); assert.equal(st.rush_words, 'срочно, asap');
+  // station display: mode and stagger
+  const bar = (await v.admin('/api/admin/stations')).data[0];
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'batches', stagger: false } } })).status, 200);
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'grid' } } })).status, 400);
+});
+
 test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {
   const res = await fetch(`${s.base}/health`, { headers: { origin: 'https://localhost' } });
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
