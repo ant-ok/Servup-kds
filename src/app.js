@@ -37,7 +37,7 @@ const CLIENT_VERSION = (() => {
   return h.digest('hex').slice(0, 12);
 })();
 
-export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, exchangeManage = exchangeManageCode, telegram = null }) {
+export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, exchangeManage = exchangeManageCode, telegram = null, pingDevice = async () => false }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback, uniquelocal'); // behind Caddy: real client IPs for rate limits
@@ -364,6 +364,88 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     }
     res.json({ ok: true, queued: list.length });
   });
+  // ---- screens, managed from the register --------------------------------------
+  // The register thinks in tablets, not stations: for each tablet a switch per
+  // Poster workshop. Stations stay underneath: a tablet shows one station, and
+  // the switches edit that station's workshop list (or pick / create a station
+  // with exactly that list). A workshop goes to one station, so switching it on
+  // for a tablet takes it away from the others; two tablets with identical
+  // switches share one station and mirror each other.
+  const NOTHING = -1; // a station with workshop_ids = {-1} claims no workshop at all (empty = catch-all)
+  async function screensOf(device) {
+    const a = device.account_id;
+    const spotId = device.spot_id ?? null;
+    const resolve = await resolverFor(a);
+    const workshops = (await query('SELECT poster_workshop_id AS id, name FROM workshops WHERE account_id = $1 ORDER BY name', [a])).rows;
+    const devices = (await query(
+      `SELECT d.id, d.name, d.station_id, s.name AS station_name, s.kind AS station_kind, d.last_seen_at, d.spot_id
+       FROM devices d LEFT JOIN stations s ON s.id = d.station_id
+       WHERE d.account_id = $1 AND d.active AND d.kind = 'screen' AND ($2::int IS NULL OR d.spot_id IS NULL OR d.spot_id = $2) ORDER BY d.id`, [a, spotId])).rows;
+    return devices.map((d) => ({
+      id: d.id, name: d.name, station: d.station_name, expo: d.station_kind === 'expo',
+      online: d.last_seen_at != null && Date.now() - new Date(d.last_seen_at) < 3 * 60000, last_seen_at: d.last_seen_at,
+      workshops: d.station_kind === 'expo' ? [] : workshops.map((w) => ({ id: w.id, name: w.name, on: d.station_id == null || resolve(w.id, d.spot_id ?? spotId) === d.station_id })),
+    }));
+  }
+  async function setScreenWorkshops(device, screenId, ids) {
+    const a = device.account_id;
+    const want = [...new Set(ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((x, y) => x - y);
+    const target = (await query(`SELECT id, name, station_id, spot_id FROM devices WHERE id = $1 AND account_id = $2 AND active AND kind = 'screen'`, [screenId, a])).rows[0];
+    if (!target) throw new ActionError('Экран не найден', 404);
+    const scope = target.spot_id ?? device.spot_id ?? null;
+    await tx(async (c) => {
+      const stations = (await c.query(
+        `SELECT s.id, s.workshop_ids, s.spot_id, (SELECT count(*) FROM devices d WHERE d.station_id = s.id AND d.active AND d.id <> $3) AS others
+         FROM stations s WHERE s.account_id = $1 AND s.active AND s.kind = 'prep' AND ($2::int IS NULL OR s.spot_id IS NULL OR s.spot_id = $2) ORDER BY s.id`,
+        [a, scope, target.id])).rows;
+      const same = (s) => JSON.stringify([...new Set(s.workshop_ids)].sort((x, y) => x - y)) === JSON.stringify(want.length ? want : [NOTHING]);
+      let stationId = stations.find(same)?.id ?? null;
+      if (stationId == null) {
+        const own = stations.find((s) => s.id === target.station_id && Number(s.others) === 0);
+        if (own) {
+          await c.query('UPDATE stations SET workshop_ids = $3 WHERE id = $1 AND account_id = $2', [own.id, a, want.length ? want : [NOTHING]]);
+          stationId = own.id;
+        } else {
+          stationId = (await c.query(
+            `INSERT INTO stations (account_id, name, kind, workshop_ids, spot_id) VALUES ($1, $2, 'prep', $3, $4) RETURNING id`,
+            [a, target.name, want.length ? want : [NOTHING], target.spot_id ?? null])).rows[0].id;
+        }
+      }
+      // The chosen workshops now belong to this tablet's station only.
+      for (const s of stations) {
+        if (s.id === stationId) continue;
+        const rest = s.workshop_ids.filter((w) => !want.includes(w));
+        if (rest.length !== s.workshop_ids.length) {
+          await c.query('UPDATE stations SET workshop_ids = $3 WHERE id = $1 AND account_id = $2', [s.id, a, rest.length ? rest : [NOTHING]]);
+        }
+      }
+      await c.query('UPDATE devices SET station_id = $3 WHERE id = $1 AND account_id = $2', [target.id, a, stationId]);
+      await audit(c, { accountId: a, actor: 'pos', action: 'screen_workshops', details: { device: target.name, workshops: want, byDevice: device.name } });
+    });
+    await stationChanged(a);
+  }
+  pos.get('/screens', async (req, res) => res.json({ screens: await screensOf(req.device) }));
+  pos.put('/screens/:id/workshops', async (req, res) => {
+    if (!Array.isArray(req.body?.workshop_ids)) throw new ActionError('workshop_ids: список цехов', 400);
+    await setScreenWorkshops(req.device, Number(req.params.id), req.body.workshop_ids);
+    res.json({ screens: await screensOf(req.device) });
+  });
+  pos.post('/screens/:id/ping', async (req, res) => {
+    const d = (await query('SELECT id, last_seen_at FROM devices WHERE id = $1 AND account_id = $2 AND active', [Number(req.params.id), req.device.account_id])).rows[0];
+    if (!d) throw new ActionError('Экран не найден', 404);
+    res.json({ answered: await pingDevice(d.id), last_seen_at: d.last_seen_at });
+  });
+  pos.post('/screens/:id/test', async (req, res) => {
+    const d = (await query('SELECT id, station_id, spot_id FROM devices WHERE id = $1 AND account_id = $2 AND active', [Number(req.params.id), req.device.account_id])).rows[0];
+    if (!d) throw new ActionError('Экран не найден', 404);
+    res.json(await createTestOrder(req.device.account_id, { spotId: d.spot_id ?? req.device.spot_id ?? null, stationIds: d.station_id ? [d.station_id] : null }));
+  });
+  pos.get('/test-order/:id', async (req, res) => {
+    const r = await testOrderStatus(req.device.account_id, req.params.id);
+    if (!r) return res.status(404).json({ error: 'Пробный заказ не найден' });
+    res.json(r);
+  });
+  pos.post('/test-order/:id/finish', async (req, res) => { await finishTestOrder(req.device.account_id, req.params.id); res.json({ ok: true }); });
   app.use('/api/pos', pos);
 
   // ---- Venue admin --------------------------------------------------------------
@@ -431,32 +513,35 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // It is stored as a closed check with a negative Poster id, so the sync
   // engine never looks for it in Poster; finishing it cancels the portions
   // with cancel_ack set, so no report counts them.
-  admin.post('/test-order', async (req, res) => {
-    const a = A(req);
-    const spotId = req.body?.spot_id != null && req.body.spot_id !== '' ? Number(req.body.spot_id) : null;
+  // ---- test orders (admin wizard and the register's screen check) ----------------------
+  // One portion per prep station (or the given ones), stored as a closed check with a
+  // negative Poster id so the sync engine never looks for it in Poster.
+  async function createTestOrder(a, { spotId = null, stationIds = null } = {}) {
     const stations = (await query(
-      `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep' AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) ORDER BY id`, [a, spotId])).rows;
+      `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep'
+         AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) AND ($3::int[] IS NULL OR id = ANY($3)) ORDER BY id`,
+      [a, spotId, stationIds])).rows;
     const out = await tx(async (c) => {
-      const posterId = -Math.floor(Date.now() / 1000);
+      const posterId = -Math.floor(Date.now() / 1000) * 10 - Math.floor(Math.random() * 10);
       const t = (await c.query(
         `INSERT INTO transactions (account_id, poster_transaction_id, status, table_name, waiter_name, spot_id, comment, opened_at, closed_at, sum_total, payed_sum, products_hash, raw, updated_at)
-         VALUES ($1, $2, 2, 'ТЕСТ', 'Админка', $3, 'Пробный заказ: отметьте его готовым на экране', now(), now(), 0, 0, 'test', '{}'::jsonb, now()) RETURNING id`,
+         VALUES ($1, $2, 2, 'ТЕСТ', 'Проверка', $3, 'Пробный заказ: отметьте его готовым на экране', now(), now(), 0, 0, 'test', '{}'::jsonb, now()) RETURNING id`,
         [a, posterId, spotId])).rows[0];
       const tk = (await c.query('INSERT INTO tickets (account_id, transaction_id, round, created_at) VALUES ($1, $2, 1, now()) RETURNING id', [a, t.id])).rows[0];
       const targets = stations.length ? stations : [{ id: null, name: 'экран' }];
-      for (const s of targets) {
+      for (const st of targets) {
         await c.query(
           `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at)
            VALUES ($1, $2, $3, $4, $5, 0, $6, NULL, 1, now())`,
-          [a, tk.id, t.id, s.id, `test:${s.id ?? 0}`, `Пробный заказ — ${s.name}`]);
+          [a, tk.id, t.id, st.id, `test:${st.id ?? 0}`, `Пробный заказ — ${st.name}`]);
       }
-      await audit(c, { accountId: a, actor: 'admin', action: 'test_order', transactionId: posterId, details: { stations: targets.map((s) => s.name) } });
-      return { id: t.id, stations: targets.map((s) => s.name) };
+      await audit(c, { accountId: a, actor: 'admin', action: 'test_order', transactionId: posterId, details: { stations: targets.map((st) => st.name) } });
+      return { id: t.id, stations: targets.map((st) => st.name) };
     });
     notify(a);
-    res.json(out);
-  });
-  admin.get('/test-order/:id', async (req, res) => {
+    return out;
+  }
+  async function testOrderStatus(a, id) {
     // Per station: the portion's state and whether any screen of that station has been seen lately.
     const { rows } = await query(
       `SELECT u.name, u.status, s.name AS station,
@@ -464,21 +549,32 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
                         AND (d.station_id = u.station_id OR d.station_id IS NULL)) AS online
        FROM units u JOIN transactions t ON t.id = u.transaction_id
        LEFT JOIN stations s ON s.id = u.station_id
-       WHERE t.id = $1 AND t.account_id = $2 AND t.poster_transaction_id < 0 ORDER BY u.id`, [Number(req.params.id), A(req)]);
-    if (!rows.length) return res.status(404).json({ error: 'Пробный заказ не найден' });
+       WHERE t.id = $1 AND t.account_id = $2 AND t.poster_transaction_id < 0 ORDER BY u.id`, [Number(id), a]);
+    if (!rows.length) return null;
     const ready = (u) => u.status === 'ready' || u.status === 'cancelled';
     const withScreen = rows.filter((u) => u.online);
-    res.json({ units: rows, done: rows.every(ready),
-      // the venue may have paired only some screens yet: pass once every station that has a screen answered
-      passed: withScreen.length > 0 && withScreen.every(ready) });
-  });
-  admin.post('/test-order/:id/finish', async (req, res) => {
+    return { units: rows, done: rows.every(ready), passed: withScreen.length > 0 && withScreen.every(ready) };
+  }
+  // Finishing cancels the portions with cancel_ack set, so no report counts them.
+  async function finishTestOrder(a, id) {
     await query(
       `UPDATE units u SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'test', cancel_ack = true, made_then_removed = false,
          ready_at = NULL, ready_by = NULL, taken_at = NULL, taken_by = NULL, rate = NULL
        FROM transactions t WHERE t.id = u.transaction_id AND t.id = $1 AND t.account_id = $2 AND t.poster_transaction_id < 0`,
-      [Number(req.params.id), A(req)]);
-    notify(A(req));
+      [Number(id), a]);
+    notify(a);
+  }
+  admin.post('/test-order', async (req, res) => {
+    const spotId = req.body?.spot_id != null && req.body.spot_id !== '' ? Number(req.body.spot_id) : null;
+    res.json(await createTestOrder(A(req), { spotId }));
+  });
+  admin.get('/test-order/:id', async (req, res) => {
+    const r = await testOrderStatus(A(req), req.params.id);
+    if (!r) return res.status(404).json({ error: 'Пробный заказ не найден' });
+    res.json(r);
+  });
+  admin.post('/test-order/:id/finish', async (req, res) => {
+    await finishTestOrder(A(req), req.params.id);
     res.json({ ok: true });
   });
 

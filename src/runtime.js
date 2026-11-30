@@ -21,8 +21,18 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
     }, 100));
   };
 
+  // "Is this screen alive right now?": the register asks, the screen answers over its socket.
+  const pings = new Map();
+  const pingDevice = (deviceId, timeoutMs = 5000) => new Promise((resolve) => {
+    if (!io) return resolve(false);
+    const id = `${deviceId}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+    const timer = setTimeout(() => { pings.delete(id); resolve(false); }, timeoutMs);
+    pings.set(id, () => { clearTimeout(timer); pings.delete(id); resolve(true); });
+    io.to(`dev:${deviceId}`).emit('ping', { id });
+  });
+
   loadPlatformSettings().catch((err) => console.error('[platform] settings:', err.message));
-  const app = createApp({ engines, notify, telegram, ...appOptions });
+  const app = createApp({ engines, notify, telegram, pingDevice, ...appOptions });
   const server = http.createServer(app);
   // Slow or half-open clients must not pile up sockets.
   server.headersTimeout = 20000;
@@ -44,7 +54,9 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
   io.on('connection', (socket) => {
     const accountId = socket.data.device.account_id;
     socket.join(`acc:${accountId}`);
+    socket.join(`dev:${socket.data.device.id}`);
     socket.emit('health', engines.health(accountId));
+    socket.on('pong', (m) => { const done = pings.get(String(m?.id ?? '')); if (done) done(); });
   });
 
   const onChanged = (e) => notify(e.accountId);

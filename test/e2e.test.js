@@ -82,8 +82,8 @@ test('PIN, take, ready: the order leaves the board and lands in the done strip',
   await page.waitForSelector('.unit.taken');  // the tap that asked for the PIN is applied
   assert.match(await page.textContent('.unit.taken'), /взял: Иван/);
   await page.click('.unit.taken');
-  await page.waitForSelector('.done-strip .done', { timeout: 5000 });
-  assert.match(await page.textContent('.done-strip'), /Стол 5 · Иван/);
+  // the strip re-renders when the server confirms the tap: wait for the text, not just the element
+  await page.waitForFunction(() => /Стол 5 · Иван/.test(document.querySelector('.done-strip')?.textContent ?? ''), null, { timeout: 5000 });
   await pollUntil(async () => (await s.db.query(`SELECT status FROM units WHERE account_id = $1`, [v.acc.id])).rows.every((r) => r.status === 'ready'), { timeout: 5000 });
   await page.close();
 });
@@ -418,6 +418,22 @@ test('first-run wizard in the browser: venue → screens (code + QR, paired stat
   await tablet.waitForSelector('#empty:not(.hidden)', { timeout: 10000 });
   assert.deepEqual(errors, []);
   await page.close(); await tablet.close();
+});
+
+test('the register pings a live screen: the screen answers and shows it', async () => {
+  const v = await setupVenue();
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('#empty:not(.hidden)');
+  const d = (await v.admin('/api/admin/devices')).data.find((x) => x.name === 'Бар');
+  const reg = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Касса', kind: 'pos' } })).data;
+  const pos = s.client({ headers: { 'x-device-token': reg.token } });
+  const r = (await pos(`/api/pos/screens/${d.id}/ping`, { method: 'POST', body: {} })).data;
+  assert.equal(r.answered, true);
+  assert.match(await page.textContent('#toast'), /Связь с кассой есть/);
+  const list = (await pos('/api/pos/screens')).data.screens;
+  assert.equal(list.find((x) => x.id === d.id).online, true);
+  assert.deepEqual(page.errors, []);
+  await page.close();
 });
 
 test('phone: no horizontal scrolling, one column', async () => {
