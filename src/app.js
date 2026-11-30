@@ -17,6 +17,7 @@ import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
 import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay, PRESETS } from './accounts.js';
+import QRCode from 'qrcode';
 import { stationResolver } from './sync/reconcile.js';
 import { venueTimeZone, venueCurrency, logEvent } from './sync/engine.js';
 import { savePlatformSettings, describePlatformSettings } from './platformSettings.js';
@@ -275,6 +276,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       : (await query('SELECT name FROM spots WHERE account_id = $1 AND poster_spot_id = $2', [req.device.account_id, req.device.spot_id])).rows[0]?.name ?? null;
     res.json({
       device: { ...req.device, spot_name: spotName },
+      venueName: req.account?.name ?? (await query('SELECT name FROM accounts WHERE id = $1', [req.device.account_id])).rows[0]?.name ?? null,
       settings: { warnMinutes: Number(s.warn_minutes), criticalMinutes: Number(s.critical_minutes),
         undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
         accounting: s.accounting === 'off' ? 'off' : 'staff' },
@@ -415,6 +417,70 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   admin.get('/account', async (req, res) => res.json(req.account));
+
+  // QR codes only for links to this server: a pairing link or the downloads page.
+  admin.get('/qr.svg', async (req, res) => {
+    const text = String(req.query.text ?? '');
+    const own = [config.publicUrl, `${req.protocol}://${req.get('host')}`];
+    if (!own.some((o) => o && text.startsWith(o))) return res.status(400).json({ error: 'Только ссылки на этот сервер' });
+    res.type('image/svg+xml').set('Cache-Control', 'no-store').send(await QRCode.toString(text, { type: 'svg', margin: 1, width: 240 }));
+  });
+
+  // A test order: one portion on every prep station, so the venue can see a
+  // card arrive and mark it ready before a single real check is rung up.
+  // It is stored as a closed check with a negative Poster id, so the sync
+  // engine never looks for it in Poster; finishing it cancels the portions
+  // with cancel_ack set, so no report counts them.
+  admin.post('/test-order', async (req, res) => {
+    const a = A(req);
+    const spotId = req.body?.spot_id != null && req.body.spot_id !== '' ? Number(req.body.spot_id) : null;
+    const stations = (await query(
+      `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep' AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) ORDER BY id`, [a, spotId])).rows;
+    const out = await tx(async (c) => {
+      const posterId = -Math.floor(Date.now() / 1000);
+      const t = (await c.query(
+        `INSERT INTO transactions (account_id, poster_transaction_id, status, table_name, waiter_name, spot_id, comment, opened_at, closed_at, sum_total, payed_sum, products_hash, raw, updated_at)
+         VALUES ($1, $2, 2, 'ТЕСТ', 'Админка', $3, 'Пробный заказ: отметьте его готовым на экране', now(), now(), 0, 0, 'test', '{}'::jsonb, now()) RETURNING id`,
+        [a, posterId, spotId])).rows[0];
+      const tk = (await c.query('INSERT INTO tickets (account_id, transaction_id, round, created_at) VALUES ($1, $2, 1, now()) RETURNING id', [a, t.id])).rows[0];
+      const targets = stations.length ? stations : [{ id: null, name: 'экран' }];
+      for (const s of targets) {
+        await c.query(
+          `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at)
+           VALUES ($1, $2, $3, $4, $5, 0, $6, NULL, 1, now())`,
+          [a, tk.id, t.id, s.id, `test:${s.id ?? 0}`, `Пробный заказ — ${s.name}`]);
+      }
+      await audit(c, { accountId: a, actor: 'admin', action: 'test_order', transactionId: posterId, details: { stations: targets.map((s) => s.name) } });
+      return { id: t.id, stations: targets.map((s) => s.name) };
+    });
+    notify(a);
+    res.json(out);
+  });
+  admin.get('/test-order/:id', async (req, res) => {
+    // Per station: the portion's state and whether any screen of that station has been seen lately.
+    const { rows } = await query(
+      `SELECT u.name, u.status, s.name AS station,
+              EXISTS (SELECT 1 FROM devices d WHERE d.account_id = t.account_id AND d.active AND d.last_seen_at > now() - interval '3 minutes'
+                        AND (d.station_id = u.station_id OR d.station_id IS NULL)) AS online
+       FROM units u JOIN transactions t ON t.id = u.transaction_id
+       LEFT JOIN stations s ON s.id = u.station_id
+       WHERE t.id = $1 AND t.account_id = $2 AND t.poster_transaction_id < 0 ORDER BY u.id`, [Number(req.params.id), A(req)]);
+    if (!rows.length) return res.status(404).json({ error: 'Пробный заказ не найден' });
+    const ready = (u) => u.status === 'ready' || u.status === 'cancelled';
+    const withScreen = rows.filter((u) => u.online);
+    res.json({ units: rows, done: rows.every(ready),
+      // the venue may have paired only some screens yet: pass once every station that has a screen answered
+      passed: withScreen.length > 0 && withScreen.every(ready) });
+  });
+  admin.post('/test-order/:id/finish', async (req, res) => {
+    await query(
+      `UPDATE units u SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'test', cancel_ack = true, made_then_removed = false,
+         ready_at = NULL, ready_by = NULL, taken_at = NULL, taken_by = NULL, rate = NULL
+       FROM transactions t WHERE t.id = u.transaction_id AND t.id = $1 AND t.account_id = $2 AND t.poster_transaction_id < 0`,
+      [Number(req.params.id), A(req)]);
+    notify(A(req));
+    res.json({ ok: true });
+  });
 
   // ---- first-run setup -------------------------------------------------------
   // Venue type: rebuilds the default stations. Allowed only while no order has

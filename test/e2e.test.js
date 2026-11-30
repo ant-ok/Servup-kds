@@ -375,6 +375,51 @@ test('done archive: opens from the strip header, lists made cards, translates wi
   await page.close();
 });
 
+test('first-run wizard in the browser: venue → screens (code + QR, paired status) → test order → done', async () => {
+  const v = await s.venue({ preset: 'bar' });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${s.base}/admin/`);
+  await page.fill('#account', String(v.acc.id));
+  await page.fill('#password', 'password-123');
+  await page.click('#loginForm > button');
+  await page.waitForSelector('.wizard');
+  await page.click('[data-acc=off]');
+  assert.match(await page.textContent('.steps'), /1\. Заведение.*2\. Экраны.*3\. Проверка/s);
+  await page.click('[data-preset=bar]');
+  await page.click('.wizard #next');
+  await page.waitForSelector('[data-code]');
+  await page.click('[data-code]');
+  await page.waitForSelector('.pair .code');
+  const code = (await page.textContent('.pair .code')).trim();
+  assert.match(code, /^\d{6}$/);
+  assert.ok(await page.getAttribute('.pair .qr', 'src'), 'QR with the pairing link');
+  // the tablet pairs with the code; the wizard notices
+  const tablet = await browser.newPage();
+  await tablet.goto(`${s.base}/kds/#code=${code}`);
+  await tablet.waitForSelector('#startBtn', { state: 'visible' });
+  await tablet.click('#startBtn');
+  await tablet.waitForSelector('#empty:not(.hidden)');
+  assert.match(await tablet.textContent('#empty'), /Подключено:.*Бар/);
+  await page.waitForSelector('.pair.paired', { timeout: 10000 });
+  await page.click('.wizard #next');
+  await page.waitForSelector('#sendTest');
+  await page.click('#sendTest');
+  await page.waitForSelector('.wizard .todo');
+  // the test card reaches the tablet; one tap marks it ready (classic mode)
+  await tablet.waitForSelector('.ticket');
+  assert.match(await tablet.textContent('.ticket'), /ТЕСТ.*Пробный заказ/s);
+  await tablet.click('.ticket .unit');
+  await page.waitForSelector('.wizard .ok', { timeout: 10000 });
+  await page.click('#finish');
+  await page.waitForSelector('.stats');
+  await pollUntil(async () => (await v.admin('/api/admin/settings')).data.setup_done === true);
+  await tablet.waitForSelector('#empty:not(.hidden)', { timeout: 10000 });
+  assert.deepEqual(errors, []);
+  await page.close(); await tablet.close();
+});
+
 test('phone: no horizontal scrolling, one column', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар', { width: 375, height: 740 });

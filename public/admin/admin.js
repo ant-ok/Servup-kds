@@ -86,7 +86,15 @@ views.home = async () => {
       { ok: Number(st.counts.kds_staff) > 0 && Number(st.counts.kds_staff_without_pin) === 0, soft: Number(st.counts.kds_staff) > 0, txt: 'Сотрудники и PIN', sub: Number(st.counts.kds_staff) === 0 ? 'Отметьте, кто работает на экранах, и выдайте PIN.' : Number(st.counts.kds_staff_without_pin) > 0 ? `Без PIN: ${st.counts.kds_staff_without_pin}.` : `${st.counts.kds_staff} с доступом, у всех есть PIN.`, tab: 'employees' }]),
     { ok: st.hasPassword, soft: true, txt: 'Пароль админки', sub: st.hasPassword ? 'Задан. Вход по названию заведения и паролю или через Poster.' : 'Не задан: вход пока только через Poster. Задайте в Настройках.', tab: 'settings' },
   ];
-  const todo = card('Что настроить');
+  const next = items.find((i) => !i.ok && !i.soft) ?? items.find((i) => !i.ok);
+  if (next) {
+    const hero = card('Следующий шаг');
+    hero.insertAdjacentHTML('beforeend', `<div class="next-step"><div><b>${esc(next.txt)}</b><p class="muted">${esc(next.sub)}</p></div>
+      <button class="big" data-go="${next.tab}">Открыть</button> ${st.setupDone ? '' : '<button class="light big" id="hWizard2">Пройти мастер</button>'}</div>`);
+    view.appendChild(hero);
+    hero.querySelector('#hWizard2')?.addEventListener('click', () => { setupStep = 0; goTab('setup'); });
+  }
+  const todo = card(next ? 'Всё по порядку' : 'Что настроить');
   todo.insertAdjacentHTML('beforeend', `<ul class="todo">${items.map((i) => `<li class="${i.ok ? 'done' : i.soft ? 'soft' : 'open'}">
     <span class="mark">${i.ok ? '✓' : '!'}</span><span class="txt">${esc(i.txt)}<small>${esc(i.sub)}</small></span>
     <button class="light small" data-go="${i.tab}">Открыть</button></li>`).join('')}</ul>`);
@@ -217,13 +225,15 @@ function card(title, actionsHtml = '') {
 const sum = (rows, k) => rows.reduce((s, r) => s + Number(r[k] ?? 0), 0);
 const csvLink = (kind, extra) => `<a href="/api/admin/reports/${kind}?${qs({ ...extra, format: 'csv' })}"><button class="light small">Скачать Excel (CSV)</button></a>`;
 
-// ---- first-run wizard: type → stations → staff PINs → screens → done ----------
+// ---- first-run wizard: venue → (staff) → screens → check ------------------------------
+// Three steps for most venues; the staff step appears only with per-person accounting.
 let setupStep = 0;
 let setupChosen = null;
 let setupAccounting = 'off';
 let setupSpot = null;
-const STEP_NAMES = { 0: 'Тип заведения', 1: 'Станции', 2: 'Сотрудники', 3: 'Экраны', 4: 'Готово' };
-const stepList = () => (setupAccounting === 'off' ? [0, 1, 3, 4] : [0, 1, 2, 3, 4]);
+let testOrder = null;
+const STEP_NAMES = { 0: 'Заведение', 2: 'Сотрудники', 3: 'Экраны', 5: 'Проверка' };
+const stepList = () => (setupAccounting === 'off' ? [0, 3, 5] : [0, 2, 3, 5]);
 function wizardFrame(title, lead) {
   const w = document.createElement('section');
   w.className = 'card wizard';
@@ -235,56 +245,70 @@ function wizardFrame(title, lead) {
 const goStep = (n) => { setupStep = n; render(); window.scrollTo(0, 0); };
 const nextStep = () => { const l = stepList(); goStep(l[Math.min(l.indexOf(setupStep) + 1, l.length - 1)]); };
 const prevStep = () => { const l = stepList(); goStep(l[Math.max(l.indexOf(setupStep) - 1, 0)]); };
+const qrUrl = (text) => `/api/admin/qr.svg?text=${encodeURIComponent(text)}`;
+// A pairing card: the code, a QR with the pairing link, three steps, and whether the device has arrived.
+function pairCardHtml(d, { kind = 'screen', station = '' } = {}) {
+  const link = d.token && kind !== 'pos' ? `${location.origin}/kds/#code=${d.pair_code}` : null;
+  const steps = kind === 'pos'
+    ? '<li>На кассе Poster откройте приложение <b>KDS</b> (кнопка в меню терминала).</li><li>Введите этот код.</li><li>Касса покажет экран станции и готовность для официанта.</li>'
+    : `<li>На планшете откройте приложение <b>Paprika KDS</b> или отсканируйте QR камерой: откроется страница экрана.</li><li>Введите код${link ? ' (по QR он подставится сам)' : ''}.</li><li>Экран подключится и запомнит устройство, код больше не понадобится.</li>`;
+  return `<div class="card pair" data-pair="${d.id}">
+    <div><div class="code">${esc(d.pair_code)}</div>${link ? `<img class="qr" src="${qrUrl(link)}" alt="QR" width="150" height="150">` : ''}</div>
+    <div><ol>${steps}</ol><p class="pair-state muted" data-state="${d.id}">⏳ Ждём устройство…</p></div>
+    <div class="exp">Код действует 15 минут и срабатывает один раз. ${station ? `Станция: ${esc(station)}. ` : ''}Устройство: «${esc(d.name)}».
+      <button class="light small" data-print="${d.id}">Распечатать</button></div></div>`;
+}
+function wirePairCards(root) {
+  root.querySelectorAll('[data-print]').forEach((b) => {
+    b.onclick = () => { const card = b.closest('.pair'); card.classList.add('print-me'); window.print(); setTimeout(() => card.classList.remove('print-me'), 500); };
+  });
+}
+// Poll the device list so a card turns green the moment the tablet pairs.
+let pairWatch = null;
+function watchPairs(root) {
+  clearInterval(pairWatch);
+  const tick = async () => {
+    const els = [...root.querySelectorAll('[data-state]')];
+    if (!els.length || !root.isConnected) { clearInterval(pairWatch); return; }
+    const devices = await api('/devices').catch(() => null);
+    if (!devices) return;
+    for (const el of els) {
+      const d = devices.find((x) => String(x.id) === el.dataset.state);
+      if (d && minutesAgo(d.last_seen_at) < 3) { el.innerHTML = '<span class="pill ok">✓ Подключён</span>'; el.classList.remove('muted'); el.closest('.pair')?.classList.add('paired'); }
+    }
+  };
+  pairWatch = setInterval(tick, 3000);
+}
+
 views.setup = async () => {
   const view = $('view');
   view.innerHTML = '';
   const st = await api('/status');
   if (setupStep === 0) {
-    const w = wizardFrame('Что это за заведение?', 'От этого зависят станции и экран. Потом всё можно поменять во вкладке «Станции».');
-    const types = [['fastfood', 'Фастфуд', 'Кухня и выдача. Номера заказов вместо столов, «С собой / В зале», телевизор для гостей.'],
-      ['restaurant', 'Ресторан', 'Кухня, бар и раздача. Раздача видит заказ целиком и отмечает, кто отдал.'],
-      ['bar', 'Бар', 'Один экран на баре: кто взял, кто сделал.']];
+    const w = wizardFrame('Что это за заведение?', 'Три шага: заведение, экраны, проверка. Минут десять. Всё потом можно поменять в разделах админки.');
+    const types = [['bar', 'Бар', 'Один экран на баре.'],
+      ['restaurant', 'Ресторан или кафе', 'Кухня, бар и раздача. Раздача видит заказ целиком.'],
+      ['fastfood', 'Фастфуд', 'Кухня и выдача. Номера заказов вместо столов, телевизор для гостей.']];
     setupAccounting = st.accounting ?? 'off';
     const spots = await api('/spots');
     const spotPick = spots.length > 1 ? `<h3>Для какого заведения</h3><p class="muted">В аккаунте Poster несколько заведений. Станции создаются для одного за раз; повторите мастер для каждого.</p>
       <select id="setupSpot">${spots.map((x) => `<option value="${x.id}" ${String(setupSpot) === String(x.id) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '';
-    w.querySelector('.body').innerHTML = `${spotPick}<h3>Как отмечать</h3><div class="choices acc">
-        <button type="button" class="choice ${setupAccounting === 'off' ? 'sel' : ''}" data-acc="off"><b>Классический KDS</b><span>Одно касание: позиция готова. Касание по шапке: весь заказ. Без PIN и без вопросов. Так работает большинство.</span></button>
+    w.querySelector('.body').innerHTML = `${spotPick}<h3>Тип заведения</h3><div class="choices">${types.map(([k, t, d]) => `<button type="button" class="choice ${setupChosen === k ? 'sel' : ''}" data-preset="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>
+      <h3>Как отмечать готовность</h3><div class="choices acc">
+        <button type="button" class="choice ${setupAccounting === 'off' ? 'sel' : ''}" data-acc="off"><b>Классический KDS</b><span>Одно касание: позиция готова. Без PIN и без вопросов. Так работает большинство.</span></button>
         <button type="button" class="choice ${setupAccounting === 'staff' ? 'sel' : ''}" data-acc="staff"><b>С учётом сотрудников</b><span>Каждый входит по PIN, экран записывает, кто взял и кто приготовил. Для сдельной оплаты и контроля.</span></button>
-      </div><h3>Тип заведения</h3><div class="choices">${types.map(([k, t, d]) => `<button type="button" class="choice ${setupChosen === k ? 'sel' : ''}" data-preset="${k}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`;
-    w.querySelectorAll('[data-acc]').forEach((b) => { b.onclick = () => { setupAccounting = b.dataset.acc; w.querySelectorAll('[data-acc]').forEach((x) => x.classList.toggle('sel', x === b)); }; });
-    w.querySelectorAll('[data-preset]').forEach((b) => {
-      b.onclick = run(async () => {
-        setupChosen = b.dataset.preset;
-        setupSpot = w.querySelector('#setupSpot')?.value ?? null;
-        try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen, accounting: setupAccounting, spot_id: setupSpot } }); }
-        catch (err) { if (!/уже проходили/.test(err.message)) throw err; toast(err.message); await api('/settings', { method: 'PUT', body: { accounting: setupAccounting } }); }
-        stationsCache = await api('/stations');
-        goStep(1);
-      });
+      </div>`;
+    w.querySelectorAll('[data-acc]').forEach((b) => { b.onclick = () => { setupAccounting = b.dataset.acc; w.querySelectorAll('[data-acc]').forEach((x) => x.classList.toggle('sel', x === b)); w.querySelector('.steps').outerHTML = wizardFrame('', '').querySelector('.steps').outerHTML; }; });
+    w.querySelectorAll('[data-preset]').forEach((b) => { b.onclick = () => { setupChosen = b.dataset.preset; w.querySelectorAll('[data-preset]').forEach((x) => x.classList.toggle('sel', x === b)); w.querySelector('#next').disabled = false; }; });
+    w.querySelector('.nav').innerHTML = `<button class="ghost" id="skipSetup">Пропустить мастер</button><button class="big" id="next" ${setupChosen ? '' : 'disabled'}>Дальше</button>`;
+    w.querySelector('#next').onclick = run(async () => {
+      setupSpot = w.querySelector('#setupSpot')?.value ?? null;
+      try { await api('/setup/preset', { method: 'POST', body: { preset: setupChosen, accounting: setupAccounting, spot_id: setupSpot } }); }
+      catch (err) { if (!/уже проходили/.test(err.message)) throw err; toast(err.message); await api('/settings', { method: 'PUT', body: { accounting: setupAccounting } }); }
+      stationsCache = await api('/stations');
+      nextStep();
     });
-    w.querySelector('.nav').innerHTML = `<span class="muted">Сейчас: ${st.quickService ? 'фастфуд' : 'ресторан или бар'}</span><button class="ghost" id="skipSetup">Пропустить мастер</button>`;
-    w.querySelector('#skipSetup').onclick = run(async () => { await api('/settings', { method: 'PUT', body: { setup_done: true } }); tab = 'reports'; render(); });
-    view.appendChild(w);
-    return;
-  }
-  if (setupStep === 1) {
-    const [stations, workshops] = await Promise.all([api('/stations'), api('/workshops')]);
-    const w = wizardFrame('Куда идут позиции', 'Каждый товар в Poster привязан к цеху. Вот куда попадёт каждый цех. Если что-то не так, поправьте во вкладке «Станции».');
-    const name = (id) => stations.find((s) => s.id === id)?.name;
-    const target = (x) => (setupSpot != null ? x.by_spot?.[setupSpot] ?? x.station_id : x.station_id);
-    const unrouted = workshops.filter((x) => !target(x));
-    w.querySelector('.body').innerHTML = `<div class="table-wrap"><table><thead><tr><th>Цех в Poster</th><th>Экран</th></tr></thead><tbody>
-      ${workshops.map((x) => `<tr class="${target(x) ? '' : 'warn'}"><td>${esc(x.name)}</td><td>${target(x) ? esc(name(target(x))) : '<span class="pill bad">никуда</span>'}</td></tr>`).join('')}
-      </tbody></table></div>
-      ${workshops.length ? '' : '<p class="muted">Цеха из Poster ещё не загрузились. Это занимает до минуты после подключения, нажмите «Обновить».</p>'}
-      ${unrouted.length ? `<p class="error">Цеха без экрана: ${esc(unrouted.map((x) => x.name).join(', '))}. Их позиции не покажутся нигде. Во вкладке «Станции» отметьте их у нужной станции.</p>` : ''}
-      <p class="muted">Экраны: ${stations.map((s) => `<b>${esc(s.name)}</b>${s.kind === 'expo' ? ' (раздача)' : ''}`).join(', ')}.</p>`;
-    w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="refresh">Обновить</button> <button class="light" id="manual">Настроить вручную</button> <button class="big" id="next">Всё верно, дальше</button></span>`;
-    w.querySelector('#back').onclick = prevStep;
-    w.querySelector('#refresh').onclick = () => render();
-    w.querySelector('#manual').onclick = () => { tab = 'stations'; render(); };
-    w.querySelector('#next').onclick = nextStep;
+    w.querySelector('#skipSetup').onclick = run(async () => { await api('/settings', { method: 'PUT', body: { setup_done: true } }); goTab('home'); });
     view.appendChild(w);
     return;
   }
@@ -293,7 +317,7 @@ views.setup = async () => {
     const w = wizardFrame('Кто работает на экранах', 'Отметьте поваров, барменов и раздачу. Каждый получит PIN из четырёх цифр, им он отмечает «взял» и «готово». Официантам PIN не нужен.');
     const guess = (e) => e.kds_access || /повар|кух|бар|cook|chef|kitchen|bar|kokk|baar/i.test(`${e.role_name ?? ''} ${e.name}`);
     w.querySelector('.body').innerHTML = `<div class="staff-pick">${emps.map((e) => `<label><input type="checkbox" value="${e.id}" ${guess(e) ? 'checked' : ''}> ${esc(e.name)} <small>${esc(e.role_name ?? '')}${e.has_pin ? ' · PIN уже есть' : ''}</small></label>`).join('')}</div>
-      ${emps.length ? '' : '<p class="muted">Сотрудники из Poster ещё не загрузились. Нажмите «Обновить» через минуту или добавьте человека во вкладке «Сотрудники».</p>'}
+      ${emps.length ? '' : '<p class="muted">Сотрудники из Poster ещё не загрузились. Нажмите «Обновить» через минуту или добавьте человека в разделе «Сотрудники».</p>'}
       <div id="pinsOut"></div>`;
     w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="refresh">Обновить</button> <button class="big" id="pins">Выдать PIN</button> <button class="light" id="next">Дальше</button></span>`;
     w.querySelector('#back').onclick = prevStep;
@@ -303,7 +327,7 @@ views.setup = async () => {
       const ids = [...w.querySelectorAll('input:checked')].map((i) => Number(i.value));
       const rows = await api('/setup/pins', { method: 'POST', body: { ids } });
       w.querySelector('#pinsOut').innerHTML = `<h3>PIN-коды <button class="light small" onclick="window.print()">Распечатать</button></h3>
-        <p class="muted">Показываются один раз. У кого PIN уже был, он не менялся: его можно задать заново во вкладке «Сотрудники».</p>
+        <p class="muted">Показываются один раз. У кого PIN уже был, он не менялся: его можно задать заново в разделе «Сотрудники».</p>
         <div class="table-wrap"><table class="pins"><tbody>${rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${r.pin ?? '<span class="muted">прежний</span>'}</td></tr>`).join('')}</tbody></table></div>`;
       w.querySelector('#next').className = 'big';
     });
@@ -311,36 +335,76 @@ views.setup = async () => {
     return;
   }
   if (setupStep === 3) {
-    const stations = (await api('/stations')).filter((x) => setupSpot == null || x.spot_id == null || String(x.spot_id) === String(setupSpot));
-    const w = wizardFrame('Планшеты', `На каждом планшете откройте <b>${esc(location.origin)}/kds/</b> и введите код своей станции. Код действует 15 минут и один раз. Дальше экран привязан к станции навсегда.${setupAccounting === 'off' ? ' PIN никому не нужен: экран работает сразу.' : ''}`);
-    w.querySelector('.body').innerHTML = stations.map((s) => `<div class="screen-row"><b>${esc(s.name)}</b><button class="light" data-code="${s.id}" data-name="${esc(s.name)}">Получить код</button><span class="out" id="out${s.id}"></span></div>`).join('')
-      + (st.quickService ? `<div class="screen-row"><b>ТВ для гостей</b><button class="light" id="tvLink">Ссылка на экран выдачи</button><span id="tvOut"></span></div>` : '');
+    const [stations, workshops, devices] = await Promise.all([api('/stations'), api('/workshops'), api('/devices')]);
+    const mine = stations.filter((x) => setupSpot == null || x.spot_id == null || String(x.spot_id) === String(setupSpot));
+    const target = (x) => (setupSpot != null ? x.by_spot?.[setupSpot] ?? x.station_id : x.station_id);
+    const routed = (s) => workshops.filter((x) => target(x) === s.id).map((x) => x.name);
+    const unrouted = workshops.filter((x) => !target(x));
+    const online = (s) => devices.filter((d) => d.active && d.station_id === s.id && minutesAgo(d.last_seen_at) < 3).length;
+    const w = wizardFrame('Экраны', 'На каждую станцию один планшет (или ТВ, или компьютер). Нажмите «Получить код» у станции и введите код на устройстве: приложение Paprika KDS или камера по QR.');
+    w.querySelector('.body').innerHTML = `
+      ${unrouted.length ? `<p class="error">Цеха Poster без экрана: ${esc(unrouted.map((x) => x.name).join(', '))}. Их позиции не покажутся нигде — отметьте их у станции в разделе «Станции».</p>` : ''}
+      ${workshops.length ? '' : '<p class="muted">Цеха из Poster ещё не загрузились: это занимает до минуты после подключения. Коды можно выдавать уже сейчас.</p>'}
+      ${mine.map((s) => `<div class="screen-row"><b>${esc(s.name)}${s.kind === 'expo' ? ' <span class="pill">раздача</span>' : ''}</b>
+          <span class="muted">${s.kind === 'expo' ? 'видит заказы целиком' : routed(s).length ? `цеха: ${esc(routed(s).join(', '))}` : 'цеха подберутся по названию'}</span>
+          ${online(s) ? `<span class="pill ok">в сети: ${online(s)}</span>` : ''}
+          <button class="light" data-code="${s.id}" data-name="${esc(s.name)}">Получить код</button></div><div id="out${s.id}"></div>`).join('')}
+      <div class="screen-row"><b>Касса Poster</b><span class="muted">кнопка «KDS» в кассе: официант видит, что уже готово</span><button class="light" id="posCode">Код для кассы</button></div><div id="outPos"></div>
+      ${st.quickService ? '<div class="screen-row"><b>ТВ для гостей</b><span class="muted">номера заказов: готовится / готово</span><button class="light" id="tvLink">Ссылка на экран выдачи</button></div><div id="tvOut"></div>' : ''}
+      <p class="muted">Приложение для планшета и Windows: <a href="/downloads/" target="_blank" rel="noopener">${esc(location.host)}/downloads/</a>. Без приложения подойдёт браузер: страница <code>${esc(location.host)}/kds/</code>.</p>`;
     w.querySelectorAll('[data-code]').forEach((b) => {
       b.onclick = run(async () => {
         const d = await api('/devices', { method: 'POST', body: { name: `Планшет: ${b.dataset.name}`, station_id: Number(b.dataset.code), spot_id: setupSpot || null } });
-        $(`out${b.dataset.code}`).innerHTML = `<span class="code-big">${esc(d.pair_code)}</span>`;
+        $(`out${b.dataset.code}`).innerHTML = pairCardHtml(d, { station: b.dataset.name });
+        wirePairCards(w); watchPairs(w);
       });
+    });
+    w.querySelector('#posCode').onclick = run(async () => {
+      const d = await api('/devices', { method: 'POST', body: { name: 'Касса Poster', kind: 'pos', station_id: mine.find((x) => x.kind === 'prep')?.id ?? null, spot_id: setupSpot || null } });
+      $('outPos').innerHTML = pairCardHtml(d, { kind: 'pos' });
+      wirePairCards(w); watchPairs(w);
     });
     w.querySelector('#tvLink')?.addEventListener('click', run(async () => {
       const { token } = await api('/pickup');
-      $('tvOut').innerHTML = `<code>${esc(`${location.origin}/pickup/#k=${token}`)}</code> <span class="muted">откройте на телевизоре</span>`;
+      $('tvOut').innerHTML = `<p><code>${esc(`${location.origin}/pickup/#k=${token}`)}</code> <span class="muted">откройте на телевизоре</span></p>`;
     }));
-    w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="big" id="next">Дальше</button>`;
+    w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><span><button class="light" id="manual">Настроить станции вручную</button> <button class="big" id="next">Дальше: проверка</button></span>`;
     w.querySelector('#back').onclick = prevStep;
+    w.querySelector('#manual').onclick = () => goTab('stations');
     w.querySelector('#next').onclick = nextStep;
     view.appendChild(w);
     return;
   }
-  await api('/settings', { method: 'PUT', body: { setup_done: true } });
-  const w = wizardFrame('Готово', 'Заказы с кассы уже идут на экраны. Что дальше:');
-  w.querySelector('.body').innerHTML = `<ul>
-    <li><b>Планшет:</b> добавьте страницу на главный экран, выключите автоблокировку, держите на зарядке.</li>
-    <li><b>Отчёты:</b> кто сколько сделал, по дням и по сотрудникам, вкладка «Отчёты».</li>
-    <li><b>Настройки экрана:</b> одно или два касания, порядок заказов, звуки, вкладка «Станции».</li>
-    <li><b>Пароль админки:</b> задайте во вкладке «Настройки», чтобы входить без Poster.</li></ul>`;
-  w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="big" id="done">Открыть отчёты</button>`;
+  // step 5: the check
+  const w = wizardFrame('Проверка', 'Отправим пробный заказ на все экраны. Отметьте его готовым на планшете: так вы увидите весь путь, не трогая кассу.');
+  const body = w.querySelector('.body');
+  const drawCheck = async () => {
+    if (!testOrder) {
+      body.innerHTML = '<p><button class="big" id="sendTest">Отправить пробный заказ</button></p>';
+      body.querySelector('#sendTest').onclick = run(async () => { testOrder = await api('/test-order', { method: 'POST', body: { spot_id: setupSpot || null } }); drawCheck(); });
+      return;
+    }
+    const r = await api(`/test-order/${testOrder.id}`);
+    body.innerHTML = `<p>Пробный заказ «ТЕСТ» отправлен. На экранах должна появиться карточка с одной позицией:</p>
+      <ul class="todo">${r.units.map((u) => `<li class="${u.status === 'ready' ? 'done' : u.online ? 'soft' : 'open'}"><span class="mark">${u.status === 'ready' ? '✓' : u.online ? '…' : '!'}</span><span class="txt">${esc(u.station ?? 'Экран')}<small>${u.status === 'ready' ? 'отмечено готовым' : !u.online ? 'экран этой станции не подключён — вернитесь на шаг «Экраны» или подключите позже' : u.status === 'taken' ? 'взято в работу' : 'ждём отметки на экране'}</small></span></li>`).join('')}</ul>
+      ${r.done ? '<p class="ok" style="font-size:18px;font-weight:600">✓ Всё работает: заказ дошёл до экранов и вернулся готовым.</p>'
+        : r.passed ? '<p class="ok" style="font-size:18px;font-weight:600">✓ Работает на подключённых экранах. Остальные станции проверьте, когда подключите их планшеты.</p>'
+        : '<p class="muted">Если карточки нет: проверьте, что планшет подключён (шаг «Экраны») и показывает нужную станцию. Карточка не появится на кассе Poster, только на экранах станций.</p>'}
+      <p><button class="light small" id="again">Отправить ещё раз</button></p>`;
+    body.querySelector('#again').onclick = run(async () => { await api(`/test-order/${testOrder.id}/finish`, { method: 'POST', body: {} }); testOrder = await api('/test-order', { method: 'POST', body: { spot_id: setupSpot || null } }); drawCheck(); });
+    if (r.done || r.passed) { clearInterval(drawCheck.timer); w.querySelector('#finish').className = 'big'; }
+  };
+  await drawCheck();
+  clearInterval(drawCheck.timer);
+  drawCheck.timer = setInterval(() => { if (!w.isConnected || !testOrder) { clearInterval(drawCheck.timer); return; } drawCheck().catch(() => {}); }, 3000);
+  w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="light" id="finish">Завершить</button>`;
   w.querySelector('#back').onclick = prevStep;
-  w.querySelector('#done').onclick = () => { setupStep = 0; tab = 'reports'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x.dataset.tab === 'reports')); render(); };
+  w.querySelector('#finish').onclick = run(async () => {
+    if (testOrder) { await api(`/test-order/${testOrder.id}/finish`, { method: 'POST', body: {} }).catch(() => {}); testOrder = null; }
+    await api('/settings', { method: 'PUT', body: { setup_done: true } });
+    toast('Готово. Заказы с кассы идут на экраны.');
+    goTab('home');
+  });
   view.appendChild(w);
 };
 $('setupBtn').onclick = () => { setupStep = 0; goTab('setup'); };
@@ -618,12 +682,8 @@ views.devices = async () => {
 
   const showCode = (d, kind) => {
     const box = add.querySelector('#newDev');
-    box.innerHTML = `<div class="card pair">
-      <div class="code">${esc(d.pair_code)}</div>
-      <ol>${kind === 'pos'
-        ? '<li>На кассе Poster откройте приложение <b>KDS</b> (кнопка в меню терминала).</li><li>Введите этот код.</li><li>Касса покажет экран станции и готовность для официанта.</li>'
-        : `<li>На планшете откройте приложение <b>Paprika KDS</b> или адрес <code>${esc(location.host)}/kds/</code> в браузере.</li><li>Введите этот код.</li><li>Экран подключится и запомнит устройство, код больше не понадобится.</li>`}</ol>
-      <div class="exp">Код действует 15 минут и срабатывает один раз. Устройство: «${esc(d.name)}».</div></div>`;
+    box.innerHTML = pairCardHtml(d, { kind, station: stationsCache.find((x) => String(x.id) === String(d.station_id))?.name ?? '' });
+    wirePairCards(box); watchPairs(box);
     box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
   const addDevice = (kind) => run(async () => {
