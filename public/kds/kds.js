@@ -293,10 +293,39 @@ function confirmBox(text) {
 }
 
 // ---- actions: queued with an op id, applied once even if retried ------------
+// The card changes the moment it is tapped (optimistic); the server's answer
+// is reconciled on the next board load. No waiting for the network.
+function applyLocally(path, body, who) {
+  const now = new Date(Date.now() + state.serverOffset).toISOString();
+  const m = path.match(/^\/tickets\/(\d+)\/serve$/);
+  if (m) {
+    const tk = state.tickets.find((x) => x.id === Number(m[1]));
+    if (!tk) return;
+    if (body.undo) { tk.served_at = null; tk.served_by = null; tk.served_by_name = null; tk.done = false; }
+    else { tk.served_at = now; tk.served_by = who.id; tk.served_by_name = who.name; tk.done = true; }
+    return;
+  }
+  if (path !== '/action') return;
+  const ids = new Set(body.unit_ids ?? []);
+  for (const tk of state.tickets) {
+    let touched = false;
+    for (const u of tk.units) {
+      if (!ids.has(u.id)) continue;
+      touched = true;
+      if (body.action === 'take') { u.status = 'taken'; u.taken_by = who.id; u.taken_by_name = who.name; u.taken_at = now; }
+      else if (body.action === 'ready') { u.status = 'ready'; u.ready_by = who.id; u.ready_by_name = who.name; u.ready_at = now; if (!u.taken_by) { u.taken_by = who.id; u.taken_by_name = who.name; u.taken_at = now; } }
+      else if (body.action === 'undo') { u.status = u.taken_by ? 'taken' : 'new'; u.ready_by = null; u.ready_by_name = null; u.ready_at = null; }
+    }
+    if (touched && state.station.kind !== 'expo') {
+      tk.done = tk.units.every((u) => u.status === 'ready' || u.status === 'cancelled') && !tk.units.some((u) => u.status === 'cancelled' && !u.cancel_ack);
+    }
+  }
+}
 function enqueueOp(path, body, who = currentStaff()) {
   state.queue.push({ path, staffId: who.id,
     body: { op_id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, token: who.token, ...body } });
   store.set('kds_queue', state.queue);
+  applyLocally(path, body, who);
   render();
   flush();
 }

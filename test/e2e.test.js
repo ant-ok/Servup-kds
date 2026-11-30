@@ -109,6 +109,24 @@ test('one-tap station: a single tap marks the portion ready, no "taken" step', a
   await page.close();
 });
 
+test('a tap changes the card at once, before the server answers', async () => {
+  const v = await s.venue({ accounting: 'off' });
+  const page = await openScreen(v, 'Бар');
+  const t9 = v.fake.open({ table: '9' }); v.fake.add(t9, 10, 1); v.fake.add(t9, 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket .unit');
+  // hold the server's answer back: the card must not wait for it
+  await page.route('**/api/kds/action', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+  const t0 = Date.now();
+  await page.click('.ticket .unit');
+  await page.waitForSelector('.unit.ready', { timeout: 700 });
+  assert.ok(Date.now() - t0 < 700, `the row turned ready in ${Date.now() - t0} ms without the server`);
+  await page.unroute('**/api/kds/action');
+  await pollUntil(async () => (await s.db.query('SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = $2', [v.acc.id, 'ready'])).rows[0].n === 1, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('classic KDS in the browser: no PIN pad, a tap strikes the item, the header bumps the order, the strip brings it back', async () => {
   const v = await s.venue({ accounting: 'off' });
   await v.admin(`/api/admin/stations/${v.stations.find((x) => x.name === 'Бар').id}`, { method: 'PATCH', body: { group_items: true } });

@@ -211,7 +211,7 @@ views.setup = async () => {
       + (st.quickService ? `<div class="screen-row"><b>ТВ для гостей</b><button class="light" id="tvLink">Ссылка на экран выдачи</button><span id="tvOut"></span></div>` : '');
     w.querySelectorAll('[data-code]').forEach((b) => {
       b.onclick = run(async () => {
-        const d = await api('/devices', { method: 'POST', body: { name: `Планшет: ${b.dataset.name}`, station_id: Number(b.dataset.code) } });
+        const d = await api('/devices', { method: 'POST', body: { name: `Планшет: ${b.dataset.name}`, station_id: Number(b.dataset.code), spot_id: setupSpot || null } });
         $(`out${b.dataset.code}`).innerHTML = `<span class="code-big">${esc(d.pair_code)}</span>`;
       });
     });
@@ -465,20 +465,24 @@ views.rates = async () => {
 
 // ---- devices ---------------------------------------------------------------------------
 views.devices = async () => {
-  const list = await api('/devices');
+  const [list, spots] = await Promise.all([api('/devices'), api('/spots')]);
   const view = $('view');
   view.innerHTML = '';
+  const spotOptions = (sel) => `<option value="">по станции / все</option>${spots.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}`;
   const c = card('Экраны и кассы', '<button class="small" id="addDev">+ Экран</button> <button class="light small" id="addPos">+ Касса Poster</button>');
   const stOptions = (sel) => `<option value="">Все станции</option>${stationsCache.map((st) =>
     `<option value="${st.id}" ${st.id === sel ? 'selected' : ''}>${esc(st.name)}${st.kind === 'expo' ? ' (раздача)' : ''}</option>`).join('')}`;
   c.insertAdjacentHTML('beforeend', `<p class="muted"><b>Экран</b> — планшет или ТВ на кухне, в баре или на раздаче; заказы на него приходят с кассы заведения сами.
     <b>Касса Poster</b> — для заведений на Poster: кнопка «KDS» прямо в терминале открывает экран станции, а «Готовность» показывает официанту, что уже готово.
     Нужно, чтобы приложение KDS было установлено в Poster.</p>
-    <p class="muted">Новое устройство будет показывать: <select id="newStation">${stOptions(stationsCache[0]?.id)}</select></p><div id="newDev"></div>`);
+    <p class="muted">Новое устройство будет показывать: <select id="newStation">${stOptions(stationsCache[0]?.id)}</select>
+      ${spots.length > 1 ? ` в заведении <select id="newSpot">${spotOptions(null)}</select>` : ''}</p><div id="newDev"></div>`);
+  if (spots.length > 1) c.insertAdjacentHTML('beforeend', '<p class="muted">Заведение у планшета: он показывает только чеки этой точки. «По станции» — точка берётся из станции, которую он показывает; у станции «все точки» планшет видит всё.</p>');
   c.appendChild(table([
     { key: 'name', title: 'Название' },
     { key: 'kind', title: 'Тип', fmt: (v, r) => (v === 'pos' ? `Касса Poster${r.poster_tablet_id ? ` №${r.poster_tablet_id}` : ''}` : 'Экран') },
     { key: 'station_id', title: 'Показывает', html: (r) => `<select data-dst="${r.id}">${stOptions(r.station_id)}</select>` },
+    ...(spots.length > 1 ? [{ key: 'spot_id', title: 'Заведение', html: (r) => `<select data-dspot="${r.id}">${spotOptions(r.spot_id)}</select>` }] : []),
     { key: 'last_seen_at', title: 'Последняя связь', fmt: dt },
     { key: 'active', title: '', html: (r) => (r.active
       ? `<button class="light small" data-code="${r.id}">Новый код</button> <button class="danger small" data-off="${r.id}">Отключить</button>`
@@ -503,7 +507,7 @@ views.devices = async () => {
     const name = prompt(kind === 'pos' ? 'Название кассы' : 'Название экрана',
       kind === 'pos' ? 'Касса у бара' : `${stationsCache[0]?.name ?? 'Экран'} — планшет`);
     if (!name) return;
-    const d = await api('/devices', { method: 'POST', body: { name, kind, station_id: c.querySelector('#newStation').value || null } });
+    const d = await api('/devices', { method: 'POST', body: { name, kind, station_id: c.querySelector('#newStation').value || null, spot_id: c.querySelector('#newSpot')?.value || null } });
     showCode(d, kind);
   });
   c.querySelector('#addDev').onclick = add('screen');
@@ -517,6 +521,9 @@ views.devices = async () => {
   });
   c.querySelectorAll('[data-dst]').forEach((el) => {
     el.onchange = run(async () => { await api(`/devices/${el.dataset.dst}`, { method: 'PATCH', body: { station_id: el.value || null } }); toast('Сохранено'); });
+  });
+  c.querySelectorAll('[data-dspot]').forEach((el) => {
+    el.onchange = run(async () => { await api(`/devices/${el.dataset.dspot}`, { method: 'PATCH', body: { spot_id: el.value || null } }); toast('Сохранено'); });
   });
   c.querySelectorAll('[data-off]').forEach((b) => {
     b.onclick = run(async () => { if (confirm('Отключить устройство?')) { await api(`/devices/${b.dataset.off}`, { method: 'DELETE' }); render(); } });

@@ -48,13 +48,17 @@ export function modificationKey(p) {
 
 export function normalizeProductLine(p) {
   const productId = int(first(p, 'product_id', 'dish_id'));
+  // A note typed on one line of the check ("без лука"): the register calls it
+  // productComment, the web API has used comment / product_comment.
+  const comment = String(first(p, 'comment', 'product_comment', 'productComment', 'item_comment') ?? '').trim() || null;
   return {
     productId,
     modKey: modificationKey(p),
-    key: `${productId}:${modificationKey(p)}`,
+    key: `${productId}:${modificationKey(p)}${comment ? `:${comment}` : ''}`,
     num: Number(first(p, 'num', 'count', 'amount') ?? 1),
     name: first(p, 'product_name', 'name'),
     modName: first(p, 'modificator_name', 'modification_name'),
+    comment,
     workshopId: int(first(p, 'workshop', 'workshop_id')),
   };
 }

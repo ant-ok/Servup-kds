@@ -75,7 +75,7 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown }) {
       productId: line.productId,
       stationId,
       name: product?.name ?? line.name ?? `Товар #${line.productId}`,
-      modifiers: modifierName(product, line.modKey, line.modName),
+      modifiers: [modifierName(product, line.modKey, line.modName), line.comment].filter(Boolean).join(' · ') || null,
       qtys: [],
     };
     // Whole portions become separate units; a weighed amount (0.05 l) is one unit.

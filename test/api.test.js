@@ -133,6 +133,14 @@ test('a chain in the admin: spots listed, a station tied to a spot, the wizard b
   await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { spot_id: 1 } });
   assert.equal((await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).spot_id, 1);
   assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { spot_id: 'x' } })).status, 400);
+  // a tablet tied to a spot: created with it, changed later, invalid refused
+  const dev = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Планшет порт', spot_id: 2 } })).data;
+  assert.equal((await v.admin('/api/admin/devices')).data.find((x) => x.id === dev.id).spot_id, 2);
+  await v.admin(`/api/admin/devices/${dev.id}`, { method: 'PATCH', body: { spot_id: 1 } });
+  assert.equal((await v.admin('/api/admin/devices')).data.find((x) => x.id === dev.id).spot_id, 1);
+  assert.equal((await v.admin(`/api/admin/devices/${dev.id}`, { method: 'PATCH', body: { spot_id: 'x' } })).status, 400);
+  const me = (await s.client({ headers: { 'x-device-token': dev.token } })('/api/kds/me')).data;
+  assert.equal(me.device.spot_name, 'Центр', 'the screen knows its venue by name');
   const ws = (await v.admin('/api/admin/workshops')).data.find((w) => w.name === 'Кухня');
   assert.equal(ws.by_spot['2'], st.find((x) => x.name === 'Кухня · Порт').id, 'routing is answered per spot');
   assert.equal((await v.admin('/api/admin/status')).data.unroutedWorkshops.includes('Кухня'), false, 'routed in at least one spot');

@@ -491,6 +491,17 @@ test('dish modifiers sent as [{m, a}] get their names', async () => {
   assert.equal((await unitsOf(v, id))[0].modifiers, 'Пармезан ×2, Бекон');
 });
 
+test('a note on one line of the check reaches the card and keeps that line apart from the same dish without it', async () => {
+  const id = v.fake.open();
+  const t = v.fake.transactions.get(String(id));
+  t.products.push({ product_id: '10', modification_id: '0', num: '1', product_comment: 'без мяты' });
+  t.products.push({ product_id: '10', modification_id: '0', num: '1' });
+  await poll();
+  const us = await unitsOf(v, id);
+  assert.deepEqual(us.map((u) => u.modifiers).sort(), [null, 'без мяты'].sort());
+  assert.notEqual(us[0].item_key, us[1].item_key, 'different keys: a later change cancels the right one');
+});
+
 test('Poster cooking time is the default norm; the venue time zone is stored', async () => {
   v.fake.products.find((p) => p.product_id === '10').cooking_time = '3'; // minutes
   v.fake.settings.timezones = 'Asia/Yekaterinburg';

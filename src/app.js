@@ -242,8 +242,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   kds.get('/me', async (req, res) => {
     const s = await getSettings(req.device.account_id);
+    const spotName = req.device.spot_id == null ? null
+      : (await query('SELECT name FROM spots WHERE account_id = $1 AND poster_spot_id = $2', [req.device.account_id, req.device.spot_id])).rows[0]?.name ?? null;
     res.json({
-      device: req.device,
+      device: { ...req.device, spot_name: spotName },
       settings: { warnMinutes: Number(s.warn_minutes), criticalMinutes: Number(s.critical_minutes),
         undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
         accounting: s.accounting === 'off' ? 'off' : 'staff' },
@@ -738,8 +740,16 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ pair_code: code });
   });
   admin.patch('/devices/:id', async (req, res) => {
-    const stationId = await ownStation(A(req), req.body?.station_id);
-    await query('UPDATE devices SET station_id = $3 WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req), stationId]);
+    const b = req.body ?? {};
+    if (b.station_id !== undefined) {
+      const stationId = await ownStation(A(req), b.station_id);
+      await query('UPDATE devices SET station_id = $3 WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req), stationId]);
+    }
+    // Which Poster venue this tablet stands in: its board shows that venue only.
+    if (b.spot_id !== undefined) {
+      if (b.spot_id !== null && b.spot_id !== '' && !Number.isInteger(Number(b.spot_id))) throw new ActionError('spot_id: номер точки Poster', 400);
+      await query('UPDATE devices SET spot_id = $3 WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req), intOrNull(b.spot_id)]);
+    }
     notify(A(req));
     res.json({ ok: true });
   });
