@@ -78,11 +78,14 @@ export async function endSession(token) {
 
 async function sessionEmployee(c, token, accountId) {
   const row = (await c.query(
-    `SELECT e.id, e.name FROM kds_sessions s JOIN employees e ON e.id = s.employee_id
+    `SELECT e.id, e.name, e.device_id FROM kds_sessions s JOIN employees e ON e.id = s.employee_id
      WHERE s.token_hash = $1 AND s.expires_at > now() AND e.active AND e.account_id = $2`, [hmac(token ?? ''), accountId],
   )).rows[0];
   if (!row) throw new ActionError('Смена не найдена — войдите по PIN заново', 401);
-  return row;
+  if (row.device_id != null && (await getSettings(accountId)).accounting !== 'off') {
+    throw new ActionError('Смена не найдена — войдите по PIN заново', 401); // a screen's own session, but the venue now wants people
+  }
+  return { id: row.id, name: row.name };
 }
 
 const ACTIONS = {

@@ -45,7 +45,10 @@ case "$TASK" in
     ;;
   sql)
     q="${ARGS[*]:1}"; [ -n "$q" ] || { echo "sql: нужен запрос"; exit 2; }
-    docker compose exec -T db psql -U kds -d kds -c "SET default_transaction_read_only = on;" -c "SET statement_timeout = '20s';" -c "$q"
+    # A role that can only read: the query cannot switch itself to read-write.
+    docker compose exec -T db psql -U kds -d kds -q -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kds_ro') THEN CREATE ROLE kds_ro NOLOGIN; END IF; END \$\$;" \
+      -c "GRANT USAGE ON SCHEMA public TO kds_ro; GRANT SELECT ON ALL TABLES IN SCHEMA public TO kds_ro;" >/dev/null
+    docker compose exec -T db psql -U kds -d kds -c "SET ROLE kds_ro;" -c "SET statement_timeout = '20s';" -c "$q"
     ;;
   update)
     ref="${ARGS[1]:-}"

@@ -257,11 +257,45 @@ test('classic KDS (accounting off): the screen signs in as itself, one tap marks
   await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'staff' } });
   assert.equal((await d.kds('/api/kds/device-login', { method: 'POST', body: {} })).status, 403);
   assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'maybe' } })).status, 400);
-  // station columns setting
+  // station columns setting, exactly as the admin form sends it (a string from a <select>)
   const bar = v.stations.find((x) => x.name === 'Бар');
   await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { columns: '4' } } });
   assert.equal((await d.kds('/api/kds/board')).data.station.display.columns, '4');
   assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { columns: '12' } } })).status, 400);
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { workshop_ids: '1,2' } })).status, 400, 'bad shape is 400, not 500');
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { sort: 'x' } })).status, 400);
+});
+
+test('classic → per-person: the screen\'s own session stops working the moment accounting is switched', async () => {
+  const v = await s.venue({ accounting: 'off' });
+  const d = await screen(v, 'Бар');
+  const sess = (await d.kds('/api/kds/device-login', { method: 'POST', body: {} })).data;
+  const t = v.fake.open(); v.fake.add(t, 10, 1); await v.engine.pollOpen();
+  const [u] = (await d.kds('/api/kds/board')).data.tickets[0].units;
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'staff' } });
+  const r = await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'after-switch', token: sess.token, action: 'ready', unit_ids: [u.id] } });
+  assert.equal(r.status, 401, 'the screen employee may not mark portions once people must sign in');
+  const st = (await v.admin('/api/admin/status')).data;
+  assert.equal(Number(st.counts.kds_staff_without_pin), 0, 'the technical screen employee is not nagged about as staff without PIN');
+});
+
+test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {
+  const res = await fetch(`${s.base}/health`, { headers: { origin: 'https://localhost' } });
+  assert.equal(res.headers.get('access-control-allow-origin'), '*');
+  assert.equal((await fetch(`${s.base}/health`, { method: 'OPTIONS', headers: { origin: 'https://localhost', 'access-control-request-method': 'GET' } })).status, 204);
+});
+
+test('pairing codes: expired ones are swept, a clash with a live code is retried', async () => {
+  const v = await s.venue();
+  const a = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'A' } })).data;
+  await s.db.query('UPDATE devices SET pair_exp = now() - interval \'1 minute\' WHERE id = $1', [a.id]);
+  const b = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'B' } })).data;
+  assert.equal((await s.db.query('SELECT pair_code FROM devices WHERE id = $1', [a.id])).rows[0].pair_code, null, 'expired code cleared');
+  assert.match(b.pair_code, /^\d{6}$/);
+  // a code already live for another device: issuing a new one for A must not collide with it
+  const codes = new Set([b.pair_code]);
+  for (let i = 0; i < 5; i++) codes.add((await v.admin(`/api/admin/devices/${a.id}/code`, { method: 'POST', body: {} })).data.pair_code);
+  assert.equal(codes.size, 6, 'six live codes, all different');
 });
 
 test('employees without KDS access or inactive cannot sign in on a screen', async () => {

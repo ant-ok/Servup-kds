@@ -64,7 +64,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   };
-  app.use(['/api/kds', '/api/pos', '/api/pair'], cors);
+  app.use(['/api/kds', '/api/pos', '/api/pair', '/health'], cors);
   // Cookie-authenticated areas: a write must be a JSON request. Browsers let
   // another site send forms and text/plain, never application/json, without CORS.
   app.use(['/api/admin', '/api/platform'], (req, res, next) => {
@@ -82,14 +82,16 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     try {
       const r = await fetch(`https://api.github.com/repos/${config.appsRepo}/releases?per_page=10`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'servup-kds' }, signal: AbortSignal.timeout(8000) });
       const list = await r.json();
-      const rel = Array.isArray(list) ? list.find((x) => /^apps-v/.test(x.tag_name) && !x.draft) : null;
-      if (!rel) return res.json({ ok: false, error: 'Сборка ещё не опубликована' });
+      if (!Array.isArray(list)) throw new Error(list?.message ?? `HTTP ${r.status}`);
+      const rel = list.find((x) => /^apps-v/.test(x.tag_name) && !x.draft);
+      if (!rel) { appsCache = { at: Date.now() - 540e3, data: { ok: false, error: 'Сборка ещё не опубликована' } }; return res.json(appsCache.data); }
       const asset = (re) => rel.assets.find((a) => re.test(a.name))?.browser_download_url ?? null;
       appsCache = { at: Date.now(), data: { ok: true, version: rel.tag_name.replace(/^apps-v/, ''), published_at: rel.published_at,
         apk: asset(/\.apk$/i), setup: asset(/Setup.*\.exe$/i), portable: asset(/Portable.*\.exe$/i), page: rel.html_url } };
       res.json(appsCache.data);
     } catch (err) {
-      res.json({ ok: false, error: `GitHub не ответил: ${err.message}` });
+      appsCache = { at: Date.now() - 540e3, data: { ok: false, error: `GitHub не ответил: ${err.message}` } }; // retried after a minute
+      res.json(appsCache.data);
     }
   });
 
@@ -381,8 +383,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const counts = (await query(
       `SELECT (SELECT count(*) FROM units WHERE account_id = $1 AND status IN ('new','taken')) AS open_units,
               (SELECT count(*) FROM products WHERE account_id = $1) AS products,
-              (SELECT count(*) FROM employees WHERE account_id = $1 AND kds_access AND active) AS kds_staff,
-              (SELECT count(*) FROM employees WHERE account_id = $1 AND kds_access AND active AND pin_lookup IS NULL) AS kds_staff_without_pin,
+              (SELECT count(*) FROM employees WHERE account_id = $1 AND kds_access AND active AND device_id IS NULL) AS kds_staff,
+              (SELECT count(*) FROM employees WHERE account_id = $1 AND kds_access AND active AND device_id IS NULL AND pin_lookup IS NULL) AS kds_staff_without_pin,
               (SELECT count(*) FROM devices WHERE account_id = $1 AND active) AS devices,
               (SELECT count(*) FROM webhook_log WHERE account_id = $1 AND received_at > now() - interval '1 day') AS webhooks_24h,
               (SELECT count(*) FROM webhook_log WHERE account_id = $1 AND received_at > now() - interval '1 day' AND NOT verified) AS webhooks_unverified_24h`,
@@ -513,6 +515,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.body?.accounting !== undefined && !['staff', 'off'].includes(req.body.accounting)) {
       return res.status(400).json({ error: 'accounting: staff или off' });
     }
+    // Back to per-person accounting: the screens' own sessions must not keep marking portions.
+    if (req.body?.accounting === 'staff') {
+      await query('DELETE FROM kds_sessions WHERE employee_id IN (SELECT id FROM employees WHERE account_id = $1 AND device_id IS NOT NULL)', [A(req)]);
+    }
     if (req.body?.aggregators !== undefined) {
       const clean = cleanAggregators(req.body.aggregators);
       if (!clean) return res.status(400).json({ error: 'Агрегатор: нужны название, слова для поиска и цвет вида #00AAFF' });
@@ -574,16 +580,21 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       if (rejected.length) throw new ActionError(`display: недопустимое значение ${rejected.join(', ')}`, 400);
     }
     if (b.spot_id !== undefined && b.spot_id !== null && b.spot_id !== '' && !Number.isInteger(Number(b.spot_id))) throw new ActionError('spot_id: номер точки Poster', 400);
-    const fields = { name: b.name === undefined ? undefined : String(b.name).trim(), workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items, sort: b.sort,
+    if (b.workshop_ids !== undefined && !(Array.isArray(b.workshop_ids) && b.workshop_ids.every((x) => Number.isInteger(Number(x))))) throw new ActionError('workshop_ids: список номеров цехов', 400);
+    if (b.sort !== undefined && !Number.isInteger(Number(b.sort))) throw new ActionError('sort: целое число', 400);
+    const fields = { name: b.name === undefined ? undefined : String(b.name).trim(), workshop_ids: b.workshop_ids?.map(Number), group_items: b.group_items === undefined ? undefined : !!b.group_items,
+      sort: b.sort === undefined ? undefined : Number(b.sort),
       spot_id: b.spot_id === undefined ? undefined : (b.spot_id === null || b.spot_id === '' ? null : Number(b.spot_id)) };
-    for (const [k, v] of Object.entries(fields)) {
-      if (v !== undefined) await query(`UPDATE stations SET ${k} = $3 WHERE id = $1 AND account_id = $2`, [id, A(req), v]);
-    }
-    // Screen behaviour: merged into what is stored, so the admin can change one knob at a time.
-    if (display) {
-      await query(`UPDATE stations SET display = display || $3::jsonb WHERE id = $1 AND account_id = $2`,
-        [id, A(req), JSON.stringify(display)]);
-    }
+    await tx(async (c) => {
+      for (const [k, v] of Object.entries(fields)) {
+        if (v !== undefined) await c.query(`UPDATE stations SET ${k} = $3 WHERE id = $1 AND account_id = $2`, [id, A(req), v]);
+      }
+      // Screen behaviour: merged into what is stored, so the admin can change one knob at a time.
+      if (display) {
+        await c.query(`UPDATE stations SET display = display || $3::jsonb WHERE id = $1 AND account_id = $2`,
+          [id, A(req), JSON.stringify(display)]);
+      }
+    });
     await stationChanged(A(req));
     res.json({ ok: true });
   });
@@ -741,23 +752,31 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const kind = req.body?.kind === 'pos' ? 'pos' : 'screen';
     const name = String(req.body?.name ?? '').trim() || (kind === 'pos' ? 'Касса Poster' : 'Экран');
     const stationId = await ownStation(A(req), req.body?.station_id);
-    const code = newPairCode();
-    const { rows } = await query(
+    const { rows, code } = await withFreshCode((c) => query(
       `INSERT INTO devices (account_id, name, station_id, token_hash, kind, pair_code, pair_exp, spot_id)
        VALUES ($1,$2,$3,$4,$5,$6, now() + interval '15 minutes', $7) RETURNING id, name, kind`,
-      [A(req), name, stationId, hmac(token), kind, code, intOrNull(req.body?.spot_id)]);
+      [A(req), name, stationId, hmac(token), kind, c, intOrNull(req.body?.spot_id)]));
     res.json({ ...rows[0], token, pair_code: code });
   });
   // New code for an existing device (a replaced tablet). Pairing with it
   // issues a new token, so the old tablet is disconnected.
   admin.post('/devices/:id/code', async (req, res) => {
-    const code = newPairCode();
-    const { rowCount } = await query(
+    const { rowCount, code } = await withFreshCode((c) => query(
       `UPDATE devices SET pair_code = $3, pair_exp = now() + interval '15 minutes' WHERE id = $1 AND account_id = $2 AND active`,
-      [Number(req.params.id), A(req), code]);
+      [Number(req.params.id), A(req), c]));
     if (!rowCount) throw new ActionError('Экран не найден', 404);
     res.json({ pair_code: code });
   });
+  // Codes are unique across the installation while they live; a clash with a
+  // live code is retried with another number, expired codes are swept first.
+  async function withFreshCode(run) {
+    await query('UPDATE devices SET pair_code = NULL, pair_exp = NULL WHERE pair_exp IS NOT NULL AND pair_exp < now()');
+    for (let i = 0; i < 5; i++) {
+      const code = newPairCode();
+      try { return { ...(await run(code)), code }; } catch (err) { if (err.code !== '23505' || i === 4) throw err; }
+    }
+    throw new ActionError('Не удалось выдать код, попробуйте ещё раз', 500);
+  }
   admin.patch('/devices/:id', async (req, res) => {
     const b = req.body ?? {};
     if (b.station_id !== undefined) {

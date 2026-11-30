@@ -724,6 +724,8 @@ setInterval(tick, 1000);
 // ---- start-up ------------------------------------------------------------------
 // Not connected yet: type the 6-digit code from the admin panel (Экраны).
 function showUnpaired() {
+  for (const id of state.timers ?? []) clearInterval(id); // no reloads while a code is being typed
+  state.timers = [];
   $('start').classList.remove('hidden');
   $('startMsg').innerHTML = t('unpaired');
   $('startBtn').classList.add('hidden');
@@ -761,6 +763,12 @@ async function start() {
 
   try { const me = await api('/me'); Object.assign(state.settings, me.settings); state.device = me.device; } catch (err) { if (err.code === 'device') return showUnpaired(); }
   document.documentElement.classList.toggle('classic', CLASSIC());
+  if (!CLASSIC() && state.staff.some((x) => x.screen)) {
+    // The venue switched to per-person accounting: the screen's own sign-in is over.
+    state.staff = state.staff.filter((x) => !x.screen);
+    if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null;
+    saveStaff(); renderStaff();
+  }
   if (CLASSIC() && !posUser) {
     // Classic KDS: no people, no PIN. The screen itself is the maker.
     try {
@@ -803,10 +811,10 @@ async function start() {
   });
 
   // Safety net in case a push is missed.
-  setInterval(loadBoard, 15000);
+  state.timers = [setInterval(loadBoard, 15000)];
   // Watchdog: a screen that hasn't managed to refresh for 90 s while the
   // network is up reloads itself (at most once every 5 minutes).
-  setInterval(() => {
+  state.timers.push(setInterval(() => {
     const stale = Date.now() - (state.lastBoardOkAt ?? Date.now()) > 90000;
     let last = 0;
     try { last = Number(sessionStorage.getItem('kds_reloaded_at') ?? 0); } catch { /* private mode */ }
@@ -814,7 +822,7 @@ async function start() {
       try { sessionStorage.setItem('kds_reloaded_at', String(Date.now())); } catch { /* ignore */ }
       location.reload();
     }
-  }, 15000);
+  }, 15000));
   state.lastBoardOkAt = Date.now();
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { loadBoard(); navigator.wakeLock?.request('screen').catch(() => {}); }

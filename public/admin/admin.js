@@ -734,7 +734,8 @@ views.stations = async () => {
   c.querySelectorAll('[data-disp]').forEach((el) => {
     el.onchange = run(async () => {
       const [id, key] = el.dataset.disp.split(':');
-      const value = el.type === 'checkbox' ? el.checked : (isNaN(el.value) ? el.value : Number(el.value));
+      // Only alert_repeat_min is numeric; the other selects are enums kept as strings ('4' columns, not 4).
+      const value = el.type === 'checkbox' ? el.checked : (key === 'alert_repeat_min' ? Number(el.value) : el.value);
       await api(`/stations/${id}`, { method: 'PATCH', body: { display: { [key]: value } } });
       toast('Сохранено — экран обновится сам');
     });

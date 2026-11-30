@@ -27,7 +27,8 @@ app.whenReady().then(() => {
   if (server) openScreen(server); else openLauncher();
   globalShortcut.register('CommandOrControl+Shift+S', openLauncher);
   globalShortcut.register('CommandOrControl+Shift+Q', () => app.quit());
-  win.webContents.on('did-fail-load', (e, code, desc, url) => {
+  win.webContents.on('did-fail-load', (e, code, desc, url, isMainFrame) => {
+    if (code === -3 || !isMainFrame) return; // ERR_ABORTED: superseded by another navigation (the page reloads itself)
     if (url && !url.startsWith('file:')) win.loadFile(path.join(__dirname, 'launcher.html'), { query: { error: `${desc} (${code})` } });
   });
 });
