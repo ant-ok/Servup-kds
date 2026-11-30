@@ -351,6 +351,15 @@ test('done archive: opens from the strip header, lists made cards, translates wi
   await page.fill('#doneSearch', 'латте');
   assert.match(await page.textContent('#doneList'), /Ничего не найдено/);
   await page.fill('#doneSearch', '');
+  // a row opens the full card; back returns to the list
+  await page.click('.done-row');
+  await page.waitForSelector('#doneCard:not(.hidden)');
+  assert.match(await page.textContent('#doneTicket'), /Стол 9/);
+  assert.equal(await page.locator('#doneTicket .unit').count(), 1, 'two identical portions made together are one line');
+  assert.match(await page.textContent('#doneTicket .unit'), /2×.*Мохито.*готово \d\d:\d\d/s);
+  assert.equal(await page.textContent('#doneUndo'), 'Вернуть в работу');
+  await page.click('#doneBackList');
+  await page.waitForSelector('#doneList:not(.hidden)');
   // the language switch translates the open sheet and the tone names too
   await page.click('#doneClose');
   await page.click('#settingsBtn');
