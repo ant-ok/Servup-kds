@@ -36,7 +36,7 @@ jobs:
       - run: |
           PW="$(openssl rand -base64 18 | tr -d '/+=')"
           keytool -genkeypair -v -keystore kds.keystore -alias kds -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass "$PW" -keypass "$PW" -dname "CN=Servup KDS, O=Servup, C=EE" >/dev/null 2>&1
+            -storepass "$PW" -keypass "$PW" -dname "CN=Paprika KDS, O=Paprika, C=EE" >/dev/null 2>&1
           echo "Add these two repository secrets (Settings → Secrets and variables → Actions), then delete this run's log:"
           echo "ANDROID_KEYSTORE_PASSWORD=$PW"
           echo "ANDROID_KEYSTORE_B64 (one line):"
@@ -78,9 +78,9 @@ jobs:
           npm ci
           npx cap sync android
           cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release*.apk "../../../ServupKDS-${APP_VERSION_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release*.apk "../../../PaprikaKDS-${APP_VERSION_NAME}.apk"
       - uses: actions/upload-artifact@v4
-        with: { name: android-apk, path: ServupKDS-*.apk }
+        with: { name: android-apk, path: PaprikaKDS-*.apk }
 
   windows:
     if: inputs.make_keystore != true
@@ -106,7 +106,7 @@ jobs:
           npx electron-builder --win nsis portable --publish never
           ls dist
       - uses: actions/upload-artifact@v4
-        with: { name: windows-exe, path: "apps/windows/dist/ServupKDS-*.exe" }
+        with: { name: windows-exe, path: "apps/windows/dist/PaprikaKDS-*.exe" }
 
   release:
     if: startsWith(github.ref, 'refs/tags/apps-v') || inputs.release != ''

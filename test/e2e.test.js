@@ -320,6 +320,22 @@ test('an unpaired device explains what to do', async () => {
   await page.close();
 });
 
+test('a 6-digit code in the link pairs the screen by itself (tablet/PC app flow)', async () => {
+  const v = await setupVenue();
+  const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'планшет', station_id: null } })).data;
+  const page = await browser.newPage();
+  await page.goto(`${s.base}/kds/?app=android#code=${d.pair_code}`);
+  await page.waitForSelector('#startBtn', { state: 'visible' });
+  assert.equal(await page.evaluate(() => location.hash), '', 'the one-time code is dropped from the link');
+  assert.ok(await page.evaluate(() => localStorage.getItem('kds_device')), 'device token stored');
+  // a wrong code falls back to the pairing form with the code prefilled for correction
+  const page2 = await browser.newPage();
+  await page2.goto(`${s.base}/kds/#code=000000`);
+  await page2.waitForSelector('#pairError:not(:empty)');
+  assert.equal(await page2.inputValue('#pairCode'), '000000');
+  await page.close(); await page2.close();
+});
+
 test('phone: no horizontal scrolling, one column', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар', { width: 375, height: 740 });

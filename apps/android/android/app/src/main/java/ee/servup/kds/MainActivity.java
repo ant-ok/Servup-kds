@@ -14,7 +14,7 @@ public class MainActivity extends BridgeActivity {
     super.onCreate(savedInstanceState);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     WebView web = getBridge().getWebView();
-    web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " ServupKDS/android");
+    web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " PaprikaKDS/android");
     web.getSettings().setMediaPlaybackRequiresUserGesture(false); // sounds right after start
   }
 

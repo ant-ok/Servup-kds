@@ -833,6 +833,8 @@ async function boot() {
 // Inside the Poster admin panel: tell Poster the page is ready, hide "sign out".
 if (window.top !== window || new URLSearchParams(location.search).has('in')) {
   document.documentElement.classList.add('in-poster');
-  window.addEventListener('load', () => { try { window.top.postMessage({ hideSpinner: true }, '*'); } catch { /* not framed */ } });
+  const hideSpinner = () => { try { window.top.postMessage({ hideSpinner: true }, '*'); } catch { /* not framed */ } };
+  hideSpinner(); // right away: Poster keeps its overlay up until it hears this
+  window.addEventListener('load', hideSpinner);
 }
 boot();
