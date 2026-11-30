@@ -1,7 +1,7 @@
 {
   "id": "/kds/",
-  "name": "KDS для Poster",
-  "short_name": "KDS",
+  "name": "Paprika KDS",
+  "short_name": "Paprika",
   "description": "Экран заказов для кухни и бара на Poster",
   "start_url": "/kds/",
   "scope": "/",

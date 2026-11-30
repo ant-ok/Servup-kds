@@ -174,7 +174,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       return res.status(502).send(`Poster не выдал доступ: ${err.message}`);
     }
     const acc = await upsertPosterAccount({ posterAccount: String(data.account ?? account), data, preset });
-    await engines.restart(acc.id);
+    if (acc.tokenChanged) await engines.restart(acc.id);
     setSessionCookie(res, 'admin', signSession('admin', acc.id));
     res.redirect('/admin/');
   });
@@ -186,6 +186,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   app.get(['/auth/poster/manage', '/auth/poster/manage/:code'], async (req, res) => {
     const code = req.params.code || req.query.code;
     if (!config.poster.appId || !code) return res.status(400).send('Нет кода от Poster');
+    const t0 = Date.now();
     let data;
     try {
       data = await exchangeManage({ code: String(code) });
@@ -193,13 +194,17 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       console.error('[manage]', err.message);
       return res.status(502).send(`Poster не выдал доступ: ${err.message}`);
     }
+    const t1 = Date.now();
     // The account comes only from Poster's answer: `?account=` in the URL is
     // whatever the caller typed and must never pick which venue to sign into.
     if (data.account_number == null) return res.status(502).send('Poster не сообщил номер аккаунта. Попробуйте ещё раз.');
     const acc = await upsertPosterAccount({ posterAccount: null, data, preset: 'bar' });
-    await engines.restart(acc.id);
+    // Poster opens this page on every visit to the app: the sync engine is only
+    // restarted when the token actually changed, never on a plain sign-in.
+    if (acc.tokenChanged) await engines.restart(acc.id);
     setSessionCookie(res, 'admin', signSession('admin', acc.id));
     res.redirect('/admin/?in=poster');
+    console.log(`[manage] venue ${acc.id}: poster ${t1 - t0} ms, db ${Date.now() - t1} ms${acc.tokenChanged ? ', engine restarted' : ''}`);
   });
 
   async function upsertPosterAccount({ posterAccount, data, preset }) {
@@ -208,17 +213,20 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       'SELECT id FROM accounts WHERE ($1::text IS NOT NULL AND poster_account = $1) OR ($2::text IS NOT NULL AND poster_account_number = $2) LIMIT 1',
       [posterAccount, number])).rows[0];
     if (acc) {
-      if ((await query('SELECT active FROM accounts WHERE id = $1', [acc.id])).rows[0]?.active === false) {
+      const cur = (await query('SELECT active, poster_token FROM accounts WHERE id = $1', [acc.id])).rows[0];
+      if (cur?.active === false) {
         throw Object.assign(new Error('Заведение отключено. Обратитесь к поставщику системы.'), { status: 403, expose: true });
       }
       await query(
         `UPDATE accounts SET poster_token = $2, poster_account = COALESCE(poster_account, $3),
            poster_account_number = COALESCE(poster_account_number, $4), updated_at = now() WHERE id = $1`,
         [acc.id, data.access_token, posterAccount, number]);
+      acc.tokenChanged = cur?.poster_token !== data.access_token;
     } else {
       acc = await createAccount({ name: data.ownerInfo?.company_name || posterAccount || `Poster ${number}`, posterAccount,
         token: data.access_token, preset });
       if (number) await query('UPDATE accounts SET poster_account_number = $2 WHERE id = $1', [acc.id, number]);
+      acc.tokenChanged = true;
     }
     return acc;
   }

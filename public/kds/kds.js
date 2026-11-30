@@ -881,7 +881,7 @@ document.querySelectorAll('#soundSeg button').forEach((b) => { b.onclick = () =>
 document.querySelectorAll('#volumeSeg button').forEach((b) => { b.onclick = () => { store.set('kds_volume', b.dataset.volume); renderSettingsSheet(); play('new', { force: true }); }; });
 $('settingsBtn').onclick = () => { renderSettingsSheet(); $('settings').classList.remove('hidden'); };
 // Inside the Android or Windows app: holding ⚙ for 3 s goes back to the server-address page.
-const inApp = navigator.userAgent.includes('ServupKDS/') || new URLSearchParams(location.search).has('app');
+const inApp = /(Servup|Paprika)KDS\//.test(navigator.userAgent) || new URLSearchParams(location.search).has('app');
 if (inApp) {
   let hold;
   const changeServer = () => {

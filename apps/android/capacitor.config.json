@@ -1,6 +1,6 @@
 {
   "appId": "ee.servup.kds",
-  "appName": "Servup KDS",
+  "appName": "Paprika KDS",
   "webDir": "www",
   "android": { "allowMixedContent": true, "backgroundColor": "#0A0D12" },
   "server": { "allowNavigation": ["*"], "androidScheme": "https" }

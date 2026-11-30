@@ -1,4 +1,4 @@
-// Servup KDS for Windows: one full-screen window with the KDS page from the
+// Paprika KDS for Windows: one full-screen window with the KDS page from the
 // server. The shell remembers the server, keeps the display awake, starts with
 // Windows, and lets you change the server with Ctrl+Shift+S (or by holding ⚙ on screen).
 const { app, BrowserWindow, powerSaveBlocker, globalShortcut, ipcMain, Menu } = require('electron');
@@ -20,7 +20,7 @@ app.whenReady().then(() => {
     fullscreen: true, kiosk: !process.argv.includes('--windowed'), autoHideMenuBar: true, backgroundColor: '#0A0D12',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
-  win.webContents.setUserAgent(`${win.webContents.getUserAgent()} ServupKDS/windows`);
+  win.webContents.setUserAgent(`${win.webContents.getUserAgent()} PaprikaKDS/windows`);
   powerSaveBlocker.start('prevent-display-sleep');
   app.setLoginItemSettings({ openAtLogin: true });
   const { server } = readCfg();
