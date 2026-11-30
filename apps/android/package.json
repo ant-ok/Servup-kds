@@ -2,7 +2,7 @@
   "name": "servup-kds-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Servup KDS for Android tablets: a full-screen, always-on shell around the KDS screen",
+  "description": "Paprika KDS for Android tablets: a full-screen, always-on shell around the KDS screen",
   "scripts": {
     "sync": "cap sync android",
     "build": "cap sync android && cd android && ./gradlew assembleRelease",
