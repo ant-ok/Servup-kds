@@ -12,7 +12,7 @@ import {
 } from './auth.js';
 import { orderStatus } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
-import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession } from './units.js';
+import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -288,6 +288,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   kds.get('/summary', async (req, res) => res.json(await getSummary(req.device, engines.get(req.device.account_id))));
+
+  // Archive of what this screen finished today (the strip shows only the last minute).
+  kds.get('/done', async (req, res) => res.json({ ...(await getDoneList(req.device, Number(req.query.limit) || 200)), serverTime: new Date().toISOString() }));
 
   kds.get('/recipe/:productId', async (req, res) => {
     const r = await getRecipe(req.device.account_id, Number(req.params.productId), engines.get(req.device.account_id));

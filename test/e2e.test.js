@@ -336,6 +336,36 @@ test('a 6-digit code in the link pairs the screen by itself (tablet/PC app flow)
   await page.close(); await page2.close();
 });
 
+test('done archive: opens from the strip header, lists made cards, translates with the screen', async () => {
+  const v = await setupVenue();
+  const page = await openScreen(v, 'Бар');
+  const id = v.fake.open({ table: '9' }); v.fake.add(id, 10, 2);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket');
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() - interval '10 minutes' WHERE account_id = $1`, [v.acc.id]);
+  await page.click('#doneOpen');
+  await page.waitForSelector('.done-row');
+  assert.match(await page.textContent('#doneTitle'), /Сделано за смену: 1/);
+  assert.match(await page.textContent('.done-row'), /Стол 9/);
+  assert.match(await page.textContent('.done-row .items'), /2× Мохито/);
+  await page.fill('#doneSearch', 'латте');
+  assert.match(await page.textContent('#doneList'), /Ничего не найдено/);
+  await page.fill('#doneSearch', '');
+  // the language switch translates the open sheet and the tone names too
+  await page.click('#doneClose');
+  await page.click('#settingsBtn');
+  await page.click('#langSeg button[data-lang=en]');
+  assert.match(await page.textContent('#toneSeg'), /Chime/);
+  assert.equal(await page.textContent('#doneOpen'), '✓ Done');
+  await page.click('#settingsClose');
+  await page.click('#doneOpen');
+  await page.waitForSelector('.done-row');
+  assert.match(await page.textContent('#doneTitle'), /Done this shift: 1/);
+  assert.match(await page.textContent('.done-row'), /Table 9/);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('phone: no horizontal scrolling, one column', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар', { width: 375, height: 740 });

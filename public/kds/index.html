@@ -30,7 +30,7 @@
   <div class="layout">
     <div class="main-col">
       <main id="board" class="board"></main>
-      <section id="doneStrip" class="done-strip"></section>
+      <section class="done-bar"><button class="done-open" id="doneOpen"></button><section id="doneStrip" class="done-strip"></section></section>
     </div>
     <aside id="summary" class="summary hidden">
       <div class="sum-head">
@@ -58,6 +58,13 @@
     </div>
   </div>
 
+  <div id="doneSheet" class="overlay hidden">
+    <div class="panel sheet wide">
+      <div class="sheet-head"><h2 id="doneTitle"></h2><button class="sum-close" id="doneClose">✕</button></div>
+      <input id="doneSearch" class="search" autocomplete="off">
+      <div id="doneList" class="done-list"></div>
+    </div>
+  </div>
   <div id="settings" class="overlay hidden">
     <div class="panel sheet">
       <div class="sheet-head"><h2 id="setTitle">Настройки экрана</h2><button class="sum-close" id="settingsClose">✕</button></div>

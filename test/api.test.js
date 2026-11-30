@@ -279,6 +279,16 @@ test('classic → per-person: the screen\'s own session stops working the moment
   assert.equal(Number(st.counts.kds_staff_without_pin), 0, 'the technical screen employee is not nagged about as staff without PIN');
 });
 
+test('/api/kds/done needs a paired screen and answers with the archive shape', async () => {
+  const v = await s.venue();
+  assert.equal((await fetch(`${s.base}/api/kds/done`)).status, 401);
+  const d = await screen(v, 'Бар');
+  assert.equal((await d.kds('/api/kds/done')).status, 200);
+  const r = (await d.kds('/api/kds/done')).data;
+  assert.deepEqual(Object.keys(r).sort(), ['serverTime', 'tickets']);
+  assert.deepEqual(r.tickets, []);
+});
+
 test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {
   const res = await fetch(`${s.base}/health`, { headers: { origin: 'https://localhost' } });
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
