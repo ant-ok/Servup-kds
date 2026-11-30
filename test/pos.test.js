@@ -152,6 +152,63 @@ test('event from the register: the check is fetched right away', async () => {
   assert.equal((await pos('/api/pos/event', { method: 'POST', body: { type: 'closed' } })).data.queued, 0, 'no ids: a poll instead');
 });
 
+test('screens from the register: switches per workshop move workshops between tablets, mirror on equal sets', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  const pos = await pairedRegister(v);
+  await v.engine.syncCatalog();
+  const mk = async (name) => (await v.admin('/api/admin/devices', { method: 'POST', body: { name } })).data;
+  const t1 = await mk('Планшет 1');
+  const t2 = await mk('Планшет 2');
+  const wsOf = (list, id) => list.find((d) => d.id === id).workshops.filter((w) => w.on).map((w) => w.name).sort();
+  let list = (await pos('/api/pos/screens')).data.screens;
+  assert.deepEqual(list.map((d) => d.name), ['Планшет 1', 'Планшет 2']);
+  assert.deepEqual(wsOf(list, t1.id), ['Бар', 'Кухня'], 'a tablet without a station shows everything');
+  assert.equal(list[0].online, false);
+  // 1: Бар only; 2: Кухня only
+  const bar = list[0].workshops.find((w) => w.name === 'Бар').id;
+  const kitchen = list[0].workshops.find((w) => w.name === 'Кухня').id;
+  list = (await pos(`/api/pos/screens/${t1.id}/workshops`, { method: 'PUT', body: { workshop_ids: [bar] } })).data.screens;
+  list = (await pos(`/api/pos/screens/${t2.id}/workshops`, { method: 'PUT', body: { workshop_ids: [kitchen] } })).data.screens;
+  assert.deepEqual([wsOf(list, t1.id), wsOf(list, t2.id)], [['Бар'], ['Кухня']]);
+  // the routing really changed: a bar drink lands on tablet 1 only
+  const id = v.fake.open(); v.fake.add(id, 10, 1); await v.engine.pollOpen();
+  const boardOf = async (d) => (await as(d.token)('/api/kds/board')).data.tickets;
+  assert.equal((await boardOf(t1)).length, 1); assert.equal((await boardOf(t2)).length, 0);
+  // 2 takes Бар as well: it leaves 1, which now shows nothing (not "everything else")
+  list = (await pos(`/api/pos/screens/${t2.id}/workshops`, { method: 'PUT', body: { workshop_ids: [bar, kitchen] } })).data.screens;
+  assert.deepEqual([wsOf(list, t1.id), wsOf(list, t2.id)], [[], ['Бар', 'Кухня']]);
+  const st1 = (await s.db.query('SELECT workshop_ids FROM stations WHERE id = (SELECT station_id FROM devices WHERE id = $1)', [t1.id])).rows[0];
+  assert.deepEqual(st1.workshop_ids, [-1], 'an emptied station claims nothing');
+  // identical switches: both tablets share one station and mirror each other
+  list = (await pos(`/api/pos/screens/${t1.id}/workshops`, { method: 'PUT', body: { workshop_ids: [kitchen, bar] } })).data.screens;
+  assert.deepEqual([wsOf(list, t1.id), wsOf(list, t2.id)], [['Бар', 'Кухня'], ['Бар', 'Кухня']]);
+  const sts = (await s.db.query('SELECT station_id FROM devices WHERE id = ANY($1)', [[t1.id, t2.id]])).rows.map((r) => r.station_id);
+  assert.equal(sts[0], sts[1]);
+  // bad input, foreign screen
+  assert.equal((await pos(`/api/pos/screens/${t1.id}/workshops`, { method: 'PUT', body: { workshop_ids: 'x' } })).status, 400);
+  const other = await s.venue();
+  const otherPos = await pairedRegister(other);
+  assert.equal((await otherPos(`/api/pos/screens/${t1.id}/workshops`, { method: 'PUT', body: { workshop_ids: [] } })).status, 404);
+});
+
+test('screens from the register: a link check without a live screen says so; a test card lands on that tablet only', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  const pos = await pairedRegister(v);
+  const t1 = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Бар — планшет', station_id: v.stations.find((x) => x.name === 'Бар').id } })).data;
+  const ping = (await pos(`/api/pos/screens/${t1.id}/ping`, { method: 'POST', body: {} })).data;
+  assert.equal(ping.answered, false);
+  const r = (await pos(`/api/pos/screens/${t1.id}/test`, { method: 'POST', body: {} })).data;
+  assert.deepEqual(r.stations, ['Бар']);
+  const board = (await as(t1.token)('/api/kds/board')).data.tickets;
+  assert.equal(board.length, 1);
+  assert.equal(board[0].units[0].name, 'Пробный заказ — Бар');
+  assert.equal((await pos(`/api/pos/test-order/${r.id}`)).data.done, false);
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() WHERE transaction_id = $1`, [r.id]);
+  assert.equal((await pos(`/api/pos/test-order/${r.id}`)).data.done, true);
+  assert.equal((await pos(`/api/pos/test-order/${r.id}/finish`, { method: 'POST', body: {} })).status, 200);
+  assert.equal((await as(t1.token)('/api/kds/board')).data.tickets.length, 0);
+});
+
 test('the cashier at a paired register signs in without a PIN; a plain screen cannot', async () => {
   const v = await s.venue();
   const d = await posDevice(v);

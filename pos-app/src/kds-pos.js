@@ -68,6 +68,14 @@
     '.kdsp button{font:inherit;padding:10px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;cursor:pointer}',
     '.kdsp button.link{background:none;color:#6b7380;padding:4px}.kdsp .err{color:#dc2626;min-height:18px}',
     '.kdsp iframe{width:100%;border:0;border-radius:8px;background:#111418}',
+    '.kdsp .scr{margin:10px 0;padding:10px 12px;border:1px solid #e3e6eb;border-radius:10px}',
+    '.kdsp .scr .row b{font-size:17px}.kdsp .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef0f3;color:#6b7380}',
+    '.kdsp .pill.on{background:#dcfce7;color:#16a34a}.kdsp .pill.off{background:#fee2e2;color:#dc2626}',
+    '.kdsp .sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}',
+    '.kdsp .sw label{display:flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid #d6dae0;border-radius:999px;cursor:pointer;font-size:15px}',
+    '.kdsp .sw label.on{background:#2563eb;color:#fff;border-color:#2563eb}.kdsp .sw input{display:none}',
+    '.kdsp .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.kdsp button.light{background:#e8eefc;color:#2563eb;padding:8px 12px}',
+    '.kdsp .res{font-size:13px;min-height:18px;margin-top:6px}',
   ].join('');
 
   function root() {
@@ -227,9 +235,100 @@
       root().innerHTML = '<div class="kdsp"><iframe id="kdsp-frame" style="height:' + (size.height - 70) + 'px" allow="autoplay"'
         + ' src="' + esc(src) + '"></iframe>'
         + '<div class="row"><span class="muted">' + esc(conn.name || '') + (user ? ' \u00b7 ' + esc(user.name) : '') + '</span>'
-        + '<button class="link" id="kdsp-unpair">Отключить эту кассу от KDS</button></div></div>';
+        + '<span><button class="link" id="kdsp-screens">Экраны и что на них слать</button>'
+        + '<button class="link" id="kdsp-unpair">Отключить эту кассу от KDS</button></span></div></div>';
       wireUnpair();
+      document.getElementById('kdsp-screens').onclick = showScreens;
     });
+  }
+
+  // ---- screens of this venue: switches per workshop, a link check, a test card -------------
+  // The register thinks in tablets: for each one, which Poster workshops it shows.
+  var scrState = { screens: [], busy: {} };
+  function renderScreens() {
+    var el = root();
+    var list = scrState.screens.map(function (d) {
+      var sw = d.expo ? '<p class="muted">Раздача: видит каждый заказ целиком.</p>'
+        : '<div class="sw">' + d.workshops.map(function (w) {
+          return '<label class="' + (w.on ? 'on' : '') + '"><input type="checkbox" data-dev="' + d.id + '" data-ws="' + w.id + '"' + (w.on ? ' checked' : '') + '>' + esc(w.name) + '</label>';
+        }).join('') + (d.workshops.length ? '' : '<span class="muted">Цеха Poster ещё не загрузились</span>') + '</div>';
+      return '<div class="scr" data-scr="' + d.id + '"><div class="row"><b>' + esc(d.name) + '</b>'
+        + '<span class="pill ' + (d.online ? 'on' : 'off') + '">' + (d.online ? 'в сети' : 'нет связи') + '</span></div>'
+        + '<div class="muted">' + (d.online ? 'Отвечал только что' : d.last_seen_at ? 'Последняя связь ' + new Date(d.last_seen_at).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'Ещё ни разу не подключался') + '</div>'
+        + sw
+        + '<div class="acts"><button class="light" data-ping="' + d.id + '">Проверить связь</button><button class="light" data-test="' + d.id + '">Пробная карточка</button></div>'
+        + '<div class="res" id="kdsp-res-' + d.id + '"></div></div>';
+    }).join('');
+    el.innerHTML = '<div class="kdsp"><div class="row"><h2>Экраны</h2><button class="link" id="kdsp-back">← Экран станции</button></div>'
+      + '<p class="muted">Каждый планшет показывает цеха, которые у него включены. Цех идёт на один планшет: включите его у другого — у первого он выключится. Два планшета с одинаковыми цехами показывают одно и то же.</p>'
+      + (list || '<p class="muted">Экранов ещё нет. Подключите планшет кодом из админки.</p>') + '</div>';
+    document.getElementById('kdsp-back').onclick = showBoard;
+    var inputs = el.querySelectorAll('input[data-dev]');
+    for (var i = 0; i < inputs.length; i++) {
+      inputs[i].onchange = function (e) {
+        var dev = e.target.getAttribute('data-dev');
+        var box = el.querySelector('.scr[data-scr="' + dev + '"]');
+        var ids = [];
+        var all = box.querySelectorAll('input[data-dev]');
+        for (var k = 0; k < all.length; k++) if (all[k].checked) ids.push(Number(all[k].getAttribute('data-ws')));
+        setRes(dev, 'Сохраняю…', '');
+        request('PUT', '/api/pos/screens/' + dev + '/workshops', { workshop_ids: ids })
+          .then(function (data) { scrState.screens = data.screens; renderScreens(); setRes(dev, 'Сохранено, планшет перерисуется сам', 'ok'); })
+          .catch(function (err) { if (!handleAuthError(err, showScreens)) setRes(dev, err.message, 'err'); });
+      };
+    }
+    var pings = el.querySelectorAll('[data-ping]');
+    for (var j = 0; j < pings.length; j++) {
+      pings[j].onclick = function (e) {
+        var dev = e.target.getAttribute('data-ping');
+        setRes(dev, 'Спрашиваю планшет… до 5 секунд', '');
+        request('POST', '/api/pos/screens/' + dev + '/ping', {})
+          .then(function (r) { setRes(dev, r.answered ? '✓ Планшет ответил: связь есть' : '✗ Планшет не отвечает. Проверьте Wi-Fi и что приложение открыто', r.answered ? 'ok' : 'err'); return loadScreens(); })
+          .catch(function (err) { if (!handleAuthError(err, showScreens)) setRes(dev, err.message, 'err'); });
+      };
+    }
+    var tests = el.querySelectorAll('[data-test]');
+    for (var m = 0; m < tests.length; m++) {
+      tests[m].onclick = function (e) {
+        var dev = e.target.getAttribute('data-test');
+        setRes(dev, 'Отправляю пробную карточку…', '');
+        request('POST', '/api/pos/screens/' + dev + '/test', {})
+          .then(function (r) { watchTest(dev, r.id, 0); })
+          .catch(function (err) { if (!handleAuthError(err, showScreens)) setRes(dev, err.message, 'err'); });
+      };
+    }
+  }
+  function setRes(dev, text, cls) {
+    var r = document.getElementById('kdsp-res-' + dev);
+    if (r) { r.textContent = text; r.className = 'res ' + (cls === 'ok' ? 'ok' : cls === 'err' ? 'err' : 'muted'); }
+  }
+  function watchTest(dev, id, n) {
+    request('GET', '/api/pos/test-order/' + id).then(function (r) {
+      if (r.done) { setRes(dev, '✓ Карточка дошла и отмечена готовой', 'ok'); return request('POST', '/api/pos/test-order/' + id + '/finish', {}); }
+      if (n > 60) { setRes(dev, 'Карточку не отметили за 3 минуты. Она останется на экране, отметьте её позже', 'err'); return; }
+      setRes(dev, 'Карточка «ТЕСТ» на экране: отметьте её готовым (' + (n * 3) + ' с)', '');
+      setTimeout(function () { watchTest(dev, id, n + 1); }, 3000);
+    }).catch(function (err) { setRes(dev, err.message, 'err'); });
+  }
+  function loadScreens() {
+    return request('GET', '/api/pos/screens').then(function (data) {
+      // keep result lines while re-rendering
+      var keep = {};
+      scrState.screens.forEach(function (d) { var r = document.getElementById('kdsp-res-' + d.id); if (r) keep[d.id] = [r.textContent, r.className]; });
+      scrState.screens = data.screens;
+      renderScreens();
+      Object.keys(keep).forEach(function (id) { var r = document.getElementById('kdsp-res-' + id); if (r) { r.textContent = keep[id][0]; r.className = keep[id][1]; } });
+    });
+  }
+  function showScreens() {
+    stop();
+    root().innerHTML = '<div class="kdsp"><p class="muted">Загрузка…</p></div>';
+    P.interface.popup({ width: 560, height: 700, title: 'Экраны KDS' });
+    loadScreens().catch(function (err) {
+      if (handleAuthError(err, showScreens)) return;
+      root().innerHTML = '<div class="kdsp"><h2>Нет связи с KDS</h2><p class="muted">' + esc(err.message) + '</p></div>';
+    });
+    timer = setInterval(function () { loadScreens().catch(function () {}); }, 15000);
   }
   function wireUnpair() {
     document.getElementById('kdsp-unpair').onclick = function () {
@@ -257,5 +356,5 @@
     request('POST', '/api/pos/event', { type: 'closed', ids: hints.ids }).catch(function () {});
   });
 
-  window.__kdsPos = { version: 1, connection: function () { return conn; } }; // for support and tests
+  window.__kdsPos = { version: 2, connection: function () { return conn; }, showScreens: showScreens }; // for support and tests
 }());
