@@ -32,6 +32,31 @@ test('order reaches the bar screen with table, waiter, only bar items', async ()
   assert.equal(ticket.round, 1);
 });
 
+test('the done archive lists what this station finished this shift, newest first, and leaves open cards out', async () => {
+  const ivan = await staff(v, 'Иван', '1111');
+  const a = v.fake.open({ table: '1' }); v.fake.add(a, 10, 1);
+  const b = v.fake.open({ table: '2' }); v.fake.add(b, 10, 1); v.fake.add(b, 12, 1);
+  await poll();
+  const ua = await unitsOf(v, a);
+  const ub = await unitsOf(v, b);
+  await act(ivan, 'ready', [ua[0].id]);
+  await act(ivan, 'ready', [ub[0].id]); // second card: one of two made — still open
+  assert.deepEqual((await units.getDoneList(v.device)).tickets.map((t) => t.table_name), ['1']);
+  await act(ivan, 'ready', [ub[1].id]);
+  const list = (await units.getDoneList(v.device)).tickets;
+  assert.deepEqual(list.map((t) => t.table_name), ['2', '1'], 'newest first');
+  assert.ok(list[0].done_at && new Date(list[0].done_at) >= new Date(list[0].created_at));
+  assert.deepEqual(list[0].units.map((u) => [u.name, u.ready_by_name]), [['Мохито', 'Иван'], ['Латте', 'Иван']]);
+  // a card that is undone goes back to the board and leaves the archive
+  await act(ivan, 'undo', [ua[0].id]);
+  assert.deepEqual((await units.getDoneList(v.device)).tickets.map((t) => t.table_name), ['2']);
+  // the archive is still there long after the strip has let the card go (ready_visible_seconds)
+  await db.query(`UPDATE units SET ready_at = ready_at - interval '3 hours' WHERE id = $1`, [ub[0].id]);
+  await db.query(`UPDATE units SET ready_at = ready_at - interval '3 hours' WHERE id = $1`, [ub[1].id]);
+  assert.deepEqual((await board(v.device)).map((t) => t.table_name), ['1'], 'the strip shows only the last minute');
+  assert.deepEqual((await units.getDoneList(v.device)).tickets.map((t) => t.table_name), ['2'], 'the archive keeps the shift');
+});
+
 test('webhook + poll + full poll for the same check never duplicate portions', async () => {
   const id = v.fake.open();
   v.fake.add(id, 10, 1);

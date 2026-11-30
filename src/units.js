@@ -3,6 +3,7 @@
 import { config } from './config.js';
 import { STATION_DISPLAY } from './accounts.js';
 import { tx, query, audit, getSettings } from './db.js';
+import { venueTimeZone } from './sync/engine.js';
 import { hmac, newToken, pinLookup } from './auth.js';
 
 export class ActionError extends Error {
@@ -317,6 +318,42 @@ export async function getPickupBoard(accountId) {
     // number → delivery service, so couriers find their orders on the TV
     tags: Object.fromEntries(all.filter((c) => c.aggregator).map((c) => [c.number, c.aggregator])),
   };
+}
+
+// The archive of what this screen finished since the business day began: a
+// prep station lists cards whose portions here are all made, the pass lists
+// what it handed out. Newest first, capped so a busy day stays light.
+export async function getDoneList(device, limit = 200) {
+  const s = await getSettings(device.account_id);
+  const station = device.station_id
+    ? (await query('SELECT id, kind, spot_id FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
+    : null;
+  const spotId = station?.spot_id ?? device.spot_id ?? null;
+  const dayStart = `(date_trunc('day', now() AT TIME ZONE $5 - make_interval(hours => $6)) + make_interval(hours => $6)) AT TIME ZONE $5`;
+  const args = [device.account_id, station?.kind === 'expo' ? null : (station?.id ?? null), spotId, Math.min(500, Math.max(1, limit)),
+    venueTimeZone(s), Number(s.day_start_hour ?? 6)];
+  const tickets = station?.kind === 'expo'
+    ? (await query(
+      `SELECT ${TICKET_FIELDS}, true AS done, tk.served_at AS done_at
+       FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id
+       LEFT JOIN employees sb ON sb.id = tk.served_by
+       WHERE tk.account_id = $1 AND tk.served_at IS NOT NULL AND tk.served_at >= ${dayStart}
+         AND ($2::int IS NULL) AND ($3::int IS NULL OR t.spot_id = $3)
+       ORDER BY tk.served_at DESC LIMIT $4`, args)).rows
+    : (await query(
+      `SELECT ${TICKET_FIELDS}, true AS done, agg.last_ready AS done_at
+       FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id
+       LEFT JOIN employees sb ON sb.id = tk.served_by
+       JOIN LATERAL (
+         SELECT count(*) FILTER (WHERE u.status IN ('new','taken')) AS open_cnt,
+                count(*) FILTER (WHERE u.status = 'ready') AS ready_cnt, max(u.ready_at) AS last_ready
+         FROM units u WHERE u.ticket_id = tk.id AND ($2::int IS NULL OR u.station_id = $2)) agg
+         ON agg.open_cnt = 0 AND agg.ready_cnt > 0
+       WHERE tk.account_id = $1 AND tk.created_at > now() - interval '36 hours' AND agg.last_ready >= ${dayStart}
+         AND ($3::int IS NULL OR t.spot_id = $3)
+       ORDER BY agg.last_ready DESC LIMIT $4`, args)).rows;
+  for (const t of tickets) t.aggregator = aggregatorOf(t, aggregatorRules(s));
+  return { tickets: attach(tickets, await unitsFor(tickets.map((t) => t.id), station?.kind === 'expo' ? null : (station?.id ?? null))) };
 }
 
 // What the guest hears and sees: the last three digits of the Poster check.

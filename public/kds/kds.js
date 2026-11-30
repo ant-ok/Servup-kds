@@ -34,7 +34,9 @@ const LANGS = {
     inHall: 'В зале', takeaway: 'С собой', delivery: 'Доставка', summary: 'Σ Сводка', staff: '+ {t}', other: 'Другой сотрудник — по PIN', cancelBtn: 'Отмена', pin: 'Введите свой PIN',
     scale: 'Масштаб', lang: 'Язык', holdToEnd: 'Чтобы завершить смену, удерживайте имя', endShift: 'Завершить смену: {name}?', guestWaits: 'ждёт {t}', paid: 'оплачен', guests: 'гостей {n}', register: 'касса {n}', changed: 'ИЗМЕНЁН',
     yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура',
-    settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко' },
+    settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко',
+    tone_chime: 'Динь-дон', tone_bell: 'Колокольчик', tone_ding: 'Короткий', tone_triple: 'Тройной', tone_low: 'Низкий', tone_horn: 'Гудок',
+    doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}' },
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
@@ -46,7 +48,9 @@ const LANGS = {
     inHall: 'Saalis', takeaway: 'Kaasa', delivery: 'Kuller', summary: 'Σ Kokkuvõte', staff: '+ {t}', other: 'Teine töötaja — PIN-iga', cancelBtn: 'Loobu', pin: 'Sisesta oma PIN',
     scale: 'Suurus', lang: 'Keel', holdToEnd: 'Vahetuse lõpetamiseks hoia nime all', endShift: 'Lõpetada vahetus: {name}?', guestWaits: 'ootab {t}', paid: 'makstud', guests: 'külalisi {n}', register: 'kassa {n}', changed: 'MUUDETUD',
     yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept',
-    settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali' },
+    settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali',
+    tone_chime: 'Kõll-kõll', tone_bell: 'Kelluke', tone_ding: 'Lühike', tone_triple: 'Kolmekordne', tone_low: 'Madal', tone_horn: 'Pasun',
+    doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}' },
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
@@ -58,7 +62,9 @@ const LANGS = {
     inHall: 'Dine-in', takeaway: 'Takeaway', delivery: 'Delivery', summary: 'Σ Summary', staff: '+ {t}', other: 'Someone else — by PIN', cancelBtn: 'Cancel', pin: 'Enter your PIN',
     scale: 'Size', lang: 'Language', holdToEnd: 'Hold a name to end their shift', endShift: 'End shift: {name}?', guestWaits: 'waiting {t}', paid: 'paid', guests: '{n} guests', register: 'register {n}', changed: 'CHANGED',
     yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe',
-    settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud' },
+    settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud',
+    tone_chime: 'Chime', tone_bell: 'Bell', tone_ding: 'Short', tone_triple: 'Triple', tone_low: 'Low', tone_horn: 'Horn',
+    doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
 let lang = store.get('kds_lang', null) || 'ru';
@@ -583,6 +589,83 @@ function ticketTitle(tk) {
   return tk.table_name ? t('table', { t: tk.table_name }) : t('check', { n: tk.transaction_id });
 }
 const CLASSIC = () => state.settings.accounting === 'off';
+// Put a finished card back in progress: the pass asks who takes it back, a
+// prep station gives everyone on shift here their own marks back.
+async function undoDone(tk, expo = state.station?.kind === 'expo') {
+  if (expo) {
+    const who = await pickStaff(t('backPassWho', { what: ticketTitle(tk) }), tk.served_by);
+    if (who && await confirmBox(t('backPass', { what: ticketTitle(tk) }))) enqueueOp(`/tickets/${tk.id}/serve`, { undo: true }, who);
+    return;
+  }
+  // Undo only your own marks: everyone on shift here gets theirs back.
+  const marks = new Map();
+  for (const u of tk.units.filter((x) => x.status === 'ready')) {
+    const who = state.staff.find((s) => s.id === u.ready_by);
+    if (who) marks.set(who, [...(marks.get(who) ?? []), u.id]);
+  }
+  if (!marks.size) return toast(t('notYours'), 'info');
+  if (CLASSIC() || await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) for (const [who, ids] of marks) enqueue('undo', ids, who);
+}
+
+// ---- archive of what this screen finished since the business day began ---------------------------
+let doneCache = [];
+const doneSheetOpen = () => !$('doneSheet').classList.contains('hidden');
+async function openDone() {
+  $('doneTitle').textContent = t('doneTitle', { n: '…' });
+  $('doneSearch').placeholder = t('doneSearch');
+  $('doneList').innerHTML = '';
+  $('doneSheet').classList.remove('hidden');
+  await refreshDone();
+  $('doneSearch').focus({ preventScroll: true });
+}
+async function refreshDone() {
+  if (!doneSheetOpen()) return;
+  try { doneCache = (await api('/done')).tickets; } catch (e) { toast(e.message); return; }
+  renderDone();
+}
+const hhmm = (iso) => new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : lang === 'et' ? 'et-EE' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
+function renderDone() {
+  const q = $('doneSearch').value.trim().toLowerCase();
+  $('doneTitle').textContent = t('doneTitle', { n: doneCache.length });
+  const list = $('doneList');
+  list.innerHTML = '';
+  const expo = state.station?.kind === 'expo';
+  const rows = doneCache.filter((tk) => !q || [ticketTitle(tk), tk.table_name, String(tk.transaction_id), orderNo(tk), tk.client_name, tk.waiter_name,
+    ...tk.units.map((u) => `${u.name} ${u.modifiers ?? ''}`)].some((x) => String(x ?? '').toLowerCase().includes(q)));
+  if (!rows.length) { list.innerHTML = `<div class="done-empty">${esc(t(doneCache.length ? 'doneNone' : 'doneEmpty'))}</div>`; return; }
+  for (const tk of rows) {
+    const b = document.createElement('button');
+    b.className = 'done-row';
+    const live = tk.units.filter((u) => u.status !== 'cancelled');
+    const names = [...new Set(live.filter((u) => u.ready_by_name).map((u) => u.ready_by_name))];
+    const who = expo ? (tk.served_by_name ? t('doneServed', { name: tk.served_by_name }) : '')
+      : (names.length && !CLASSIC() ? t('doneMade', { name: names.join(', ') }) : '');
+    const tookSec = tk.done_at ? (new Date(tk.done_at) - new Date(tk.created_at)) / 1000 : 0;
+    const took = tookSec > 0 ? fmt(tookSec) : '';
+    // Portions are stored one per row; the archive reads better as "2× Мохито".
+    const groups = new Map();
+    for (const u of tk.units) {
+      const k = `${u.status === 'cancelled' ? 'x' : 'ok'}|${u.name}|${u.modifiers ?? ''}`;
+      const g = groups.get(k) ?? { ...u, qty: 0 };
+      g.qty += Number(u.qty) || 1;
+      groups.set(k, g);
+    }
+    const items = [...groups.values()].map((u) => u.status === 'cancelled'
+      ? `<s>${u.qty > 1 ? `${u.qty}× ` : ''}${esc(u.name)}</s>`
+      : `<b>${u.qty > 1 ? `${u.qty}× ` : ''}${esc(u.name)}</b>${u.modifiers ? ` <i>${esc(u.modifiers)}</i>` : ''}`).join(' · ');
+    b.innerHTML = `<span class="when">${tk.done_at ? hhmm(tk.done_at) : ''}${took ? `<small>${esc(t('doneIn', { t: took }))}</small>` : ''}</span>
+      <span class="ttl">${esc(ticketTitle(tk))}${tk.round > 1 ? ` · ${esc(t('addition'))}` : ''}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''}${tk.waiter_name && !expo ? ` <span class="who">· ${esc(tk.waiter_name)}</span>` : ''}</span>
+      <span class="who">${esc(who)}</span>
+      <span class="items">${items}</span>`;
+    b.onclick = async () => { await undoDone(tk, expo); $('doneSheet').classList.add('hidden'); loadBoard(); };
+    list.appendChild(b);
+  }
+}
+$('doneOpen').onclick = openDone;
+$('doneClose').onclick = () => $('doneSheet').classList.add('hidden');
+$('doneSheet').onclick = (e) => { if (e.target.id === 'doneSheet') $('doneSheet').classList.add('hidden'); };
+$('doneSearch').oninput = renderDone;
+
 const ageSec = (tk) => (Date.now() + state.serverOffset - new Date(tk.created_at)) / 1000;
 const isOverdue = (tk) => ageSec(tk) >= state.settings.criticalMinutes * 60;
 
@@ -652,21 +735,7 @@ function render() {
     const names = expo ? (tk.served_by_name ?? '')
       : [...new Set(tk.units.filter((u) => u.ready_by_name).map((u) => u.ready_by_name))].join(', ');
     d.innerHTML = `<b>✓</b> ${esc(ticketTitle(tk))}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''} · ${esc(names)}`;
-    d.onclick = async () => {
-      if (expo) {
-        const who = await pickStaff(t('backPassWho', { what: ticketTitle(tk) }), tk.served_by);
-        if (who && await confirmBox(t('backPass', { what: ticketTitle(tk) }))) enqueueOp(`/tickets/${tk.id}/serve`, { undo: true }, who);
-        return;
-      }
-      // Undo only your own marks: everyone on shift here gets theirs back.
-      const marks = new Map();
-      for (const u of tk.units.filter((x) => x.status === 'ready')) {
-        const who = state.staff.find((s) => s.id === u.ready_by);
-        if (who) marks.set(who, [...(marks.get(who) ?? []), u.id]);
-      }
-      if (!marks.size) return toast(t('notYours'), 'info');
-      if (CLASSIC() || await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) for (const [who, ids] of marks) enqueue('undo', ids, who);
-    };
+    d.onclick = () => undoDone(tk, expo);
     strip.appendChild(d);
   }
   $('empty').textContent = t('noOrders');
@@ -846,6 +915,9 @@ function applyScale() {
   const sc = store.get('kds_scale', 100);
   document.documentElement.style.setProperty('--scale', String(sc / 100));
   $('summaryBtn').textContent = t('summary');
+  $('doneOpen').textContent = t('doneOpen');
+  $('doneSearch').placeholder = t('doneSearch');
+  if (doneSheetOpen()) renderDone();
   renderSettingsSheet();
   $('addStaff').textContent = t('staff', { t: state.settings.makerTitle });
   for (const [id, key] of [['startBtn', 'start'], ['pairBtn', 'connect'], ['pinCancel', 'cancelBtn'], ['pickOther', 'other'], ['pickCancel', 'cancelBtn'], ['confirmYes', 'yes'], ['confirmNo', 'no'], ['empty', 'noOrders']]) {
@@ -874,7 +946,7 @@ function renderSettingsSheet() {
   $('setToneLabel').textContent = t('tone');
   $('setVolumeLabel').textContent = t('volume');
   const tone = store.get('kds_tone', 'chime'); const vol = store.get('kds_volume', 'normal');
-  $('toneSeg').innerHTML = Object.entries(TONES).map(([k, v]) => `<button data-tone="${k}" class="${k === tone ? 'on' : ''}">${esc(v.name)}</button>`).join('');
+  $('toneSeg').innerHTML = Object.entries(TONES).map(([k, v]) => `<button data-tone="${k}" class="${k === tone ? 'on' : ''}">${esc(t('tone_' + k) || v.name)}</button>`).join('');
   $('toneSeg').querySelectorAll('button').forEach((b) => { b.onclick = () => { store.set('kds_tone', b.dataset.tone); renderSettingsSheet(); play('new', { force: true }); }; });
   document.querySelectorAll('#volumeSeg button').forEach((b) => { b.classList.toggle('on', b.dataset.volume === vol); b.textContent = t(b.dataset.volume); });
   $('soundRows').classList.toggle('hidden', snd === 'off');
