@@ -872,6 +872,17 @@ document.querySelectorAll('#scaleSeg button').forEach((b) => { b.onclick = () =>
 document.querySelectorAll('#soundSeg button').forEach((b) => { b.onclick = () => { store.set('kds_sound', b.dataset.sound); applyScale(); if (b.dataset.sound === 'on') play('new'); }; });
 document.querySelectorAll('#volumeSeg button').forEach((b) => { b.onclick = () => { store.set('kds_volume', b.dataset.volume); renderSettingsSheet(); play('new', { force: true }); }; });
 $('settingsBtn').onclick = () => { renderSettingsSheet(); $('settings').classList.remove('hidden'); };
+// Inside the Android or Windows app: holding ⚙ for 3 s goes back to the server-address page.
+const inApp = navigator.userAgent.includes('ServupKDS/') || new URLSearchParams(location.search).has('app');
+if (inApp) {
+  let hold;
+  const changeServer = () => {
+    if (window.servupApp?.changeServer) return window.servupApp.changeServer();
+    location.href = 'https://localhost/index.html?change=1'; // the Android shell's launcher page
+  };
+  $('settingsBtn').addEventListener('pointerdown', () => { hold = setTimeout(changeServer, 3000); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('settingsBtn').addEventListener(ev, () => clearTimeout(hold));
+}
 $('settingsClose').onclick = () => $('settings').classList.add('hidden');
 $('settings').onclick = (e) => { if (e.target.id === 'settings') $('settings').classList.add('hidden'); };
 $('setForget').onclick = async () => {

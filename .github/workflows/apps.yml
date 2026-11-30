@@ -1,0 +1,113 @@
+# Builds the tablet and PC shells and publishes them as a GitHub release:
+#   Android APK (sideload, no store)  ← apps/android
+#   Windows installer + portable exe   ← apps/windows
+# Runs on a tag like apps-v1.0.3 or by hand (Run workflow). The release is
+# what /downloads/ on the KDS server links to.
+#
+# Optional secrets for a stable Android signing key (updates install over the
+# old version only with the same key): ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD.
+# Without them the APK is signed with a throwaway debug key: the first install
+# works, an update needs uninstalling first. "Run workflow" with
+# make_keystore=true prints a new keystore once to copy into those secrets.
+name: apps
+
+on:
+  push:
+    tags: ["apps-v*"]
+  workflow_dispatch:
+    inputs:
+      make_keystore:
+        description: "Generate an Android keystore and print it (once), instead of building"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  keystore:
+    if: inputs.make_keystore == true
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          PW="$(openssl rand -base64 18 | tr -d '/+=')"
+          keytool -genkeypair -v -keystore kds.keystore -alias kds -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$PW" -keypass "$PW" -dname "CN=Servup KDS, O=Servup, C=EE" >/dev/null 2>&1
+          echo "Add these two repository secrets (Settings → Secrets and variables → Actions), then delete this run's log:"
+          echo "ANDROID_KEYSTORE_PASSWORD=$PW"
+          echo "ANDROID_KEYSTORE_B64 (one line):"
+          base64 -w0 kds.keystore; echo
+
+  android:
+    if: inputs.make_keystore != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Version from the tag
+        id: v
+        run: |
+          TAG="${GITHUB_REF_NAME#apps-v}"; [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || TAG="0.0.$GITHUB_RUN_NUMBER"
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"; echo "code=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+      - name: Signing key (if configured)
+        env: { KS: "${{ secrets.ANDROID_KEYSTORE_B64 }}" }
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/kds.keystore"; echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/kds.keystore" >> "$GITHUB_ENV"; echo "signed release key"; else echo "::warning::No ANDROID_KEYSTORE_B64: debug-signed APK"; fi
+      - name: Build APK
+        working-directory: apps/android
+        env:
+          APP_VERSION_NAME: ${{ steps.v.outputs.name }}
+          APP_VERSION_CODE: ${{ steps.v.outputs.code }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          npm ci
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release*.apk "../../../ServupKDS-${APP_VERSION_NAME}.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: android-apk, path: ServupKDS-*.apk }
+
+  windows:
+    if: inputs.make_keystore != true
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Version from the tag
+        id: v
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME#apps-v}"; [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || TAG="0.0.$GITHUB_RUN_NUMBER"
+          echo "name=$TAG" >> "$GITHUB_OUTPUT"
+      - name: Build installer and portable exe
+        working-directory: apps/windows
+        shell: bash
+        run: |
+          npm version "${{ steps.v.outputs.name }}" --no-git-tag-version --allow-same-version
+          npm ci
+          npx electron-builder --win nsis portable --publish never
+          ls dist
+      - uses: actions/upload-artifact@v4
+        with: { name: windows-exe, path: "apps/windows/dist/ServupKDS-*.exe" }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/apps-v')
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Publish the release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ls -la out
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "Приложения ${GITHUB_REF_NAME#apps-v}" \
+            --notes "Android: установите APK на планшет кухни. Windows: Setup ставит и запускает с Windows; Portable работает без установки. Адрес сервера спрашивается при первом запуске." \
+            || gh release upload "$GITHUB_REF_NAME" out/* --clobber --repo "$GITHUB_REPOSITORY"

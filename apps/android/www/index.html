@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Servup KDS</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0A0D12; color: #E8ECF2; font: 17px/1.4 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .box { width: min(520px, 92vw); display: grid; gap: 14px; padding: 28px; border: 1px solid #1F2630; border-radius: 16px; background: #11161D; }
+  h1 { margin: 0; font-size: 26px; }
+  p { margin: 0; color: #8A94A3; }
+  input { font: inherit; font-size: 20px; padding: 14px; border-radius: 10px; border: 1px solid #2A3340; background: #0A0D12; color: #E8ECF2; }
+  button { font: inherit; font-size: 19px; font-weight: 650; padding: 16px; border: 0; border-radius: 10px; background: #4D8DFF; color: #061024; }
+  .err { color: #FF8E8E; min-height: 1.4em; }
+  small { color: #8A94A3; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Servup KDS</h1>
+  <p>Адрес сервера KDS. Его даёт тот, кто ставил систему; для облака это адрес вида kds.posterpos.ee, для сервера в заведении — его адрес в сети.</p>
+  <input id="url" placeholder="kds.posterpos.ee" autocapitalize="none" autocomplete="off" spellcheck="false">
+  <button id="go">Открыть экран</button>
+  <div class="err" id="err"></div>
+  <small>Дальше понадобится код экрана из админки («Экраны и кассы»). Сменить адрес: удерживайте кнопку «⚙» на экране 3 секунды.</small>
+</div>
+<script>
+  // The shell remembers the server and jumps to its screen; everything else
+  // (pairing, settings, language) lives on the server's page.
+  const KEY = 'kds_server';
+  const saved = localStorage.getItem(KEY);
+  const qs = new URLSearchParams(location.search);
+  if (saved && !qs.has('change')) location.replace(saved + '/kds/?app=android');
+  document.getElementById('url').value = saved ? saved.replace(/^https?:\/\//, '') : '';
+  document.getElementById('go').onclick = async () => {
+    let v = document.getElementById('url').value.trim().replace(/\/+$/, '');
+    if (!v) return;
+    if (!/^https?:\/\//.test(v)) v = (/^(\d+\.){3}\d+(:\d+)?$|^localhost|^[a-z0-9-]+(:\d+)?$/i.test(v) && !v.includes('.') ? 'http://' : (/^(\d+\.){3}\d+/.test(v) ? 'http://' : 'https://')) + v;
+    const err = document.getElementById('err'); err.textContent = 'Проверяю…';
+    try {
+      const r = await fetch(v + '/health', { cache: 'no-store' });
+      const j = await r.json();
+      if (!j.ok) throw new Error('сервер ответил, но не готов');
+      localStorage.setItem(KEY, v);
+      location.replace(v + '/kds/?app=android');
+    } catch (e) { err.textContent = 'Сервер не отвечает по адресу ' + v + '. Проверьте адрес и Wi-Fi.'; }
+  };
+</script>
+</body>
+</html>

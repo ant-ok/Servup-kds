@@ -74,6 +74,25 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   app.use(express.static(publicDir, { extensions: ['html'] }));
   // For an external uptime monitor: 200 while the DB answers, 503 otherwise.
+  // The latest published tablet/PC apps (GitHub release tagged apps-v*), for /downloads/.
+  // Cached for 10 minutes so a page open on every tablet never hits GitHub hard.
+  let appsCache = { at: 0, data: null };
+  app.get('/api/apps/latest', async (req, res) => {
+    if (Date.now() - appsCache.at < 600e3 && appsCache.data) return res.json(appsCache.data);
+    try {
+      const r = await fetch(`https://api.github.com/repos/${config.appsRepo}/releases?per_page=10`, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'servup-kds' }, signal: AbortSignal.timeout(8000) });
+      const list = await r.json();
+      const rel = Array.isArray(list) ? list.find((x) => /^apps-v/.test(x.tag_name) && !x.draft) : null;
+      if (!rel) return res.json({ ok: false, error: 'Сборка ещё не опубликована' });
+      const asset = (re) => rel.assets.find((a) => re.test(a.name))?.browser_download_url ?? null;
+      appsCache = { at: Date.now(), data: { ok: true, version: rel.tag_name.replace(/^apps-v/, ''), published_at: rel.published_at,
+        apk: asset(/\.apk$/i), setup: asset(/Setup.*\.exe$/i), portable: asset(/Portable.*\.exe$/i), page: rel.html_url } };
+      res.json(appsCache.data);
+    } catch (err) {
+      res.json({ ok: false, error: `GitHub не ответил: ${err.message}` });
+    }
+  });
+
   app.get('/health', async (req, res) => {
     try {
       await query('SELECT 1');

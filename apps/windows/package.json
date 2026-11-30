@@ -1,0 +1,24 @@
+{
+  "name": "servup-kds-windows",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Servup KDS for Windows: a full-screen, always-on shell around the KDS screen",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ee.servup.kds",
+    "productName": "Servup KDS",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "launcher.html", "icon.ico", "icon.png"],
+    "win": { "target": ["nsis", "portable"], "icon": "icon.ico", "artifactName": "ServupKDS-${version}-${arch}.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": true, "artifactName": "ServupKDS-Setup-${version}.${ext}" },
+    "portable": { "artifactName": "ServupKDS-Portable-${version}.${ext}" }
+  }
+}

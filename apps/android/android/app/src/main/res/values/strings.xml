@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Servup KDS</string>
+    <string name="title_activity_main">Servup KDS</string>
+    <string name="package_name">ee.servup.kds</string>
+    <string name="custom_url_scheme">ee.servup.kds</string>
+</resources>

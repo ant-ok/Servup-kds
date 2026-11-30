@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Servup KDS: приложения</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; font: 17px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; background: #f5f7fa; color: #1b1f24; }
+    main { max-width: 820px; margin: 0 auto; padding: 32px 20px 60px; }
+    h1 { font-size: 30px; margin: 0 0 6px; } .lead { color: #5b6573; margin: 0 0 26px; }
+    .card { background: #fff; border: 1px solid #e3e6eb; border-radius: 14px; padding: 20px 22px; margin-bottom: 16px; }
+    .card h2 { margin: 0 0 8px; font-size: 21px; }
+    .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; background: #2f6bff; color: #fff; font-weight: 650; text-decoration: none; margin: 8px 8px 8px 0; }
+    .btn.light { background: #e8eefc; color: #2f6bff; }
+    ol { padding-left: 20px; } li { margin: 4px 0; } code { background: #eef1f6; padding: 2px 6px; border-radius: 5px; }
+    .muted { color: #5b6573; font-size: 15px; } .err { color: #b42318; }
+    @media (prefers-color-scheme: dark) { body { background: #0A0D12; color: #E8ECF2; } .card { background: #11161D; border-color: #1F2630; } code { background: #1F2630; } .lead, .muted { color: #8A94A3; } .btn.light { background: #1b2740; color: #8ab4ff; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Приложения Servup KDS</h1>
+  <p class="lead">Экран в браузере работает и так. Приложение добавляет то, что нужно кухне: полный экран без адресной строки, экран не гаснет, запуск при включении, звук без первого касания.</p>
+  <div class="card" id="android">
+    <h2>Android-планшет</h2>
+    <p id="androidLink"><span class="muted">Ищу последнюю версию…</span></p>
+    <ol>
+      <li>Откройте эту страницу на планшете и скачайте APK.</li>
+      <li>Откройте скачанный файл. Android спросит разрешение на установку из этого источника, разрешите.</li>
+      <li>Запустите «Servup KDS», введите адрес сервера: <code id="host1"></code>.</li>
+      <li>Введите код экрана из админки («Экраны и кассы» → «+ Экран»).</li>
+    </ol>
+    <p class="muted">Планшет держите на зарядке. Приложение само запускается при включении и не даёт экрану гаснуть. Сменить сервер: удерживайте «⚙» на экране 3 секунды.</p>
+  </div>
+  <div class="card" id="windows">
+    <h2>Windows (ПК, планшет, моноблок)</h2>
+    <p id="windowsLink"><span class="muted">Ищу последнюю версию…</span></p>
+    <ol>
+      <li>«Setup» ставит приложение и добавляет его в автозапуск Windows. «Portable» просто запускается, без установки.</li>
+      <li>При первом запуске введите адрес сервера: <code id="host2"></code>.</li>
+      <li>Введите код экрана из админки.</li>
+    </ol>
+    <p class="muted">Приложение открывается на весь экран. Сменить сервер: Ctrl+Shift+S или удерживать «⚙» 3 секунды. Выйти: Ctrl+Shift+Q.</p>
+  </div>
+  <div class="card">
+    <h2>iPad и iPhone</h2>
+    <p>Отдельного приложения нет: откройте в Safari <code id="host3"></code>/kds/ → «Поделиться» → «На экран Домой». Режим «только это приложение»: Настройки → Универсальный доступ → Гид-доступ.</p>
+  </div>
+  <p class="muted" id="ver"></p>
+</main>
+<script>
+  for (const id of ['host1', 'host2', 'host3']) document.getElementById(id).textContent = location.host;
+  fetch('/api/apps/latest').then((r) => r.json()).then((d) => {
+    const a = document.getElementById('androidLink'); const w = document.getElementById('windowsLink');
+    if (!d.ok) { a.innerHTML = w.innerHTML = `<span class="err">${d.error ?? 'Сборка ещё не опубликована'}</span>`; return; }
+    a.innerHTML = d.apk ? `<a class="btn" href="${d.apk}">Скачать APK ${d.version}</a>` : '<span class="muted">APK для этой версии нет</span>';
+    w.innerHTML = (d.setup ? `<a class="btn" href="${d.setup}">Скачать Setup ${d.version}</a>` : '') + (d.portable ? `<a class="btn light" href="${d.portable}">Portable ${d.version}</a>` : '') || '<span class="muted">Сборки для Windows нет</span>';
+    document.getElementById('ver').textContent = `Версия ${d.version}, опубликована ${new Date(d.published_at).toLocaleDateString('ru-RU')}.`;
+  }).catch(() => {});
+</script>
+</body>
+</html>

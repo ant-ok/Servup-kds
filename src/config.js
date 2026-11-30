@@ -22,6 +22,7 @@ export const config = {
   platformPassword: env('PLATFORM_PASSWORD', 'platform'),
   // Public https address of this installation, used for Poster OAuth redirects.
   publicUrl: env('PUBLIC_URL', 'http://localhost:3000'),
+  appsRepo: env('APPS_REPO', 'ant-ok/servup-kds'), // GitHub repo whose apps-v* releases hold the tablet/PC apps
   // Fallbacks when Poster doesn't report the venue's own (settings.getAllSettings).
   timezone: env('TZ_NAME', 'Europe/Tallinn'),
   currency: env('CURRENCY', 'EUR'),
