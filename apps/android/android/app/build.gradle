@@ -34,8 +34,8 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            def ks = System.getenv("ANDROID_KEYSTORE_FILE")
-            signingConfig (ks != null && new File(ks).exists()) ? signingConfigs.release : signingConfigs.debug
+            def useReleaseKey = System.getenv("ANDROID_KEYSTORE_FILE") != null && new File(System.getenv("ANDROID_KEYSTORE_FILE")).exists()
+            signingConfig = useReleaseKey ? signingConfigs.release : signingConfigs.debug
         }
     }
 }
