@@ -36,7 +36,10 @@ const LANGS = {
     yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура',
     settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко',
     tone_chime: 'Динь-дон', tone_bell: 'Колокольчик', tone_ding: 'Короткий', tone_triple: 'Тройной', tone_low: 'Низкий', tone_horn: 'Гудок',
-    doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи', emptyHint: 'Подключено: {venue} · {station}. Пробейте чек на кассе или отправьте пробный заказ из админки (Обзор → Мастер настройки → Проверка).', doneBackList: '← К списку', doneUndo: 'Вернуть в работу', doneUndoPass: 'Вернуть на раздачу', doneAt: 'готово {t}', takenAt: 'взял {t}', servedAt: 'отдано {t}', openedAt: 'пробит {t}' },
+    doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
+    rush: 'СРОЧНО', rushAsk: 'Пометить {what} как срочный? Он встанет первым на всех станциях.', rushOff: 'Снять срочность с {what}?', holdForRush: 'Удерживайте шапку карточки, чтобы пометить заказ срочным',
+    courseN: 'Подача {n}', held: 'ждёт огня', fire: 'Огонь: подача {n}', fireAsk: 'Дать огонь на подачу {n} для {what}?', startIn: 'старт через {t}', startNow: 'начинай', due: 'к {t}', dueLate: 'опоздание {t}', guest: 'гость {n}',
+    batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего', emptyHint: 'Подключено: {venue} · {station}. Пробейте чек на кассе или отправьте пробный заказ из админки (Обзор → Мастер настройки → Проверка).', doneBackList: '← К списку', doneUndo: 'Вернуть в работу', doneUndoPass: 'Вернуть на раздачу', doneAt: 'готово {t}', takenAt: 'взял {t}', servedAt: 'отдано {t}', openedAt: 'пробит {t}' },
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
@@ -50,7 +53,10 @@ const LANGS = {
     yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept',
     settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali',
     tone_chime: 'Kõll-kõll', tone_bell: 'Kelluke', tone_ding: 'Lühike', tone_triple: 'Kolmekordne', tone_low: 'Madal', tone_horn: 'Pasun',
-    doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab', emptyHint: 'Ühendatud: {venue} · {station}. Sisesta tšekk kassas või saada halduspaneelist proovitellimus (Ülevaade → Seadistusabi → Kontroll).', doneBackList: '← Nimekirja', doneUndo: 'Tagasi töösse', doneUndoPass: 'Tagasi väljastusse', doneAt: 'valmis {t}', takenAt: 'võttis {t}', servedAt: 'väljastatud {t}', openedAt: 'sisestatud {t}' },
+    doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
+    rush: 'KIIRE', rushAsk: 'Märkida {what} kiireks? See tõuseb kõigil jaamadel esimeseks.', rushOff: 'Võtta {what} kiire märge maha?', holdForRush: 'Hoia kaardi päist all, et tellimus kiireks märkida',
+    courseN: 'Käik {n}', held: 'ootab käsku', fire: 'Anna käik {n}', fireAsk: 'Anda käik {n} tellimusele {what}?', startIn: 'alusta {t} pärast', startNow: 'alusta', due: 'kell {t}', dueLate: 'hilinemine {t}', guest: 'külaline {n}',
+    batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada', emptyHint: 'Ühendatud: {venue} · {station}. Sisesta tšekk kassas või saada halduspaneelist proovitellimus (Ülevaade → Seadistusabi → Kontroll).', doneBackList: '← Nimekirja', doneUndo: 'Tagasi töösse', doneUndoPass: 'Tagasi väljastusse', doneAt: 'valmis {t}', takenAt: 'võttis {t}', servedAt: 'väljastatud {t}', openedAt: 'sisestatud {t}' },
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
@@ -64,7 +70,10 @@ const LANGS = {
     yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe',
     settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud',
     tone_chime: 'Chime', tone_bell: 'Bell', tone_ding: 'Short', tone_triple: 'Triple', tone_low: 'Low', tone_horn: 'Horn',
-    doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}' },
+    doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
+    rush: 'RUSH', rushAsk: 'Mark {what} as rush? It goes first on every station.', rushOff: 'Remove rush from {what}?', holdForRush: 'Hold the card header to mark the order as rush',
+    courseN: 'Course {n}', held: 'waiting to fire', fire: 'Fire course {n}', fireAsk: 'Fire course {n} for {what}?', startIn: 'start in {t}', startNow: 'start now', due: 'due {t}', dueLate: 'late by {t}', guest: 'guest {n}',
+    batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
 let lang = store.get('kds_lang', null) || 'ru';
@@ -388,6 +397,9 @@ setInterval(() => state.queue.length && flush(), 3000);
 
 const pendingUnits = () => new Set(state.queue.flatMap((q) => q.body?.unit_ids ?? []));
 const isOpen = (u) => u.status === 'new' || u.status === 'taken';
+// A held course is open but not yet to be made: it waits for "fire".
+const isHeld = (u) => u.status === 'new' && !u.fired_at;
+const isActive = (u) => isOpen(u) && !isHeld(u);
 
 // A row is one portion, or on kitchens with grouping on, several identical
 // portions in the same state ("Бургер ×4"). A tap acts on the whole row.
@@ -437,7 +449,7 @@ async function onRowTap(group) {
 // Taken portions go to whoever took them (if they're on shift here);
 // everything else to the person picked once for the whole card.
 async function onAllReady(tk) {
-  const open = tk.units.filter(isOpen);
+  const open = tk.units.filter(isActive);
   const byTaker = new Map();
   const rest = [];
   for (const u of open) {
@@ -453,8 +465,54 @@ async function onAllReady(tk) {
   for (const [who, ids] of byTaker) enqueue('ready', ids, who);
 }
 
+async function onFire(tk, course) {
+  if (!(await confirmBox(t('fireAsk', { n: course, what: ticketTitle(tk) })))) return;
+  api(`/transactions/${tk.tx_id}/fire`, { course }).then(loadBoard).catch((e) => toast(e.message));
+}
+
+// Batch mode (fry, grill): one row per item across all orders, oldest first.
+// "Made 1" marks the oldest portion ready, "All" the whole row.
+function renderBatches(active) {
+  const board = $('board');
+  const rows = new Map();
+  for (const tk of active) {
+    for (const u of tk.units) {
+      if (!isActive(u)) continue;
+      const r = rows.get(u.item_key) ?? { key: u.item_key, name: u.name, modifiers: u.modifiers, product_id: u.product_id, units: [], tickets: new Map(), oldest: u.created_at };
+      r.units.push(u);
+      r.tickets.set(tk.id, { title: ticketTitle(tk), n: (r.tickets.get(tk.id)?.n ?? 0) + 1, rush: tk.rush });
+      if (u.created_at < r.oldest) r.oldest = u.created_at;
+      rows.set(u.item_key, r);
+    }
+  }
+  const hasRush = (r) => [...r.tickets.values()].some((x) => x.rush);
+  const list = [...rows.values()].sort((a, b) => (hasRush(b) ? 1 : 0) - (hasRush(a) ? 1 : 0) || new Date(a.oldest) - new Date(b.oldest));
+  if (!list.length) { board.innerHTML = `<div class="batch-empty">${esc(t('batchEmpty'))}</div>`; return; }
+  const mark = async (units) => {
+    const ids = units.map((u) => u.id);
+    const who = CLASSIC() ? currentStaff() : await pickStaff(t('madeWho', { what: `«${units[0].name}»${ids.length > 1 ? ` ×${ids.length}` : ''}` }));
+    if (!who) return toast(t('offline'));
+    enqueue('ready', ids, who);
+  };
+  for (const r of list) {
+    const row = document.createElement('article');
+    const units = [...r.units].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    const rush = [...r.tickets.values()].some((x) => x.rush);
+    row.className = `batch${rush ? ' rush' : ''}`;
+    row.dataset.created = r.oldest;
+    row.innerHTML = `<div class="b-n">${units.length}</div>
+      <div class="b-body"><div class="b-name">${esc(r.name)}${r.modifiers ? `<span class="mod">${esc(r.modifiers)}</span>` : ''}</div>
+        <div class="b-for">${rush ? `<span class="badge rush">${t('rush')}</span> ` : ''}${esc(t('batchFor', { list: [...r.tickets.values()].map((x) => `${x.title}${x.n > 1 ? ` ×${x.n}` : ''}`).join(', ') }))}</div></div>
+      <span class="timer"></span>
+      <div class="b-act"><button class="one">${esc(t('batchOne'))}</button>${units.length > 1 ? `<button class="all secondary">${esc(t('batchAll', { n: units.length }))}</button>` : ''}</div>`;
+    row.querySelector('.one').onclick = () => mark([units[0]]);
+    row.querySelector('.all')?.addEventListener('click', () => mark(units));
+    board.appendChild(row);
+  }
+}
+
 async function onServe(tk) {
-  const waiting = tk.units.filter((u) => u.status !== 'ready' && u.status !== 'cancelled');
+  const waiting = tk.units.filter((u) => u.status !== 'ready' && u.status !== 'cancelled' && !isHeld(u));
   if (waiting.length && !(await confirmBox(t('notReady', { list: waiting.map((u) => u.name).join(', ') })))) return;
   const who = await pickStaff(t('serveWho', { what: ticketTitle(tk) }));
   if (who) enqueueOp(`/tickets/${tk.id}/serve`, {}, who);
@@ -546,7 +604,7 @@ function groupUnits(list) {
   if (!state.station.group_items) return list.map((u) => [u]);
   const groups = new Map();
   for (const u of list) {
-    const k = [u.item_key, u.status, u.taken_by, u.ready_by, u.qty].join('|');
+    const k = [u.item_key, u.status, u.taken_by, u.ready_by, u.qty, isHeld(u) ? 'held' : ''].join('|');
     groups.set(k, [...(groups.get(k) ?? []), u]);
   }
   return [...groups.values()];
@@ -556,9 +614,10 @@ function unitRow(group, { expo }) {
   const u = group[0];
   const pend = pendingUnits();
   const li = document.createElement('li');
-  li.className = `unit ${u.status}${u.taken_by === state.current ? ' mine' : ''}${group.some((x) => pend.has(x.id)) ? ' pending' : ''}`;
+  const held = isHeld(u);
+  li.className = `unit ${u.status}${held ? ' held' : ''}${u.taken_by === state.current ? ' mine' : ''}${group.some((x) => pend.has(x.id)) ? ' pending' : ''}`;
   const who = u.status === 'ready' ? t('readyBy', { name: u.ready_by_name }) : u.status === 'taken' ? t('took', { name: u.taken_by_name })
-    : u.status === 'cancelled' ? t('cancel') : (expo ? t('waits') : '');
+    : u.status === 'cancelled' ? t('cancel') : held ? `${t('courseN', { n: u.course })} · ${t('held')}` : (expo ? t('waits') : '');
   const n = group.length * (Number(u.qty) || 1);
   const qty = '';
   const count = n > 1 ? `<span class="count">${n}×</span>` : '';
@@ -568,10 +627,13 @@ function unitRow(group, { expo }) {
   const timer = u.status === 'taken' && u.taken_at && state.station.display?.wait_display === 'norm'
     ? `<span class="rtimer" data-taken="${esc(u.taken_at)}" data-norm="${u.norm_seconds ?? ''}"></span>` : '';
   if (state.filterKey && u.item_key === state.filterKey) li.classList.add('hl');
-  const meta = `${who && !(CLASSIC() && u.status !== 'cancelled') ? `<span class="who">${esc(who)}</span>` : ''}${timer}${station}`;
+  const guest = u.guest_number ? `<span class="guest">${esc(t('guest', { n: u.guest_number }))}</span>` : '';
+  // "start in m:ss": a short item waits so that it is ready together with the longest one in the card.
+  const startIn = !expo && !held && u.status === 'new' && group.startAt ? `<span class="start-in" data-start="${esc(group.startAt)}"></span>` : '';
+  const meta = `${who && !(CLASSIC() && u.status !== 'cancelled' && !held) ? `<span class="who">${esc(who)}</span>` : ''}${startIn}${timer}${guest}${station}`;
   li.innerHTML = `<span class="box"></span><span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
   li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); };
-  if (!expo) li.onclick = () => onRowTap(group);
+  if (!expo && !held) li.onclick = () => onRowTap(group);
   return li;
 }
 
@@ -737,27 +799,35 @@ function render() {
   const d = state.station.display ?? {};
   let active = state.tickets.filter((tk) => !tk.done);
   const done = state.tickets.filter((tk) => tk.done);
-  // Overdue orders first when the venue wants it; arrival order otherwise.
-  if (d.order === 'late_first') active = [...active].sort((a, b) => (isOverdue(b) ? 1 : 0) - (isOverdue(a) ? 1 : 0) || new Date(a.created_at) - new Date(b.created_at));
+  // Rush first. A delivery with a due time takes the place of an order placed
+  // (due − critical minutes) ago. Then overdue first if the venue wants it, else arrival.
+  const slot = (tk) => (tk.due_at ? new Date(tk.due_at) - state.settings.criticalMinutes * 60000 : new Date(tk.created_at));
+  active = [...active].sort((a, b) => (b.rush ? 1 : 0) - (a.rush ? 1 : 0)
+    || (d.order === 'late_first' ? (isOverdue(b) ? 1 : 0) - (isOverdue(a) ? 1 : 0) : 0)
+    || slot(a) - slot(b) || a.id - b.id);
   renderStrip(active);
 
   board.innerHTML = '';
+  board.classList.toggle('batches', !expo && d.mode === 'batches');
+  if (!expo && d.mode === 'batches') { renderBatches(active); return; }
   board.style.gridTemplateColumns = d.columns && d.columns !== 'auto' ? `repeat(${Number(d.columns)}, minmax(0, 1fr))` : '';
   for (const tk of active) {
-    const open = tk.units.filter(isOpen);
+    const open = tk.units.filter(isActive);
+    const heldUnits = tk.units.filter(isHeld);
     const live = tk.units.filter((u) => u.status !== 'cancelled');
     const readyCnt = live.filter((u) => u.status === 'ready').length;
     const card = document.createElement('article');
-    card.className = `ticket svc${tk.service_mode || 1}`;
+    card.className = `ticket svc${tk.service_mode || 1}${tk.rush ? ' rush' : ''}`;
     if (tk.aggregator?.color) card.style.setProperty('--stripe', tk.aggregator.color);
     card.dataset.created = tk.created_at;
+    if (tk.due_at) card.dataset.due = tk.due_at;
     if (expo && live.length && readyCnt === live.length) card.classList.add('all-ready');
     if (state.flash.has(tk.id)) card.classList.add('flash');
     if (state.filterKey && !tk.units.some((u) => u.item_key === state.filterKey && isOpen(u))) card.classList.add('dim');
-    else if (!open.length && !expo) card.classList.add('cancelled');
+    else if (!open.length && !heldUnits.length && !expo) card.classList.add('cancelled');
     card.innerHTML = `
       <div class="t-head">
-        <div class="t-row"><span class="idx"></span><span class="table">${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${aggBadge(tk.aggregator)}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
+        <div class="t-row"><span class="idx"></span><span class="table">${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${aggBadge(tk.aggregator)}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
           <span class="timer"></span></div>
         <div class="meta">${state.quickService && tk.table_name ? `${esc(t('table', { t: tk.table_name }))} · ` : ''}${esc(t('check', { n: tk.transaction_id }))} · ${esc(tk.waiter_name || '—')}${tk.tablet_id ? ` · ${esc(t('register', { n: tk.tablet_id }))}` : ''}${tk.hall_name ? ` · ${esc(tk.hall_name)}` : ''}${!state.quickService && tk.guests ? ` · ${esc(t('guests', { n: tk.guests }))}` : ''}${!state.quickService && tk.check_status === 2 ? ` · ${t('paid')}` : ''}${expo ? ` · ${esc(t('readyOf', { a: readyCnt, b: live.length }))}` : ''}</div>
       </div>
@@ -765,12 +835,33 @@ function render() {
       <ul class="units"></ul>
       <div class="t-actions"></div>`;
     const ul = card.querySelector('.units');
-    for (const g of groupUnits(expo ? live : tk.units)) ul.appendChild(unitRow(g, { expo }));
+    const groups = groupUnits(expo ? live : tk.units);
+    // Stagger: the longest open item starts now; shorter ones start later so all finish together.
+    if (!expo && d.stagger !== false) {
+      const openGroups = groups.filter((g) => g[0].status === 'new' && !isHeld(g[0]) && g[0].norm_seconds > 0);
+      const longest = Math.max(0, ...openGroups.map((g) => Number(g[0].norm_seconds)));
+      for (const g of openGroups) {
+        const gap = longest - Number(g[0].norm_seconds);
+        if (gap >= 120) g.startAt = new Date(new Date(g[0].fired_at ?? g[0].created_at).getTime() + gap * 1000).toISOString();
+      }
+    }
+    for (const g of groups) ul.appendChild(unitRow(g, { expo }));
     // Classic KDS: the whole header is the "bump" target, like a bump bar key.
-    if (CLASSIC() && !expo && open.length) card.querySelector('.t-head').onclick = () => onAllReady(tk);
+    const head = card.querySelector('.t-head');
+    if (CLASSIC() && !expo && open.length) head.onclick = () => { if (!head.dataset.held) onAllReady(tk); };
+    // Hold the header: flag the order as rush (or clear it).
+    let hold;
+    head.onpointerdown = () => { hold = setTimeout(async () => {
+      head.dataset.held = '1';
+      const what = ticketTitle(tk);
+      if (await confirmBox(t(tk.rush ? 'rushOff' : 'rushAsk', { what }))) api(`/transactions/${tk.tx_id}/rush`, { rush: !tk.rush }).then(loadBoard).catch((e) => toast(e.message));
+      setTimeout(() => delete head.dataset.held, 400);
+    }, 700); };
+    head.onpointerup = head.onpointerleave = head.onpointercancel = () => clearTimeout(hold);
 
     const actions = card.querySelector('.t-actions');
     const b = document.createElement('button');
+    const nextCourse = heldUnits.length ? Math.min(...heldUnits.map((u) => u.course)) : null;
     if (expo) {
       b.textContent = t('served');
       b.className = readyCnt === live.length ? '' : 'secondary';
@@ -778,12 +869,24 @@ function render() {
     } else if (open.length) {
       b.textContent = open.length > 1 ? t('allReady', { n: open.length }) : t('ready');
       b.onclick = () => onAllReady(tk);
+    } else if (nextCourse) {
+      b.textContent = t('fire', { n: nextCourse });
+      b.className = 'fire';
+      b.onclick = () => onFire(tk, nextCourse);
     } else {
       b.className = 'dismiss';
       b.textContent = live.length ? t('cancelledRemove') : t('orderCancelled');
       b.onclick = () => api(`/tickets/${tk.id}/dismiss`, {}).then(loadBoard).catch((e) => toast(e.message));
     }
     actions.appendChild(b);
+    // A held course behind open portions: a second, quieter button to fire it early.
+    if (nextCourse && (open.length || expo)) {
+      const f = document.createElement('button');
+      f.className = 'fire secondary';
+      f.textContent = t('fire', { n: nextCourse });
+      f.onclick = () => onFire(tk, nextCourse);
+      actions.appendChild(f);
+    }
     board.appendChild(card);
   }
 
@@ -832,11 +935,20 @@ function tick() {
   $('clock').textContent = new Date(now).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   let i = 0; let hidden = 0; let anyOverdue = false;
   const vh = window.innerHeight;
-  for (const card of document.querySelectorAll('#board .ticket')) {
+  for (const card of document.querySelectorAll('#board .ticket, #board .batch')) {
     const sec = (now - new Date(card.dataset.created)) / 1000;
-    card.querySelector('.timer').textContent = fmt(sec);
-    card.classList.toggle('warn', sec >= state.settings.warnMinutes * 60 && sec < state.settings.criticalMinutes * 60);
-    const crit = sec >= state.settings.criticalMinutes * 60;
+    let crit;
+    if (card.dataset.due) {
+      // A due time: count down to it; late is critical, close is a warning.
+      const left = (new Date(card.dataset.due) - now) / 1000;
+      card.querySelector('.timer').textContent = left >= 0 ? `${t('due', { t: hhmm(card.dataset.due) })} · ${fmt(left)}` : t('dueLate', { t: fmt(-left) });
+      crit = left < 0;
+      card.classList.toggle('warn', !crit && left < state.settings.criticalMinutes * 60);
+    } else {
+      card.querySelector('.timer').textContent = fmt(sec);
+      card.classList.toggle('warn', sec >= state.settings.warnMinutes * 60 && sec < state.settings.criticalMinutes * 60);
+      crit = sec >= state.settings.criticalMinutes * 60;
+    }
     card.classList.toggle('crit', crit);
     anyOverdue ||= crit;
     const idx = card.querySelector('.idx'); if (idx) idx.textContent = ++i <= 9 ? String(i) : '';
@@ -849,6 +961,12 @@ function tick() {
   // Overdue orders keep calling until someone takes them.
   const rep = Number(state.station.display?.alert_repeat_min || 0);
   if (rep && anyOverdue && now - state.lastOverdueBeep > rep * 60e3) { state.lastOverdueBeep = now; play('overdue'); }
+  for (const el of document.querySelectorAll('.start-in')) {
+    const left = (new Date(el.dataset.start) - now) / 1000;
+    el.textContent = left > 0 ? t('startIn', { t: fmt(left) }) : t('startNow');
+    el.classList.toggle('go', left <= 0);
+    el.closest('.unit')?.classList.toggle('later', left > 0);
+  }
   for (const el of document.querySelectorAll('.rtimer')) {
     const sec = (now - new Date(el.dataset.taken)) / 1000;
     const norm = Number(el.dataset.norm);

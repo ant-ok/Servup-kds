@@ -209,6 +209,31 @@ test('screens from the register: a link check without a live screen says so; a t
   assert.equal((await as(t1.token)('/api/kds/board')).data.tickets.length, 0);
 });
 
+test('register: rush and fire by check id; order status shows courses, rush and due time', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { courses: { 'Кухня': 2 } } });
+  const pos = await pairedRegister(v);
+  const id = v.fake.open({ table: '3' }); v.fake.add(id, 10, 1); v.fake.add(id, 20, 1); await v.engine.pollOpen();
+  let st = (await pos(`/api/pos/order-status?ids=${id}`)).data;
+  assert.deepEqual(st.courses.map((c) => [c.course, c.fired]), [[1, true], [2, false]]);
+  assert.equal(st.check.rush, false);
+  assert.equal((await pos('/api/pos/rush', { method: 'POST', body: { ids: [id], rush: true, by: 'Анна' } })).data.rush, true);
+  st = (await pos(`/api/pos/order-status?ids=${id}`)).data;
+  assert.equal(st.check.rush, true); assert.equal(st.check.rushBy, 'Анна');
+  assert.deepEqual((await pos('/api/pos/fire', { method: 'POST', body: { ids: [id], course: 2 } })).data, { fired: 1, course: 2 });
+  st = (await pos(`/api/pos/order-status?ids=${id}`)).data;
+  assert.deepEqual(st.courses.map((c) => c.fired), [true, true]);
+  assert.equal((await pos('/api/pos/rush', { method: 'POST', body: { ids: [999999] } })).status, 404);
+  // the screen can do the same by our transaction id
+  const scr = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня' } })).data;
+  const txId = st.check.txId;
+  assert.equal((await as(scr.token)(`/api/kds/transactions/${txId}/rush`, { method: 'POST', body: { rush: false } })).data.rush, false);
+  assert.equal((await as(scr.token)(`/api/kds/transactions/${txId}/fire`, { method: 'POST', body: {} })).data.fired, 0, 'nothing left to fire');
+  // ready events endpoint shape
+  const ev = (await pos(`/api/pos/ready-events?since=${encodeURIComponent(new Date(Date.now() - 60000).toISOString())}`)).data;
+  assert.ok(Array.isArray(ev.events) && ev.now);
+});
+
 test('the cashier at a paired register signs in without a PIN; a plain screen cannot', async () => {
   const v = await s.venue();
   const d = await posDevice(v);

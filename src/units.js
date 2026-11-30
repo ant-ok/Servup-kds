@@ -95,14 +95,14 @@ const ACTIONS = {
     if (u.status === 'taken' && u.taken_by === emp.id) return false;
     if (u.status === 'taken' && !force) throw new ActionError('Уже взято другим сотрудником', 409);
     if (u.status !== 'new' && u.status !== 'taken') return false;
-    await c.query(`UPDATE units SET status='taken', taken_by=$2, taken_at=now() WHERE id=$1`, [u.id, emp.id]);
+    await c.query(`UPDATE units SET status='taken', taken_by=$2, taken_at=now(), fired_at=COALESCE(fired_at, now()) WHERE id=$1`, [u.id, emp.id]);
     return u.status === 'taken' ? { prevTakenBy: u.taken_by } : true;
   },
   // new|taken -> ready. Credit goes to whoever marks it ready.
   async ready(c, u, emp) {
     if (u.status !== 'new' && u.status !== 'taken') return false;
     await c.query(
-      `UPDATE units SET status='ready', ready_by=$2, ready_at=now(),
+      `UPDATE units SET status='ready', ready_by=$2, ready_at=now(), fired_at=COALESCE(fired_at, now()),
          taken_by=COALESCE(taken_by, $2), taken_at=COALESCE(taken_at, now()),
          rate=(SELECT rate FROM product_rates r WHERE r.account_id = units.account_id AND r.poster_product_id = units.poster_product_id)
        WHERE id=$1`, [u.id, emp.id]);
@@ -229,15 +229,15 @@ export function aggregatorOf(t, rules) {
 const CLIENT_NAME = `NULLIF(trim(concat_ws(' ', t.raw->>'client_firstname', t.raw->>'client_lastname', t.raw->>'client_name')), '') AS client_name`;
 
 const TICKET_FIELDS = `tk.id, tk.round, tk.created_at, tk.served_at, tk.served_by, sb.name AS served_by_name,
-  t.poster_transaction_id AS transaction_id, t.table_name, t.hall_name, t.waiter_name, t.guests, t.comment,
-  t.status AS check_status, t.tablet_id,
+  t.poster_transaction_id AS transaction_id, t.id AS tx_id, t.table_name, t.hall_name, t.waiter_name, t.guests, t.comment,
+  t.status AS check_status, t.tablet_id, t.rush, t.rush_by, t.due_at,
   CASE WHEN t.raw->>'service_mode' ~ '^[0-9]+$' THEN (t.raw->>'service_mode')::int END AS service_mode, ${CLIENT_NAME}`;
 
 async function unitsFor(ticketIds, stationId) {
   if (!ticketIds.length) return [];
   return (await query(
     `SELECT u.id, u.ticket_id, u.station_id, s.name AS station_name, u.item_key, u.name, u.modifiers, u.qty, u.status,
-            u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.cancel_ack, u.made_then_removed,
+            u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.cancel_ack, u.made_then_removed, u.course, u.fired_at, u.guest_number,
             u.taken_by, tb.name AS taken_by_name, u.ready_by, rb.name AS ready_by_name,
             u.poster_product_id AS product_id, COALESCE(pi.norm_seconds, pr.cooking_seconds) AS norm_seconds
      FROM units u LEFT JOIN stations s ON s.id = u.station_id
@@ -354,6 +354,68 @@ export async function getDoneList(device, limit = 200) {
        ORDER BY agg.last_ready DESC LIMIT $4`, args)).rows;
   for (const t of tickets) t.aggregator = aggregatorOf(t, aggregatorRules(s));
   return { tickets: attach(tickets, await unitsFor(tickets.map((t) => t.id), station?.kind === 'expo' ? null : (station?.id ?? null))) };
+}
+
+// Courses: "fire" the held portions of a course (or the next held course when
+// none is given). Anyone at a screen, the pass or the register may do it.
+export async function fireCourse({ accountId, transactionId, course = null, actor = 'screen', deviceId = null }) {
+  return tx(async (c) => {
+    const next = course ?? (await c.query(
+      `SELECT min(course) AS c FROM units WHERE account_id = $1 AND transaction_id = $2 AND fired_at IS NULL AND status = 'new'`,
+      [accountId, transactionId])).rows[0].c;
+    if (next == null) return { fired: 0, course: null };
+    const { rowCount } = await c.query(
+      `UPDATE units SET fired_at = now() WHERE account_id = $1 AND transaction_id = $2 AND course = $3 AND fired_at IS NULL AND status = 'new'`,
+      [accountId, transactionId, Number(next)]);
+    const posterId = (await c.query('SELECT poster_transaction_id FROM transactions WHERE id = $1', [transactionId])).rows[0]?.poster_transaction_id;
+    await audit(c, { accountId, actor, deviceId, action: 'course_fired', transactionId: posterId, details: { course: Number(next), portions: rowCount } });
+    return { fired: rowCount, course: Number(next) };
+  });
+}
+
+// Rush: the order jumps to the front on every station, with a red badge.
+export async function setRush({ accountId, transactionId, rush, by = null, deviceId = null }) {
+  return tx(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE transactions SET rush = $3, rush_by = CASE WHEN $3 THEN $4 ELSE NULL END WHERE id = $1 AND account_id = $2 RETURNING poster_transaction_id`,
+      [transactionId, accountId, !!rush, by]);
+    if (!rows[0]) throw new ActionError('Заказ не найден', 404);
+    await audit(c, { accountId, actor: by ? 'pos' : 'screen', deviceId, action: rush ? 'rush_on' : 'rush_off', transactionId: rows[0].poster_transaction_id, details: { by } });
+    return { ok: true, rush: !!rush };
+  });
+}
+
+// Auto-fire: when a venue sets course_auto_fire_min, the next held course of a
+// check starts by itself N minutes after the previous courses were all ready.
+export async function autoFireCourses() {
+  const { rows } = await query(
+    `WITH acc AS (
+       SELECT account_id, (value #>> '{}')::int AS mins FROM settings
+       WHERE key = 'course_auto_fire_min' AND (value #>> '{}') ~ '^[0-9]+$' AND (value #>> '{}')::int > 0)
+     UPDATE units u SET fired_at = now() FROM acc
+     WHERE u.account_id = acc.account_id AND u.fired_at IS NULL AND u.status = 'new'
+       AND u.course = (SELECT min(h.course) FROM units h WHERE h.transaction_id = u.transaction_id AND h.fired_at IS NULL AND h.status = 'new')
+       AND NOT EXISTS (SELECT 1 FROM units p WHERE p.transaction_id = u.transaction_id AND p.course < u.course AND p.status IN ('new', 'taken'))
+       AND COALESCE((SELECT max(p.ready_at) FROM units p WHERE p.transaction_id = u.transaction_id AND p.course < u.course AND p.status = 'ready'), u.created_at)
+           < now() - make_interval(mins => acc.mins)
+     RETURNING u.account_id`);
+  return [...new Set(rows.map((r) => r.account_id))];
+}
+
+// Orders whose every portion is ready since a moment: the register tells the waiter.
+export async function readyEvents(accountId, { since, spotId = null }) {
+  const { rows } = await query(
+    `SELECT tk.id AS ticket_id, t.poster_transaction_id AS transaction_id, t.table_name, t.waiter_poster_id, t.waiter_name, t.spot_id,
+            agg.ready_at, agg.total
+     FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id
+     JOIN LATERAL (SELECT max(u.ready_at) AS ready_at, count(*) AS total,
+                          bool_and(u.status = 'ready') AS all_ready
+                   FROM units u WHERE u.ticket_id = tk.id AND u.status <> 'cancelled' AND u.fired_at IS NOT NULL) agg ON agg.total > 0 AND agg.all_ready
+     WHERE tk.account_id = $1 AND tk.served_at IS NULL AND agg.ready_at > $2 AND agg.ready_at > now() - interval '15 minutes'
+       AND ($3::int IS NULL OR t.spot_id IS NULL OR t.spot_id = $3)
+       AND NOT EXISTS (SELECT 1 FROM units h WHERE h.transaction_id = t.id AND h.fired_at IS NULL AND h.status = 'new')
+     ORDER BY agg.ready_at`, [accountId, since, spotId]);
+  return rows;
 }
 
 // What the guest hears and sees: the last three digits of the Poster check.
