@@ -237,6 +237,9 @@ docker compose logs -f app                       # журнал приложен
 
 ## Разработка
 
+Ветки, pull request'ы и выпуск описаны в [CONTRIBUTING.md](CONTRIBUTING.md): `main` только для выпусков на сервер (тег `v…`), `develop` для работы, задачи в `feature/*` и `fix/*`.
+
+
 ```bash
 npm install
 npm test                      # нужен PostgreSQL с базой kds_test (DATABASE_URL)
