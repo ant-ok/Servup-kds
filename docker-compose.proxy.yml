@@ -1,0 +1,11 @@
+# Shared server: another reverse proxy (Caddy, nginx, Traefik) already owns
+# ports 80/443. KDS then keeps its own Caddy off and listens on
+# 127.0.0.1:${KDS_PORT} for that proxy. install.sh picks this file by itself
+# when it sees the ports taken; by hand:
+#   docker compose -f docker-compose.yml -f docker-compose.proxy.yml up -d
+services:
+  app:
+    ports:
+      - "127.0.0.1:${KDS_PORT:-8090}:3000"
+  caddy:
+    profiles: ["edge-disabled"]

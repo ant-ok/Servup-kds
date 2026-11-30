@@ -7,7 +7,8 @@ ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 bad()  { printf '  \033[31m✗\033[0m %s\n' "$*"; problems=$((problems + 1)); }
 
 echo "Контейнеры:"
-for svc in db app caddy backup autoheal; do
+SVCS="db app caddy backup autoheal"; grep -q '^MODE=proxy' .env 2>/dev/null && SVCS="db app backup autoheal"
+for svc in $SVCS; do
   state="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null | awk -v s="$svc" '$1==s {print $2, $3}')"
   case "$state" in
     "running healthy"|"running ") ok "$svc: работает" ;;

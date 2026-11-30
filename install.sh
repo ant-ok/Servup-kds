@@ -4,6 +4,9 @@
 #   Cloud server with your domain:     sudo DOMAIN=kds.example.com ./install.sh
 #   Cloud server, temporary domain:    sudo ./install.sh            → https://<ip>.sslip.io
 #   Mini-PC inside the venue (LAN):    sudo MODE=local ./install.sh → http://<lan-ip>/
+#   Shared server, ports 80/443 taken: sudo MODE=proxy DOMAIN=kds.example.com ./install.sh
+#        KDS listens on 127.0.0.1:8090 (KDS_PORT) for the proxy that is already there;
+#        detected by itself when something else holds port 80 or 443.
 #
 # First venue in the same command (all optional):
 #   sudo POSTER_TOKEN=… POSTER_ACCOUNT=myburger VENUE_TYPE=fastfood ./install.sh
@@ -36,10 +39,24 @@ timedatectl set-ntp true >/dev/null 2>&1 || true
 # Pick the address. A re-run without DOMAIN/MODE keeps what was chosen at install
 # time, so an update never re-points a venue to a temporary sslip.io name.
 if [ -z "$MODE" ]; then
-  case "$(getenv PUBLIC_URL)" in http://*) MODE=local ;; *) MODE=cloud ;; esac
+  MODE="$(getenv MODE)"
+  [ -n "$MODE" ] || case "$(getenv PUBLIC_URL)" in http://*) MODE=local ;; *) MODE=cloud ;; esac
 fi
 if [ "$MODE" != "local" ] && [ -z "${DOMAIN:-}" ]; then DOMAIN="$(getenv DOMAIN)"; fi
-if [ "$MODE" = "local" ]; then
+KDS_PORT="${KDS_PORT:-$(getenv KDS_PORT)}"; KDS_PORT="${KDS_PORT:-8090}"
+
+# Someone else on 80/443 (another Caddy, nginx) and it is not our own Caddy:
+# do not fight for the ports, sit behind that proxy instead.
+port_taken() { ss -ltnH "sport = :$1" 2>/dev/null | grep -q . ; }
+our_caddy() { docker compose ps -q caddy 2>/dev/null | grep -q . ; }
+if [ "$MODE" != "proxy" ] && ! our_caddy && { port_taken 80 || port_taken 443; }; then
+  say "Порты 80/443 уже заняты другим сервисом: ставлю KDS за существующим прокси (MODE=proxy)"
+  MODE=proxy
+fi
+
+if [ "$MODE" = "proxy" ]; then
+  if [ -n "${DOMAIN:-}" ]; then URL="https://${DOMAIN}"; else URL="http://127.0.0.1:${KDS_PORT}"; fi
+elif [ "$MODE" = "local" ]; then
   LAN_IP="$(hostname -I | awk '{print $1}')"
   DOMAIN=""
   URL="http://${LAN_IP}"
@@ -65,6 +82,8 @@ if [ ! -f .env ]; then
 fi
 setenv PUBLIC_URL "$URL"
 setenv DOMAIN "$DOMAIN"
+setenv MODE "$MODE"
+setenv KDS_PORT "$KDS_PORT"
 # Values given on the command line go into .env; nothing is erased if omitted.
 for KEY in POSTER_TOKEN POSTER_ACCOUNT VENUE_TYPE ADMIN_PASSWORD TELEGRAM_BOT_TOKEN; do
   if [ -n "${!KEY:-}" ]; then setenv "$KEY" "${!KEY}"; fi
@@ -78,7 +97,9 @@ chmod 600 .env
 
 mkdir -p backups
 say "Собираю и запускаю"
-docker compose --env-file .env up -d --build --remove-orphans
+COMPOSE=(docker compose --env-file .env)
+[ "$MODE" = "proxy" ] && COMPOSE+=(-f docker-compose.yml -f docker-compose.proxy.yml)
+"${COMPOSE[@]}" up -d --build --remove-orphans
 
 say "Жду, пока система поднимется"
 for _ in $(seq 1 60); do
@@ -99,4 +120,14 @@ fi
 echo "  Токены Poster и Telegram впишите в $DIR/.env и выполните: sudo ./install.sh"
 if [ "$MODE" = "local" ]; then
   echo "  Локальный режим: планшеты должны быть в той же сети. Закрепите за сервером IP ${LAN_IP} в роутере."
+fi
+if [ "$MODE" = "proxy" ]; then
+  echo
+  echo "  KDS слушает 127.0.0.1:${KDS_PORT} и ждёт прокси, который уже стоит на этом сервере."
+  [ -n "${DOMAIN:-}" ] || echo "  ⚠ DOMAIN не задан: перезапустите с DOMAIN=kds.example.com, иначе ссылки для экранов будут локальными."
+  echo "  Добавьте в его конфигурацию (имя ${DOMAIN:-kds.example.com}):"
+  echo "    Caddy:  ${DOMAIN:-kds.example.com} { reverse_proxy 127.0.0.1:${KDS_PORT} }"
+  echo "            (Caddy в Docker: reverse_proxy host.docker.internal:${KDS_PORT} и extra_hosts: host.docker.internal:host-gateway)"
+  echo "    nginx:  location / { proxy_pass http://127.0.0.1:${KDS_PORT}; proxy_http_version 1.1; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection \"upgrade\"; proxy_set_header Host \$host; proxy_set_header X-Forwarded-Proto https; proxy_set_header X-Forwarded-For \$remote_addr; }"
+  echo "  Экраны держат WebSocket, поэтому заголовки Upgrade/Connection обязательны."
 fi
