@@ -806,8 +806,18 @@ function sourceStrip(tk) {
 // A comment that is only the integration's "11:33 Bolt / Name" line is shown as the strip, not twice.
 const SOURCE_LINE = /^\s*(PREORDER\s+)?\d{1,2}:\d{2}\s+[^/]+?\s*\/\s*.+?\s*$/i;
 const commentHtml = (tk) => {
-  if (!tk.comment || (tk.aggregator?.source && SOURCE_LINE.test(tk.comment))) return '';
-  return `<div class="comment${ALERT.test(tk.comment) ? ' alert' : ''}">${ALERT.test(tk.comment) ? '⚠ ' : ''}${esc(tk.comment)}</div>`;
+  if (!tk.comment) return '';
+  let text = tk.comment;
+  if (tk.aggregator?.source && SOURCE_LINE.test(tk.comment)) {
+    // the integration line is the strip; what the service appended after it ("(Dish: no tomatoes)")
+    // stays, unless a line of the card already shows that note
+    const extra = tk.aggregator.extra;
+    if (!extra) return '';
+    const note = extra.replace(/^\((.+?):\s*(.+)\)$/s, '$2');
+    if ((tk.units ?? []).some((u) => u.modifiers && (u.modifiers.includes(note) || note.includes(u.modifiers)))) return '';
+    text = extra;
+  }
+  return `<div class="comment${ALERT.test(text) ? ' alert' : ''}">${ALERT.test(text) ? '⚠ ' : ''}${esc(text)}</div>`;
 };
 const orderNo = (t) => String(Number(t.transaction_id) % 1000).padStart(3, '0');
 function ticketTitle(tk) {
@@ -1128,7 +1138,8 @@ function render() {
   }
   // An empty board on a fresh screen says what it is connected to and how to get a first card.
   $('empty').innerHTML = `${esc(t('noOrders'))}${state.venueName ? `<br><small>${esc(t('emptyHint', { venue: state.venueName, station: state.station?.name ?? '' }))}</small>` : ''}`;
-  $('empty').classList.toggle('hidden', active.length + pre.length > 0);
+  // "no orders" only once the first board arrived: before that the station is not known yet
+  $('empty').classList.toggle('hidden', !state.lastBoardOkAt || active.length + pre.length > 0);
   state.flash = new Set();
   tick();
 }

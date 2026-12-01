@@ -236,9 +236,9 @@ test('POS adapters: Poster is registered; an unknown POS is refused', async () =
 });
 
 test('orderSource: the integration comment gives the source, the guest and a PREORDER time', () => {
-  assert.deepEqual(n.orderSource('11:33 Bolt / Freddie T. Bolt integration'), { source: 'Bolt', client: 'Freddie T.', preorder: false, time: '11:33' });
-  assert.deepEqual(n.orderSource('PREORDER 18:19 Bolt / Kristina K. Bolt integration'), { source: 'Bolt', client: 'Kristina K.', preorder: true, time: '18:19' });
-  assert.deepEqual(n.orderSource('17:19 App_mobile / Andrei Rõbin'), { source: 'App_mobile', client: 'Andrei Rõbin', preorder: false, time: '17:19' });
+  assert.deepEqual(n.orderSource('11:33 Bolt / Freddie T. Bolt integration'), { source: 'Bolt', client: 'Freddie T.', preorder: false, time: '11:33', extra: null });
+  assert.deepEqual(n.orderSource('PREORDER 18:19 Bolt / Kristina K. Bolt integration'), { source: 'Bolt', client: 'Kristina K.', preorder: true, time: '18:19', extra: null });
+  assert.deepEqual(n.orderSource('17:19 App_mobile / Andrei Rõbin'), { source: 'App_mobile', client: 'Andrei Rõbin', preorder: false, time: '17:19', extra: null });
   assert.equal(n.orderSource('Аллергия на орехи'), null);
   assert.equal(n.orderSource(''), null);
   // a PREORDER time becomes the due time on the day the check opened, in the venue's zone
@@ -263,4 +263,32 @@ test('posterCourses: the course the waiter chose on the runner (feedPriority), l
   assert.deepEqual(n.posterCourses(null), {});
   const tx = n.normalizeTransaction({ transaction_id: '1', date_start: '2026-11-29 12:00:00', products: [], history: [h([{ product_id: 10, count: 1, feedPriority: 2 }])] }, { timeZone: 'UTC' });
   assert.deepEqual(tx.courses, { 10: 2 });
+});
+
+test('lineDetails: add-ons from additem and a note from changeproductcomment fill what the product line lacks (LIT, Bolt)', () => {
+  const t = { transaction_id: '433493', date_start: '2026-12-01 21:35:00', service_mode: '2',
+    products: [{ product_id: '646', modification_id: '9326', num: '1' }, { product_id: '648', modification_id: '0', num: '1' }],
+    history: [
+      { type_history: 'open', time: '1796152214552', spot_tablet_id: '9', value: '16' },
+      { type_history: 'additem', time: '1796152214557', value: '646', value3: '9326', value_text: { price: 13.3, modificationData: [{ a: 1, m: 313 }, { a: 1, m: 421 }] } },
+      { type_history: 'additem', time: '1796152214585', value: '648', value3: '0', value_text: { price: 7 } },
+      { type_history: 'changeproductcomment', time: '1796152214589', value: '648', value_text: { productComment: '(TikTok special - cheesy chicken bomb: without tomatoes, pleasee)' } },
+      { type_history: 'comment', time: '1796152214596', value_text: '21:35 Bolt / Kristina K. Bolt integration / (TikTok special - cheesy chicken bomb: without tomatoes, pleasee)' },
+    ] };
+  const d = n.lineDetails(t);
+  assert.equal(d.mods['646:9326'], JSON.stringify([{ m: 313, a: 1 }, { m: 421, a: 1 }]));
+  assert.equal(d.comments['648'], 'without tomatoes, pleasee', 'the "(Dish: note)" wrapper is stripped');
+  const tx = n.normalizeTransaction(t, { timeZone: 'Europe/Tallinn' });
+  assert.equal(tx.products[0].modJson, JSON.stringify([{ m: 313, a: 1 }, { m: 421, a: 1 }]));
+  assert.equal(tx.products[0].key, '646:9326', 'the key stays the combination id');
+  assert.equal(tx.products[1].histComment, 'without tomatoes, pleasee');
+  assert.equal(tx.products[1].key, '648:0', 'a note from the history is not part of the key');
+  // names come from the catalog's dish modifiers
+  const product = n.normalizeCatalogProduct({ product_id: '646', product_name: 'Red Bull Summer vibes', group_modifications: [
+    { modifications: [{ dish_modification_id: 313, name: 'Red Bull Sugar free 0,25' }] }, { modifications: [{ dish_modification_id: 421, name: 'Cheddar juustukaste' }] }] });
+  assert.equal(n.modifierName(product, tx.products[0].modJson, null), 'Red Bull Sugar free 0,25, Cheddar juustukaste');
+  // the Bolt comment: guest first, the appended note separately
+  assert.deepEqual(n.orderSource('21:35 Bolt / Kristina K. Bolt integration / (TikTok special: without tomatoes)'),
+    { source: 'Bolt', client: 'Kristina K.', preorder: false, time: '21:35', extra: '(TikTok special: without tomatoes)' });
+  assert.equal(n.orderSource('11:33 Bolt / Freddie T. Bolt integration').extra, null);
 });

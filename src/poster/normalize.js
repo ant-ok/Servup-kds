@@ -107,8 +107,11 @@ const SOURCE_RE = /^\s*(PREORDER\s+)?(\d{1,2}):(\d{2})\s+([^/]+?)\s*\/\s*(.+?)\s
 export function orderSource(comment) {
   const m = SOURCE_RE.exec(String(comment ?? ''));
   if (!m) return null;
-  const client = m[5].replace(/\s+(bolt|wolt|glovo|foodora|fudy)\s+integration\.?$/i, '').trim();
-  return { source: m[4].trim(), client: client || null, preorder: !!m[1], time: `${m[2].padStart(2, '0')}:${m[3]}` };
+  // "Kristina K. Bolt integration / (Dish: without tomatoes)": the guest, then whatever the service appended
+  const [who, ...rest] = m[5].split(/\s+\/\s+/);
+  const client = who.replace(/\s+(bolt|wolt|glovo|foodora|fudy)\s+integration\.?$/i, '').trim();
+  const extra = rest.join(' / ').trim() || null;
+  return { source: m[4].trim(), client: client || null, preorder: !!m[1], time: `${m[2].padStart(2, '0')}:${m[3]}`, extra };
 }
 // "PREORDER 18:19 …" → that wall-clock time on the day the check opened (the next day when it is already past).
 export function preorderFromComment(comment, openedAt, timeZone = config.timezone) {
@@ -138,8 +141,39 @@ export function posterCourses(history) {
   return out;
 }
 
+// What the check's product list leaves out, the history still has: a dish's chosen
+// add-ons ("additem" carries modificationData: [{m, a}] while the line shows only a
+// combination id) and a note typed on one line ("changeproductcomment"). Last word wins.
+export function lineDetails(t) {
+  const mods = {}; const comments = {};
+  for (const h of Array.isArray(t?.history) ? t.history : []) {
+    const type = String(first(h, 'type_history', 'type') ?? '');
+    const v = h?.value_text && typeof h.value_text === 'object' ? h.value_text : null;
+    const productId = int(first(h, 'value'));
+    if (!productId) continue;
+    if ((type === 'additem' || type === 'changeitemcount') && Array.isArray(v?.modificationData) && v.modificationData.length) {
+      const json = JSON.stringify(v.modificationData.map((m) => ({ m: int(m.m), a: int(m.a) ?? 1 })).filter((m) => m.m));
+      mods[`${productId}:${int(first(h, 'value3')) ?? 0}`] = json;
+      mods[String(productId)] = json;
+    }
+    if (type === 'changeproductcomment') {
+      let c = String(v?.productComment ?? v?.comment ?? '').trim();
+      // Bolt writes "(Dish name: the note)": keep the note
+      const m = c.match(/^\((.+?):\s*(.+)\)$/s);
+      if (m) c = m[2].trim();
+      comments[String(productId)] = c || null;
+    }
+  }
+  return { mods, comments };
+}
+
 export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
   const history = normalizeHistory(t, timeZone);
+  const details = lineDetails(t);
+  const products = (Array.isArray(t.products) ? t.products : []).map(normalizeProductLine).map((line) => {
+    const modJson = line.modKey.startsWith('[') ? null : (details.mods[`${line.productId}:${line.modKey}`] ?? details.mods[String(line.productId)] ?? null);
+    return { ...line, modJson, histComment: line.comment ? null : (details.comments[String(line.productId)] ?? null) };
+  });
   return {
     id: int(first(t, 'transaction_id', 'id')),
     status: int(first(t, 'status')) ?? 1,
@@ -156,7 +190,7 @@ export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
     closedAt: parseDate(first(t, 'date_close'), timeZone),
     sum: money(first(t, 'sum', 'total_sum')),
     payedSum: money(first(t, 'payed_sum')),
-    products: (Array.isArray(t.products) ? t.products : []).map(normalizeProductLine),
+    products,
     // How many times the waiter pressed "send to workshop"; null = unknown.
     sentCount: history ? history.filter((h) => h.type === 'sendtokitchen').length : null,
     courses: posterCourses(history),
