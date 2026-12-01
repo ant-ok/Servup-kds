@@ -80,9 +80,29 @@ const LANGS = {
     batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make',
     preorders: 'Scheduled', startsAt: 'starts {t}', startNowBtn: 'Start now', startNowAsk: 'Start {what} now?', itemsN: 'items: {n}',
     transferAsk: 'Hand {what} to another station?', transferTo: 'Where to send {what}?', transferred: 'Sent to {station}', holdForTransfer: 'Hold a row to hand it to another station', guestHead: 'Guest {n}', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}' },
+  ro: { takeWho: 'Cine ia {what}?', madeWho: 'Cine a pregătit {what}?', madeRest: 'Cine a pregătit restul ({n})?', made: 'Cine a pregătit?',
+    tookOther: '{name} a luat. Marchez gata în numele «{me}»?', back: 'Readuc {what} în lucru?', ready: 'Gata', allReady: 'Totul gata ({n})',
+    served: 'Servit', cancelledRemove: 'Poziții anulate — elimină', orderCancelled: 'Comandă anulată — elimină', took: 'a luat: {name}', readyBy: 'gata: {name}', readyOf: 'gata {a}/{b}',
+    cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'În lucru', overdue: 'Întârziat',
+    next: 'Următorul', more: 'încă {n} →', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
+    waitingSync: 'Se așteaptă sincronizarea…', unsent: 'netrimise: {n}', serveWho: 'Cine servește {what}?', notReady: 'Încă nu e gata: {list}. Marchez oricum «servit»?',
+    touchSound: 'Atingeți ecranul pentru a porni sunetul', undoLate: 'Timpul pentru anulare a expirat — adresați-vă administratorului', onlyOwner: 'Marcat de {name}: doar el/ea poate readuce în lucru',
+    notYours: 'Marcajele de aici au fost puse de cei care nu sunt acum în tură', backBoard: 'Readuc comanda {what} în lucru?', backPass: 'Readuc comanda {what} la servire?', backPassWho: 'Cine readuce {what} la servire?',
+    inHall: 'În sală', takeaway: 'La pachet', delivery: 'Livrare', summary: 'Σ Sumar', staff: '+ {t}', other: 'Alt angajat — cu PIN', cancelBtn: 'Anulează', pin: 'Introduceți PIN-ul',
+    scale: 'Mărime', lang: 'Limba', holdToEnd: 'Pentru a încheia tura, țineți apăsat pe nume', endShift: 'Închei tura: {name}?', guestWaits: 'așteaptă {t}', paid: 'plătit', guests: 'oaspeți {n}', register: 'casa {n}', changed: 'MODIFICAT',
+    yes: 'Da', no: 'Nu', tabItems: 'Poziții', tabIngredients: 'Ingrediente', sumTotal: 'Total de pregătit: {n}', sumDone: 'Totul e pregătit', inWorkN: 'în lucru: {n}', noRecipeData: 'Nu există fișe tehnologice pentru pozițiile deschise.', noRecipeFor: 'Fără fișă în Poster: {list}', noRecipe: 'Poster nu are fișă tehnologică pentru această poziție.', tech: 'Tehnologie (din Poster)', venueNote: 'Notă a localului', norm: 'Normă de preparare: {t}', startShift: 'Apăsați pentru a începe tura', start: 'Începe', connect: 'Conectează', unpaired: 'Ecranul nu este conectat.<br>Introduceți codul din panoul de administrare (secțiunea «Ecrane»):', connecting: 'Conectare…', recipe: 'Rețetă',
+    settingsTitle: 'Setările ecranului', textSize: 'Mărimea textului', soundHere: 'Sunet pe acest ecran', on: 'Pornit', off: 'Oprit', forget: 'Deconectează acest ecran', forgetAsk: 'Deconectez acest ecran de la KDS? Va fi nevoie de un cod nou din panoul de administrare.', infoStation: 'Stație', infoVenue: 'Local', infoDevice: 'Ecran', infoServer: 'Server', infoVersion: 'Versiune', tone: 'Semnal comandă nouă', volume: 'Volum', quiet: 'Încet', normal: 'Mediu', loud: 'Tare',
+    tone_chime: 'Ding-dong', tone_bell: 'Clopoțel', tone_ding: 'Scurt', tone_triple: 'Triplu', tone_low: 'Jos', tone_horn: 'Claxon',
+    doneOpen: '✓ Făcute', doneTitle: 'Făcute în tură: {n}', doneSearch: 'Caută: masă, nr. comandă, poziție', doneEmpty: 'În această tură nu s-a făcut încă nimic', doneIn: 'în {t}', doneNone: 'Nimic găsit', doneServed: 'a servit: {name}', doneMade: 'a pregătit: {name}', pingMsg: '✓ Legătura cu casa există: ecranul răspunde',
+    rush: 'URGENT', rushAsk: 'Marchez {what} ca urgent? Va trece primul pe toate stațiile.', rushOff: 'Scot urgența de pe {what}?', holdForRush: 'Țineți apăsat antetul cardului pentru a marca comanda urgentă',
+    courseN: 'Felul {n}', held: 'așteaptă comanda', fire: 'Dă drumul: felul {n}', fireAsk: 'Dau drumul felului {n} pentru {what}?', startIn: 'start peste {t}', startNow: 'începe', due: 'la {t}', dueLate: 'întârziere {t}', guest: 'oaspete {n}',
+    batchOne: 'Am făcut 1', batchAll: 'Toate ({n})', batchFor: 'pentru: {list}', batchEmpty: 'Nimic de pregătit',
+    preorders: 'Precomenzi', startsAt: 'start {t}', startNowBtn: 'Începe acum', startNowAsk: 'Încep să pregătesc {what} acum?', itemsN: 'poziții: {n}',
+    transferAsk: 'Transfer {what} la altă stație?', transferTo: 'Unde transfer {what}?', transferred: 'Transferat: {station}', holdForTransfer: 'Țineți apăsat rândul pentru a transfera poziția la altă stație', guestHead: 'Oaspete {n}', emptyHint: 'Conectat: {venue} · {station}. Deschideți un bon la casă sau trimiteți o comandă de probă din panoul de administrare (Prezentare → Asistent de configurare → Verificare).', doneBackList: '← La listă', doneUndo: 'Readu în lucru', doneUndoPass: 'Readu la servire', doneAt: 'gata {t}', takenAt: 'luat {t}', servedAt: 'servit {t}', openedAt: 'deschis {t}' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
-let lang = store.get('kds_lang', null) || 'ru';
+const browserLang = String(navigator.language || '').slice(0, 2).toLowerCase();
+let lang = store.get('kds_lang', null) || (LANGS[browserLang] ? browserLang : 'ru');
 if (!LANGS[lang]) lang = 'ru';
 const t = (key, vars = {}) => (LANGS[lang][key] ?? LANGS.ru[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
 

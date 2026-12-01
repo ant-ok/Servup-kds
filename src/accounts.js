@@ -15,7 +15,7 @@ export const DEFAULT_SETTINGS = {
   round_merge_sec: 90,
   courses: {},                    // Poster category name -> course number (1..9); unmapped = 1
   course_auto_fire_min: 0,        // 0 = off; otherwise the next course fires N min after the previous ones are ready
-  rush_words: 'срочно, rush, vip, kiire', // words in the check comment that flag a rush order
+  rush_words: 'срочно, rush, vip, kiire, urgent', // words in the check comment that flag a rush order
   preorder_lead_min: 20,          // a check due later than this many minutes ahead waits in the "preorders" lane and starts by itself
   target_minutes: 0,              // speed-of-service goal for the hourly report; 0 = not set            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
 };

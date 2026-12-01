@@ -18,7 +18,7 @@ const norm = (s) => String(s ?? '').trim().toLowerCase();
 
 // "срочно" in the check comment flags the order, in whatever words the venue chose.
 export function rushWords(settings) {
-  return String(settings?.rush_words ?? 'срочно, rush, vip, kiire').split(',').map((w) => norm(w)).filter(Boolean);
+  return String(settings?.rush_words ?? 'срочно, rush, vip, kiire, urgent').split(',').map((w) => norm(w)).filter(Boolean);
 }
 // Whole words only: "rush" must not fire on "crushed ice".
 export const isRushComment = (comment, settings) => {

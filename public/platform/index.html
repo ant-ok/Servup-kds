@@ -39,6 +39,20 @@
         <p class="muted">Последние 200 записей за 14 дней: ошибки Poster, чеки, которые не удалось прочитать, вебхуки, запуск. Одинаковые ошибки пишутся не чаще раза в минуту.</p>
         <div class="toolbar"><button class="light small" id="logAll">Все заведения</button></div>
         <div id="log"></div></section>
+      <section class="card"><h2>Сообщения из заведений <span class="muted" id="fbTitle"></span></h2>
+        <p class="muted">Кнопка «Сообщить о проблеме» в админке заведения. К тексту приложено состояние на момент отправки: экраны в сети, связь с Poster, последние ошибки.</p>
+        <div class="toolbar"><button class="light small" id="fbNew">Только новые</button><button class="light small" id="fbAll">Все</button></div>
+        <div id="feedback"></div></section>
+      <section class="card"><h2>Партнёры (дилеры)</h2>
+        <p class="muted">Дилер входит на <code>/partner/</code> по коду и паролю и видит только свои заведения: связь, экраны, ошибки, сообщения, вход в админку. Заведение попадает к дилеру по его ссылке подключения или вручную (кнопка «Партнёр» в строке заведения).</p>
+        <form id="partnerForm" class="toolbar">
+          <input name="name" placeholder="Название (компания дилера)" required>
+          <input name="code" placeholder="Код для ссылки, например md-dealer" pattern="[a-z0-9][a-z0-9-]{1,23}" required>
+          <input name="password" type="password" placeholder="Пароль партнёра (от 8 знаков)" autocomplete="new-password" required>
+          <input name="contact" placeholder="Контакт (телефон, e-mail)">
+          <button>Создать партнёра</button>
+        </form>
+        <div id="partners"></div></section>
       <section class="card"><h2>Приложение Poster <span class="muted" id="oauthState"></span></h2>
         <p class="muted">Ключи из аккаунта разработчика Poster (dev.joinposter.com → Poster for Developers → ваше приложение → Settings). С ними клиенты подключаются сами кнопкой «Подключить через Poster», а Poster присылает вебхуки. Секрет хранится на сервере и не показывается повторно.</p>
         <form id="settingsForm" class="toolbar">

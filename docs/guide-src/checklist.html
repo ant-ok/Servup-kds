@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Paprika KDS — чек-лист теста</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Carlito", "DejaVu Sans", sans-serif; color: #1b1f24; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; line-height: 1.15; }
+  h2 { font-size: 17pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid #2563eb; color: #0f1b3d; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; color: #1f2a44; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .brand { font-size: 13pt; letter-spacing: .12em; text-transform: uppercase; color: #2563eb; font-weight: 700; margin-bottom: 18pt; }
+  .cover .sub { font-size: 14pt; color: #4b5563; margin-top: 8pt; max-width: 130mm; }
+  .cover .meta { margin-top: 40pt; color: #6b7280; font-size: 10pt; }
+  .page { break-before: page; }
+  .lead { font-size: 12pt; color: #374151; }
+  .box { background: #f3f6fb; border-left: 4px solid #2563eb; padding: 8pt 11pt; margin: 8pt 0 10pt; border-radius: 4px; }
+  .box.warn { background: #fff7ed; border-color: #f59e0b; }
+  .box b { color: #0f1b3d; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 30pt; margin-bottom: 9pt; }
+  .steps li ul { margin: 4pt 0 4pt 0; padding-left: 14pt; list-style: disc; }
+  .steps li ul li { counter-increment: none; padding-left: 0; margin-bottom: 3pt; }
+  .steps li ul li::before { content: none; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 20pt; height: 20pt; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10.5pt; }
+  .steps li b { display: block; font-size: 11.5pt; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 88mm; border: 1px solid #d9dee7; border-radius: 6px; display: block; margin: 0 auto; }
+  figure.small img { max-height: 64mm; }
+  figcaption { font-size: 9.5pt; color: #6b7280; margin-top: 4pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #e3e6eb; }
+  th { background: #f3f6fb; font-weight: 700; color: #0f1b3d; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 34%; }
+  .kbd.url { white-space: nowrap; font-size: 9.5pt; }
+  .kbd { font-family: "DejaVu Sans Mono", monospace; background: #eef0f3; padding: 1pt 5pt; border-radius: 3px; font-size: 10pt; }
+  .muted { color: #6b7280; }
+  .toc li { margin-bottom: 4pt; }
+  .footer-note { margin-top: 20pt; font-size: 9.5pt; color: #6b7280; border-top: 1px solid #e3e6eb; padding-top: 6pt; }
+  .chk { list-style: none; padding-left: 0; }
+  .chk li { position: relative; padding-left: 22pt; margin-bottom: 5pt; }
+  .chk li::before { content: ''; position: absolute; left: 0; top: 2pt; width: 11pt; height: 11pt; border: 1.5px solid #2563eb; border-radius: 2px; }
+  .chk li small { display: block; color: #6b7280; }
+  h3.num { margin-top: 10pt; }
+  .fill { border-bottom: 1px solid #9ca3af; display: inline-block; min-width: 60mm; }
+</style>
+</head>
+<body>
+<section>
+  <h2>Чек-лист теста Paprika KDS</h2>
+  <p class="lead">Для партнёра: что пробить на кассе, что должно появиться на экране, что проверить в отчётах. Полный прогон занимает около 40 минут. Отмечайте пункты, а то, что сработало не так, пишите кнопкой «Сообщить о проблеме» в админке: к сообщению приложится состояние экранов и связи.</p>
+  <p>Заведение: <span class="fill"></span> &nbsp; Дата: <span class="fill" style="min-width:30mm"></span> &nbsp; Проверял: <span class="fill"></span></p>
+
+  <h3 class="num">1. Подключение (10 минут)</h3>
+  <ul class="chk">
+    <li>Установка из Poster по ссылке <span class="kbd">название-аккаунта.joinposter.com/manage/applications/info/kds-pro</span> открыла мастер.<small>Или с сайта kds.posterpos.ee → «Подключить через Poster».</small></li>
+    <li>Мастер показал цеха из Poster и предложил станции (кухня, бар, раздача).</li>
+    <li>Планшет подключился кодом, в мастере появилось «Подключён».<small>Второй планшет: по QR камерой.</small></li>
+    <li>Пробный заказ из мастера появился на планшете, после «Готово» мастер написал «Всё работает».</li>
+    <li>Касса подключена «Кодом для кассы»: в заказе появилась кнопка «Готовность», в «Функциях» — «KDS».</li>
+  </ul>
+
+  <h3 class="num">2. Обычная смена (15 минут)</h3>
+  <ul class="chk">
+    <li>Пробили чек на стол с 2 позициями из разных цехов: каждая появилась на своём экране не позже чем через 10 секунд.</li>
+    <li>Позиция с модификатором и комментарием: оба видны на карточке, комментарий с аллергеном подсвечен.</li>
+    <li>Дозаказ через 2 минуты: пришёл отдельной карточкой «ДОЗАКАЗ».</li>
+    <li>Удалили позицию из чека на кассе: карточка помечена «отменено», после касания ушла.</li>
+    <li>Касание по позиции → готово; касание по шапке → весь заказ готов; повторное касание в течение 5 минут вернуло в работу.</li>
+    <li>Раздача видит заказ целиком и отмечает «Отдано»; в кассе у официанта пришло уведомление «Стол … готов».</li>
+    <li>Карточка пожелтела и покраснела по таймерам из настроек (по умолчанию 10 и 20 минут).</li>
+    <li>Σ Сводка показывает суммарное число порций по позициям; «✓ Сделано» показывает архив и открывает карточку.</li>
+    <li>Чек с собой / доставка: на карточке соответствующая метка; в фастфуде вместо стола номер заказа.</li>
+  </ul>
+
+  <h3 class="num">3. Продвинутое (10 минут)</h3>
+  <ul class="chk">
+    <li>Слово «срочно» или «urgent» в комментарии к чеку: заказ встал первым с красной меткой на всех станциях.</li>
+    <li>Подачи: в админке «Закуски = 1, Горячее = 2»; горячее ждало серым, кнопка «Огонь» на карточке или в кассе его запустила.</li>
+    <li>Предзаказ с временем доставки: карточка ждала в полосе «Предзаказы» и стартовала сама за N минут до срока.</li>
+    <li>Удержание строки → передача на другую станцию: позиция ушла с одного экрана и появилась на другом.</li>
+    <li>Режим «Партии» у станции: одна строка на позицию по всем заказам, «Сделал 1» отметил самую старую порцию.</li>
+    <li>Выключили Wi-Fi на планшете, отметили готовое, включили: отметки доехали, шапка показала «не отправлено» и затем очистилась.</li>
+    <li>Поменяли язык на планшете (⚙ → Язык): все надписи, включая архив и сводку, переключились.</li>
+  </ul>
+
+  <h3 class="num">4. Админка и отчёты (5 минут)</h3>
+  <ul class="chk">
+    <li>«Отчёты → По часам дня» и «Кто приготовил» показывают порции сегодняшнего теста; выгрузка в Excel открывается.</li>
+    <li>«Контроль потерь» показал удалённую после приготовления позицию из пункта 2.</li>
+    <li>«Экраны и кассы»: планшеты «в сети»; «Новый код» для замены планшета работает.</li>
+    <li>Из кассы «Экраны и что на них слать»: переключатель цеха перенёс цех на другой планшет; «Проверить связь» ответил.</li>
+    <li>«Сообщить о проблеме» в шапке админки: сообщение отправилось и видно в кабинете партнёра.</li>
+  </ul>
+
+  <h3 class="num">Что сообщить по итогам</h3>
+  <ul class="chk">
+    <li>Что не сработало: номер пункта, что ожидали, что увидели, время и название заведения.</li>
+    <li>Чего не хватает для продажи в вашей стране: формулировки, функции, цена.</li>
+    <li>Модель планшетов и версия Android, модель кассы Poster.</li>
+  </ul>
+</section>
+</body>
+</html>
