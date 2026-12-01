@@ -7,7 +7,7 @@ import * as reports from '../src/reports.js';
 let v;
 beforeEach(async () => { await resetDb(); v = await venue(); });
 after(() => db.pool.end());
-const today = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10);
 
 test('summary: open portions of the station grouped, with ingredients from tech cards', async () => {
   const ivan = await staff(v, 'Иван', '1111');

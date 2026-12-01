@@ -9,7 +9,7 @@ let s;
 before(async () => { s = await startServer(); });
 after(async () => { await s.close(); await s.db.pool.end(); });
 
-const today = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10);
 
 async function screen(v, stationName) {
   const station = v.stations.find((x) => x.name === stationName);
@@ -306,7 +306,7 @@ test('test order: one portion per prep station, visible on the screen, finishing
   assert.equal(st.done, true);
   assert.equal((await v.admin(`/api/admin/test-order/${r.id}/finish`, { method: 'POST', body: {} })).status, 200);
   assert.equal((await d.kds('/api/kds/board')).data.tickets.length, 0, 'finished test order leaves the screen');
-  const today = new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+  const today = new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10);
   const makers = (await v.admin(`/api/admin/reports/makers?from=${today}&to=${today}`)).data;
   assert.equal(makers.reduce((n, m) => n + Number(m.portions), 0), 0, 'nothing counted in reports');
   const anomalies = (await v.admin(`/api/admin/reports/anomalies?from=${today}&to=${today}`)).data;
@@ -338,6 +338,42 @@ test('settings: courses, auto-fire and rush words are validated; categories are 
   const bar = (await v.admin('/api/admin/stations')).data[0];
   assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'batches', stagger: false } } })).status, 200);
   assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'grid' } } })).status, 400);
+});
+
+test('reports by hour and the prep list; new settings validated; a screen can transfer a portion', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { target_minutes: 10, accounting: 'off' } });
+  const d = await screen(v, 'Бар');
+  const id = v.fake.open({ table: '1' }); v.fake.add(id, 10, 2); await v.engine.pollOpen();
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = created_at + interval '4 minutes' WHERE account_id = $1`, [v.acc.id]);
+  const today = new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10);
+  const hours = (await v.admin(`/api/admin/reports/hourly?from=${today}&to=${today}`)).data;
+  assert.equal(hours.length, 1);
+  assert.equal(Number(hours[0].portions), 2);
+  assert.equal(Number(hours[0].within_target_pct), 100);
+  assert.equal(hours[0].target_minutes, 10);
+  const csv = await v.admin.fetch(`/api/admin/reports/hourly?from=${today}&to=${today}&format=csv`);
+  assert.match(csv.headers.get('content-type'), /csv/);
+  const prep = (await v.admin(`/api/admin/reports/prep?weekday=${new Date().getDay()}`)).data;
+  assert.equal(prep.length, 1); assert.equal(prep[0].name, 'Мохито'); assert.equal(prep[0].total, 2);
+  assert.equal((await v.admin('/api/admin/reports/prep?weekday=9')).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { preorder_lead_min: 999 } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { preorder_lead_min: 30, target_minutes: 12 } })).status, 200);
+  // /me lists prep stations; a transfer route moves a live portion only
+  const me = (await d.kds('/api/kds/me')).data;
+  assert.deepEqual(me.stations.map((x) => x.name).sort(), ['Бар', 'Кухня']);
+  assert.equal(me.settings.preorderLeadMin, 30);
+  const kitchen = me.stations.find((x) => x.name === 'Кухня');
+  const u = (await s.db.query(`SELECT id FROM units WHERE account_id = $1 LIMIT 1`, [v.acc.id])).rows[0];
+  assert.equal((await d.kds(`/api/kds/units/${u.id}/transfer`, { method: 'POST', body: { station_id: kitchen.id } })).status, 409, 'a ready portion cannot move');
+  const id2 = v.fake.open({ table: '2' }); v.fake.add(id2, 10, 1); await v.engine.pollOpen();
+  const live = (await s.db.query(`SELECT id FROM units WHERE account_id = $1 AND status = 'new'`, [v.acc.id])).rows[0];
+  assert.equal((await d.kds(`/api/kds/units/${live.id}/transfer`, { method: 'POST', body: { station_id: kitchen.id } })).data.station, 'Кухня');
+  // station display: split mode, photos, overflow ids above 60 are accepted
+  const bar = (await v.admin('/api/admin/stations')).data.find((x) => x.name === 'Бар');
+  assert.equal((await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'split', photos: true, overflow_to: 100500, overflow_after: 8 } } })).status, 200);
+  const saved = (await v.admin('/api/admin/stations')).data.find((x) => x.name === 'Бар').display;
+  assert.equal(saved.overflow_to, 100500); assert.equal(saved.mode, 'split'); assert.equal(saved.photos, true);
 });
 
 test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {

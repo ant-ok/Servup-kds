@@ -39,7 +39,9 @@ const LANGS = {
     doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
     rush: 'СРОЧНО', rushAsk: 'Пометить {what} как срочный? Он встанет первым на всех станциях.', rushOff: 'Снять срочность с {what}?', holdForRush: 'Удерживайте шапку карточки, чтобы пометить заказ срочным',
     courseN: 'Подача {n}', held: 'ждёт огня', fire: 'Огонь: подача {n}', fireAsk: 'Дать огонь на подачу {n} для {what}?', startIn: 'старт через {t}', startNow: 'начинай', due: 'к {t}', dueLate: 'опоздание {t}', guest: 'гость {n}',
-    batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего', emptyHint: 'Подключено: {venue} · {station}. Пробейте чек на кассе или отправьте пробный заказ из админки (Обзор → Мастер настройки → Проверка).', doneBackList: '← К списку', doneUndo: 'Вернуть в работу', doneUndoPass: 'Вернуть на раздачу', doneAt: 'готово {t}', takenAt: 'взял {t}', servedAt: 'отдано {t}', openedAt: 'пробит {t}' },
+    batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего',
+    preorders: 'Предзаказы', startsAt: 'старт {t}', startNowBtn: 'Начать сейчас', startNowAsk: 'Начать готовить {what} сейчас?', itemsN: 'позиций: {n}',
+    transferAsk: 'Передать {what} на другую станцию?', transferTo: 'Куда передать {what}?', transferred: 'Передано: {station}', holdForTransfer: 'Удерживайте строку, чтобы передать позицию на другую станцию', guestHead: 'Гость {n}', emptyHint: 'Подключено: {venue} · {station}. Пробейте чек на кассе или отправьте пробный заказ из админки (Обзор → Мастер настройки → Проверка).', doneBackList: '← К списку', doneUndo: 'Вернуть в работу', doneUndoPass: 'Вернуть на раздачу', doneAt: 'готово {t}', takenAt: 'взял {t}', servedAt: 'отдано {t}', openedAt: 'пробит {t}' },
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
@@ -56,7 +58,9 @@ const LANGS = {
     doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
     rush: 'KIIRE', rushAsk: 'Märkida {what} kiireks? See tõuseb kõigil jaamadel esimeseks.', rushOff: 'Võtta {what} kiire märge maha?', holdForRush: 'Hoia kaardi päist all, et tellimus kiireks märkida',
     courseN: 'Käik {n}', held: 'ootab käsku', fire: 'Anna käik {n}', fireAsk: 'Anda käik {n} tellimusele {what}?', startIn: 'alusta {t} pärast', startNow: 'alusta', due: 'kell {t}', dueLate: 'hilinemine {t}', guest: 'külaline {n}',
-    batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada', emptyHint: 'Ühendatud: {venue} · {station}. Sisesta tšekk kassas või saada halduspaneelist proovitellimus (Ülevaade → Seadistusabi → Kontroll).', doneBackList: '← Nimekirja', doneUndo: 'Tagasi töösse', doneUndoPass: 'Tagasi väljastusse', doneAt: 'valmis {t}', takenAt: 'võttis {t}', servedAt: 'väljastatud {t}', openedAt: 'sisestatud {t}' },
+    batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada',
+    preorders: 'Ettetellimused', startsAt: 'algus {t}', startNowBtn: 'Alusta kohe', startNowAsk: 'Alustada {what} valmistamist kohe?', itemsN: 'ridu: {n}',
+    transferAsk: 'Anda {what} teisele jaamale?', transferTo: 'Kuhu anda {what}?', transferred: 'Antud: {station}', holdForTransfer: 'Hoia rida all, et anda see teisele jaamale', guestHead: 'Külaline {n}', emptyHint: 'Ühendatud: {venue} · {station}. Sisesta tšekk kassas või saada halduspaneelist proovitellimus (Ülevaade → Seadistusabi → Kontroll).', doneBackList: '← Nimekirja', doneUndo: 'Tagasi töösse', doneUndoPass: 'Tagasi väljastusse', doneAt: 'valmis {t}', takenAt: 'võttis {t}', servedAt: 'väljastatud {t}', openedAt: 'sisestatud {t}' },
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
@@ -73,7 +77,9 @@ const LANGS = {
     doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
     rush: 'RUSH', rushAsk: 'Mark {what} as rush? It goes first on every station.', rushOff: 'Remove rush from {what}?', holdForRush: 'Hold the card header to mark the order as rush',
     courseN: 'Course {n}', held: 'waiting to fire', fire: 'Fire course {n}', fireAsk: 'Fire course {n} for {what}?', startIn: 'start in {t}', startNow: 'start now', due: 'due {t}', dueLate: 'late by {t}', guest: 'guest {n}',
-    batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}' },
+    batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make',
+    preorders: 'Scheduled', startsAt: 'starts {t}', startNowBtn: 'Start now', startNowAsk: 'Start {what} now?', itemsN: 'items: {n}',
+    transferAsk: 'Hand {what} to another station?', transferTo: 'Where to send {what}?', transferred: 'Sent to {station}', holdForTransfer: 'Hold a row to hand it to another station', guestHead: 'Guest {n}', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}' },
 };
 // Russian until the device chooses otherwise: the venue's staff pick the language on each screen.
 let lang = store.get('kds_lang', null) || 'ru';
@@ -321,6 +327,39 @@ async function pickStaff(title, preferId = null) {
   });
 }
 
+// Pick one of a few options (a station to hand a portion to) in the same overlay.
+function pickOption(title, options) {
+  return new Promise((resolve) => {
+    $('pickTitle').textContent = title;
+    const grid = $('pickGrid');
+    grid.innerHTML = '';
+    const done = (v) => { $('picker').classList.add('hidden'); $('pickOther').classList.remove('hidden'); resolve(v); };
+    for (const o of options) {
+      const b = document.createElement('button');
+      b.innerHTML = `<span class="av">→</span>${esc(o.name)}`;
+      b.onclick = () => done(o);
+      grid.appendChild(b);
+    }
+    $('pickOther').classList.add('hidden');
+    $('pickCancel').textContent = t('cancelBtn');
+    $('pickCancel').onclick = () => done(null);
+    $('picker').classList.remove('hidden');
+  });
+}
+async function onTransfer(group) {
+  const u = group[0];
+  const others = (state.stations ?? []).filter((s) => s.id !== state.station.id);
+  if (!others.length || !isOpen(u)) return;
+  const what = `«${u.name}»${group.length > 1 ? ` ×${group.length}` : ''}`;
+  const to = await pickOption(t('transferTo', { what }), others);
+  if (!to) return;
+  try {
+    for (const x of group) await api(`/units/${x.id}/transfer`, { station_id: to.id });
+    toast(t('transferred', { station: to.name }), 'info');
+    loadBoard();
+  } catch (e) { toast(e.message); }
+}
+
 // ---- confirm dialog -----------------------------------------------------------
 function confirmBox(text) {
   return new Promise((resolve) => {
@@ -472,8 +511,7 @@ async function onFire(tk, course) {
 
 // Batch mode (fry, grill): one row per item across all orders, oldest first.
 // "Made 1" marks the oldest portion ready, "All" the whole row.
-function renderBatches(active) {
-  const board = $('board');
+function renderBatches(active, board = $('board')) {
   const rows = new Map();
   for (const tk of active) {
     for (const u of tk.units) {
@@ -509,6 +547,25 @@ function renderBatches(active) {
     row.querySelector('.all')?.addEventListener('click', () => mark(units));
     board.appendChild(row);
   }
+}
+
+// The preorders lane: due time, what, when it starts by itself, "start now".
+function renderPreLane(pre) {
+  let lane = $('preLane');
+  if (!pre.length) { lane?.remove(); return; }
+  if (!lane) { lane = document.createElement('section'); lane.id = 'preLane'; lane.className = 'pre-lane'; $('board').after(lane); }
+  const lead = Number(state.settings.preorderLeadMin ?? 20) * 60000;
+  lane.innerHTML = `<h3>${esc(t('preorders'))} · ${pre.length}</h3>` + [...pre].sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).map((tk) => {
+    const n = tk.units.filter(isHeld).length;
+    return `<div class="pre-row" data-id="${tk.id}"><b>${esc(t('due', { t: hhmm(tk.due_at) }))}</b><span>${esc(ticketTitle(tk))}${tk.rush ? ` <span class="badge rush">${t('rush')}</span>` : ''} · ${esc(t('itemsN', { n }))}</span>
+      <span class="muted">${esc(t('startsAt', { t: hhmm(new Date(new Date(tk.due_at) - lead).toISOString()) }))}</span><button data-start="${tk.id}">${esc(t('startNowBtn'))}</button></div>`;
+  }).join('');
+  lane.querySelectorAll('[data-start]').forEach((b) => {
+    b.onclick = async () => {
+      const tk = pre.find((x) => String(x.id) === b.dataset.start);
+      if (tk && await confirmBox(t('startNowAsk', { what: ticketTitle(tk) }))) api(`/transactions/${tk.tx_id}/fire`, {}).then(loadBoard).catch((e) => toast(e.message));
+    };
+  });
 }
 
 async function onServe(tk) {
@@ -631,9 +688,16 @@ function unitRow(group, { expo }) {
   // "start in m:ss": a short item waits so that it is ready together with the longest one in the card.
   const startIn = !expo && !held && u.status === 'new' && group.startAt ? `<span class="start-in" data-start="${esc(group.startAt)}"></span>` : '';
   const meta = `${who && !(CLASSIC() && u.status !== 'cancelled' && !held) ? `<span class="who">${esc(who)}</span>` : ''}${startIn}${timer}${guest}${station}`;
-  li.innerHTML = `<span class="box"></span><span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
+  const thumb = state.station.display?.photos && u.photo ? `<img class="thumb" src="${esc(u.photo)}" alt="" loading="lazy">` : '';
+  li.innerHTML = `<span class="box"></span>${thumb}<span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
+  // Hold a row: hand the portion to another station (the bar is swamped).
+  if (!expo && isOpen(u) && (state.stations ?? []).length > 1) {
+    let hold;
+    li.onpointerdown = () => { hold = setTimeout(() => { li.dataset.held = '1'; onTransfer(group); setTimeout(() => delete li.dataset.held, 400); }, 700); };
+    li.onpointerup = li.onpointerleave = li.onpointercancel = () => clearTimeout(hold);
+  }
   li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); };
-  if (!expo && !held) li.onclick = () => onRowTap(group);
+  if (!expo && !held) li.onclick = () => { if (!li.dataset.held) onRowTap(group); };
   return li;
 }
 
@@ -808,9 +872,21 @@ function render() {
   renderStrip(active);
 
   board.innerHTML = '';
+  // Preorders: everything still waiting for its start sits in its own lane.
+  const isPre = (tk) => tk.due_at && tk.units.some(isHeld) && tk.units.every((u) => isHeld(u) || u.status === 'cancelled');
+  const pre = active.filter(isPre);
+  active = active.filter((tk) => !isPre(tk));
   board.classList.toggle('batches', !expo && d.mode === 'batches');
-  if (!expo && d.mode === 'batches') { renderBatches(active); return; }
-  board.style.gridTemplateColumns = d.columns && d.columns !== 'auto' ? `repeat(${Number(d.columns)}, minmax(0, 1fr))` : '';
+  board.classList.toggle('split', !expo && d.mode === 'split');
+  if (!expo && d.mode === 'batches') { renderBatches(active, board); renderPreLane(pre); return; }
+  let cards = board;
+  if (!expo && d.mode === 'split') {
+    cards = document.createElement('div'); cards.className = 'split-left';
+    const right = document.createElement('div'); right.className = 'split-right';
+    board.append(cards, right);
+    renderBatches(active, right);
+  }
+  cards.style.gridTemplateColumns = d.columns && d.columns !== 'auto' ? `repeat(${Number(d.columns)}, minmax(0, 1fr))` : '';
   for (const tk of active) {
     const open = tk.units.filter(isActive);
     const heldUnits = tk.units.filter(isHeld);
@@ -845,7 +921,17 @@ function render() {
         if (gap >= 120) g.startAt = new Date(new Date(g[0].fired_at ?? g[0].created_at).getTime() + gap * 1000).toISOString();
       }
     }
-    for (const g of groups) ul.appendChild(unitRow(g, { expo }));
+    // Guests: when the waiter numbered them, rows are grouped under "Гость 1 / Гость 2".
+    const byGuest = groups.some((g) => g[0].guest_number);
+    const ordered = byGuest ? [...groups].sort((a, b) => (a[0].guest_number ?? 99) - (b[0].guest_number ?? 99)) : groups;
+    let lastGuest = null;
+    for (const g of ordered) {
+      if (byGuest && g[0].guest_number && g[0].guest_number !== lastGuest) {
+        lastGuest = g[0].guest_number;
+        ul.insertAdjacentHTML('beforeend', `<li class="guest-head">${esc(t('guestHead', { n: lastGuest }))}</li>`);
+      }
+      ul.appendChild(unitRow(g, { expo }));
+    }
     // Classic KDS: the whole header is the "bump" target, like a bump bar key.
     const head = card.querySelector('.t-head');
     if (CLASSIC() && !expo && open.length) head.onclick = () => { if (!head.dataset.held) onAllReady(tk); };
@@ -887,8 +973,9 @@ function render() {
       f.onclick = () => onFire(tk, nextCourse);
       actions.appendChild(f);
     }
-    board.appendChild(card);
+    cards.appendChild(card);
   }
+  renderPreLane(pre);
 
   const strip = $('doneStrip');
   strip.innerHTML = '';
@@ -1018,7 +1105,7 @@ async function start() {
   document.addEventListener('pointerdown', unlock);
   if (audio?.state === 'suspended' && !EMBED) setTimeout(() => toast(t('touchSound'), 'info'), 1500);
 
-  try { const me = await api('/me'); Object.assign(state.settings, me.settings); state.device = me.device; state.venueName = me.venueName ?? null; } catch (err) { if (err.code === 'device') return showUnpaired(); }
+  try { const me = await api('/me'); Object.assign(state.settings, me.settings); state.device = me.device; state.venueName = me.venueName ?? null; state.stations = me.stations ?? []; } catch (err) { if (err.code === 'device') return showUnpaired(); }
   document.documentElement.classList.toggle('classic', CLASSIC());
   if (!CLASSIC() && state.staff.some((x) => x.screen)) {
     // The venue switched to per-person accounting: the screen's own sign-in is over.

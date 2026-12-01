@@ -15,7 +15,9 @@ export const DEFAULT_SETTINGS = {
   round_merge_sec: 90,
   courses: {},                    // Poster category name -> course number (1..9); unmapped = 1
   course_auto_fire_min: 0,        // 0 = off; otherwise the next course fires N min after the previous ones are ready
-  rush_words: 'срочно, rush, vip, kiire', // words in the check comment that flag a rush order            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
+  rush_words: 'срочно, rush, vip, kiire', // words in the check comment that flag a rush order
+  preorder_lead_min: 20,          // a check due later than this many minutes ahead waits in the "preorders" lane and starts by itself
+  target_minutes: 0,              // speed-of-service goal for the hourly report; 0 = not set            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
 };
 
 // Per-station screen behaviour; the admin edits it, the screen reads it with the board.
@@ -28,10 +30,13 @@ export const STATION_DISPLAY = {
   alert_repeat_min: 0,      // 0 = off; otherwise overdue orders beep again every N minutes
   sound: 'on',              // on | off
   wait_display: 'guest',    // guest: one number, how long the guest waits; norm: also "taken / norm"
-  mode: 'cards',            // cards: one card per order; batches: one row per item across orders (fry, grill)
+  mode: 'cards',            // cards: one card per order; batches: one row per item across orders (fry, grill); split: both
   stagger: true,            // "start in m:ss" on short items so everything in a card is ready together
+  photos: false,            // a thumbnail of the dish on every row (new staff)
+  overflow_to: 0,           // station id that takes new portions when this one is swamped; 0 = never
+  overflow_after: 0,        // ...once this many portions are open here; 0 = never
 };
-export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'], mode: ['cards', 'batches'] };
+export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'], mode: ['cards', 'batches', 'split'] };
 export function cleanStationDisplay(raw = {}) {
   const out = {};
   for (const [k, def] of Object.entries(STATION_DISPLAY)) {
@@ -39,7 +44,7 @@ export function cleanStationDisplay(raw = {}) {
     if (v === undefined || v === null) continue;
     if (STATION_DISPLAY_ENUM[k]) { if (STATION_DISPLAY_ENUM[k].includes(v)) out[k] = v; }
     else if (typeof def === 'boolean') out[k] = v === true || v === 'true';
-    else if (typeof def === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= 0 && n <= 60) out[k] = Math.round(n); }
+    else if (typeof def === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= 0 && (k === 'overflow_to' || n <= 60)) out[k] = Math.round(n); }
   }
   return out;
 }

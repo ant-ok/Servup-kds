@@ -119,6 +119,7 @@ export class SyncEngine extends EventEmitter {
     const workshops = new Map((await query('SELECT * FROM workshops WHERE account_id = $1', [a])).rows
       .map((w) => [w.poster_workshop_id, w.name]));
     this.stationFor = stationResolver(stations, workshops);
+    this.stationMeta = new Map(stations.filter((s) => s.active).map((s) => [s.id, s]));
   }
 
   async syncCatalog() {
@@ -330,7 +331,7 @@ export class SyncEngine extends EventEmitter {
     const settings = await getSettings(this.accountId);
     const opts = { settings, createUnits, historyFallback, fetchedAt };
     const run = (extra) => tx((c) => reconcileTransaction(c, this.accountId, t,
-      { ...opts, catalog: this.catalog, stationFor: this.stationFor, ...extra }));
+      { ...opts, catalog: this.catalog, stationFor: this.stationFor, stations: this.stationMeta, ...extra }));
     let res = await run();
     if (res.unknown.length) {
       // A product created after the last catalog sync: refresh and decide again.
