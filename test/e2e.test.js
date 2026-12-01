@@ -64,7 +64,8 @@ test('a new order appears on the open screen by itself, with table and waiter', 
   const text = await page.textContent('.ticket');
   assert.match(text, /Стол 12/);
   assert.match(text, /Анна/);
-  assert.equal(await page.locator('.ticket .unit').count(), 2);
+  assert.equal(await page.locator('.ticket .unit').count(), 1, 'two identical portions are one row');
+  assert.match(await page.textContent('.ticket .unit .count'), /2/);
   assert.equal(await page.locator('.comment.alert').count(), 1, 'allergy comment highlighted');
   assert.deepEqual(page.errors, []);
   await page.close();
@@ -231,7 +232,9 @@ test('fast food: order number and takeaway badge instead of a table', async () =
   v.fake.close(id);
   await v.engine.pollOpen();
   await page.waitForSelector('.ticket');
-  assert.equal((await page.textContent('.ticket .table')).replace(/\s+/g, ' ').trim(), `№ ${String(id % 1000).padStart(3, '0')}С собой`);
+  const head = (await page.textContent('.ticket .t-head')).replace(/\s+/g, ' ');
+  assert.match(head, new RegExp(`№ ${String(id % 1000).padStart(3, '0')}`));
+  assert.match(head, /С собой/, 'service type badge in the header');
   await page.close();
 });
 
