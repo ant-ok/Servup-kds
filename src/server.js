@@ -5,7 +5,7 @@ import { EngineManager } from './sync/engine.js';
 import { createTelegram, startBotPolling, AlertMonitor } from './alerts.js';
 import { createRuntime } from './runtime.js';
 
-if (process.env.NODE_ENV === 'production' && (config.appSecret === 'change-me-please' || config.appSecret.length < 24 || config.platformPassword === 'platform' || config.platformPassword.length < 8)) {
+if (process.env.ALLOW_INSECURE_DEV !== '1' && (config.appSecret === 'change-me-please' || config.appSecret.length < 24 || config.platformPassword === 'platform' || config.platformPassword.length < 8)) {
   console.error('[kds] Задайте APP_SECRET и PLATFORM_PASSWORD в .env перед запуском');
   process.exit(1);
 }
@@ -61,7 +61,7 @@ if (telegram) {
 const runtime = createRuntime({ engines, telegram });
 runtime.server.listen(config.port, async () => {
   console.log(`[kds] ${config.publicUrl}  (экран: /kds/, админка: /admin/, платформа: /platform/)`);
-  await engines.startAll();
+  try { await engines.startAll(); } catch (err) { console.error('[kds] engines failed to start:', err.message); process.exit(1); }
 });
 
 let stopping = false;

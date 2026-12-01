@@ -130,7 +130,7 @@ const ACTIONS = {
 // The claim is one INSERT, so two copies of the same tap arriving together
 // cannot both run; the second waits for the first and reads its result.
 async function once(c, opId, accountId, fn) {
-  if (!opId) throw new ActionError('Нет op_id', 400);
+  if (!opId || typeof opId !== 'string' || opId.length > 80) throw new ActionError('Нет op_id', 400);
   const claimed = (await c.query(
     'INSERT INTO applied_ops (op_id, account_id, result) VALUES ($1, $2, $3) ON CONFLICT (op_id) DO NOTHING RETURNING op_id',
     [opId, accountId, null])).rows[0];
@@ -370,7 +370,7 @@ export async function fireCourse({ accountId, transactionId, course = null, acto
     const { rowCount } = await c.query(
       `UPDATE units SET fired_at = now() WHERE account_id = $1 AND transaction_id = $2 AND course = $3 AND fired_at IS NULL AND status = 'new'`,
       [accountId, transactionId, Number(next)]);
-    const posterId = (await c.query('SELECT poster_transaction_id FROM transactions WHERE id = $1', [transactionId])).rows[0]?.poster_transaction_id;
+    const posterId = (await c.query('SELECT poster_transaction_id FROM transactions WHERE id = $1 AND account_id = $2', [transactionId, accountId])).rows[0]?.poster_transaction_id;
     await audit(c, { accountId, actor, deviceId, action: 'course_fired', transactionId: posterId, details: { course: Number(next), portions: rowCount } });
     return { fired: rowCount, course: Number(next) };
   });

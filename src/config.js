@@ -5,14 +5,21 @@ import path from 'node:path';
 const envFile = path.resolve(process.cwd(), '.env');
 if (fs.existsSync(envFile)) {
   for (const line of fs.readFileSync(envFile, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m && process.env[m[1]] === undefined) {
+      const v = m[2].replace(/^(["'])(.*)\1$/, '$2');
+      process.env[m[1]] = /^["']/.test(m[2]) ? v : v.replace(/\s+#.*$/, '').trim(); // inline comments only outside quotes
+    }
   }
 }
 
 // An empty value (`APP_SECRET=` straight from .env.example) counts as not set.
 const env = (name, def) => (process.env[name] === undefined || process.env[name] === '' ? def : process.env[name]);
-const num = (name, def) => Number(env(name, def));
+const num = (name, def) => {
+  const n = Number(env(name, def));
+  if (!Number.isFinite(n)) { console.error(`[config] ${name}: нужно число, получено «${env(name, def)}»`); process.exit(1); }
+  return n;
+};
 
 export const config = {
   port: num('PORT', 3000),

@@ -30,17 +30,26 @@ export async function verifyPassword(password, stored) {
 const COOKIE = { admin: 'kds_admin', platform: 'kds_platform' };
 const TTL = 12 * 3600e3;
 
-export const signSession = (kind, subject) => {
+// The signature also covers a per-subject "salt" (the venue's password hash,
+// the platform password): changing the password signs everyone out.
+export const signSession = (kind, subject, salt = '') => {
   const exp = Date.now() + TTL;
-  return `${subject}.${exp}.${hmac(`${kind}.${subject}.${exp}`)}`;
+  return `${subject}.${exp}.${hmac(`${kind}.${subject}.${exp}.${salt}`)}`;
 };
-function readSession(req, kind) {
+function parseSession(req, kind) {
   const m = (req.headers.cookie ?? '').match(new RegExp(`(?:^|;\\s*)${COOKIE[kind]}=([^;]+)`));
   let raw = '';
   try { raw = m ? decodeURIComponent(m[1]) : ''; } catch { raw = ''; }
   const [subject, exp, sig] = raw.split('.');
-  if (!subject || !(Number(exp) > Date.now()) || !safeEqual(sig, hmac(`${kind}.${subject}.${exp}`))) return null;
-  return subject;
+  return subject && Number(exp) > Date.now() && sig ? { subject, exp, sig } : null;
+}
+const sessionValid = (s, kind, salt) => !!s && safeEqual(s.sig, hmac(`${kind}.${s.subject}.${s.exp}.${salt}`));
+export const adminSalt = (acc) => hmac(`admin-salt.${acc?.admin_password ?? ''}`).slice(0, 16);
+export const platformSalt = () => hmac(`platform-salt.${config.platformPassword}`).slice(0, 16);
+// A signed admin session for a venue, bound to its current password.
+export async function adminSession(accountId) {
+  const acc = (await query('SELECT admin_password FROM accounts WHERE id = $1', [accountId])).rows[0];
+  return signSession('admin', accountId, adminSalt(acc));
 }
 // Over HTTPS the cookie is SameSite=None so the admin panel also works when
 // Poster shows it inside its own admin (an iframe). Browsers only accept None
@@ -53,20 +62,21 @@ export function setSessionCookie(res, kind, value, maxAgeSec = TTL / 1000) {
 }
 
 export async function requireAdmin(req, res, next) {
-  const id = Number(readSession(req, 'admin'));
-  if (id) {
-    const acc = (await query('SELECT id, name, poster_account, active FROM accounts WHERE id = $1', [id])).rows[0];
-    if (acc?.active) { req.account = acc; return next(); }
+  const s = parseSession(req, 'admin');
+  if (s && /^\d{1,15}$/.test(s.subject)) {
+    const acc = (await query('SELECT id, name, poster_account, active, admin_password FROM accounts WHERE id = $1', [Number(s.subject)])).rows[0];
+    if (acc?.active && sessionValid(s, 'admin', adminSalt(acc))) { req.account = { id: acc.id, name: acc.name, poster_account: acc.poster_account, active: acc.active }; return next(); }
   }
   res.status(401).json({ error: 'Требуется вход администратора' });
 }
 
 export function requirePlatform(req, res, next) {
-  if (readSession(req, 'platform') === 'owner') return next();
+  const s = parseSession(req, 'platform');
+  if (s?.subject === 'owner' && sessionValid(s, 'platform', platformSalt())) return next();
   res.status(401).json({ error: 'Требуется вход владельца платформы' });
 }
 export const platformLogin = (password) =>
-  (safeEqual(hmac(password ?? ''), hmac(config.platformPassword)) ? signSession('platform', 'owner') : null);
+  (safeEqual(hmac(password ?? ''), hmac(config.platformPassword)) ? signSession('platform', 'owner', platformSalt()) : null);
 
 // --- KDS devices: a token issued from the admin panel; it also names the venue ----
 export async function deviceByToken(token) {
@@ -84,26 +94,38 @@ export async function requireDevice(req, res, next) {
   res.status(401).json({ error: 'Устройство не подключено', code: 'device' });
 }
 
-// --- PIN brute-force guard: 5 wrong PINs per device per minute -------------
-const failures = new Map();
-export function pinAttemptAllowed(deviceId) {
-  const now = Date.now();
-  const list = (failures.get(deviceId) ?? []).filter((t) => now - t < 60e3);
-  failures.set(deviceId, list);
-  return list.length < 5;
+// --- failure counters: a bounded map per purpose; old keys are dropped first,
+// never the whole map (that would reopen every budget at once).
+function counter(maxKeys = 20000) {
+  const m = new Map();
+  const recent = (key, windowMs) => (m.get(key) ?? []).filter((t) => Date.now() - t < windowMs);
+  return {
+    recent,
+    hit(key, windowMs) {
+      const list = [...recent(key, windowMs), Date.now()];
+      m.delete(key); // re-insert at the end: Map keeps insertion order, oldest keys go first
+      m.set(key, list);
+      while (m.size > maxKeys) m.delete(m.keys().next().value);
+    },
+  };
 }
-export const pinFailed = (deviceId) => failures.set(deviceId, [...(failures.get(deviceId) ?? []), Date.now()]);
+
+// --- PIN brute-force guard: 5 wrong PINs per device per minute, 20 per hour ----
+const pinC = counter();
+export const pinAttemptAllowed = (deviceId) => pinC.recent(deviceId, 60e3).length < 5 && pinC.recent(deviceId, 3600e3).length < 20;
+export const pinFailed = (deviceId) => pinC.hit(deviceId, 3600e3);
 
 // --- password guessing on admin and platform sign-in, per 15 minutes: 10 misses per
-// venue (or the platform), 100 per IP address (a whole venue can sit behind one router).
-const loginFailures = new Map();
-const recent = (key) => (loginFailures.get(key) ?? []).filter((t) => Date.now() - t < 15 * 60e3);
+// venue+address (or the platform), 100 per IP address (a whole venue can sit behind one router).
+const loginC = counter();
 const limitOf = (key) => (key.startsWith('ip:') ? 100 : 10);
-export const loginAllowed = (...keys) => keys.every((k) => recent(k).length < limitOf(k));
-export function loginFailed(...keys) {
-  for (const k of keys) loginFailures.set(k, [...recent(k), Date.now()]);
-  if (loginFailures.size > 50000) loginFailures.clear(); // never grows without bound
-}
+export const loginAllowed = (...keys) => keys.every((k) => loginC.recent(k, 15 * 60e3).length < limitOf(k));
+export function loginFailed(...keys) { for (const k of keys) loginC.hit(k, 15 * 60e3); }
+
+// --- the Poster manage sign-in relays each request to Poster: 30 per IP per 15 min ----
+const manageC = counter();
+export const manageAllowed = (ip) => manageC.recent(ip, 15 * 60e3).length < 30;
+export const manageHit = (ip) => manageC.hit(ip, 15 * 60e3);
 
 // --- OAuth state: signed and short-lived, protects the Poster callback -------
 // Carries a small payload (the chosen preset) through Poster's redirect.
@@ -119,11 +141,9 @@ export const checkOauthState = (state) => {
 // --- one-time pairing codes for screens and Poster registers ---------------
 export const newPairCode = () => String(crypto.randomInt(100000, 1000000));
 
-const pairFailures = new Map();
-export function pairAttemptAllowed(ip) {
-  const now = Date.now();
-  const list = (pairFailures.get(ip) ?? []).filter((t) => now - t < 10 * 60e3);
-  pairFailures.set(ip, list);
-  return list.length < 10;
-}
-export const pairFailed = (ip) => pairFailures.set(ip, [...(pairFailures.get(ip) ?? []), Date.now()]);
+// 10 misses per address per 10 minutes, and a global brake: the code space is a
+// million, so a distributed guess shows up as hundreds of misses an hour.
+const pairC = counter();
+export const pairAttemptAllowed = (ip) => pairC.recent(ip, 10 * 60e3).length < 10 && pairC.recent('*', 60 * 60e3).length < 300;
+export const pairFailed = (ip) => { pairC.hit(ip, 10 * 60e3); pairC.hit('*', 60 * 60e3); };
+export const pairFailuresLastHour = () => pairC.recent('*', 60 * 60e3).length;

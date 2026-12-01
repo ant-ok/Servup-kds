@@ -88,18 +88,29 @@ export class SyncEngine extends EventEmitter {
         failures++;
         this.fail(name, err);
       }
-      const delay = failures ? Math.min(ms * 2 ** failures, Math.max(ms, 60000)) : ms;
+      // A revoked token never heals by polling faster: probe every 10 minutes and say so once.
+      const dead = this.health.tokenInvalid;
+      const delay = dead ? 10 * 60000 : (failures ? Math.min(ms * 2 ** failures, Math.max(ms, 60000)) : ms);
       if (!this.stopped) this.timers[name] = setTimeout(tick, delay); // one timer per loop, never a growing list
     };
     this.timers[name] = setTimeout(tick, name === 'catalog' ? ms : Math.floor(Math.random() * Math.min(ms, 3000)));
   }
 
   fail(where, err) {
+    const authError = /access token|unauthori[sz]ed|token/i.test(err.message) && err.retryable === false;
+    const was = this.health.tokenInvalid;
+    this.health.tokenInvalid = authError ? true : (err.retryable === false ? this.health.tokenInvalid : false);
     this.health.lastError = `${where}: ${err.message}`;
     this.health.lastErrorAt = new Date().toISOString();
-    console.error(`[sync ${this.accountId}] ${where}:`, err.message);
+    // The same error every few seconds is one line a minute in the console, and one row a minute in the log.
+    const key = `${where.replace(/\d+/g, '#')}:${err.message}`;
+    const now = Date.now();
+    if (!this.lastLogged || this.lastLogged.key !== key || now - this.lastLogged.at > 60000) {
+      this.lastLogged = { key, at: now };
+      console.error(`[sync ${this.accountId}] ${where}:`, err.message, authError && !was ? '(токен отозван: переподключите заведение через Poster)' : '');
+      logEvent(this.accountId, 'error', where, err.message);
+    }
     this.emit('health', this.getHealth());
-    logEvent(this.accountId, 'error', where, err.message);
   }
 
   getHealth() {
@@ -126,7 +137,12 @@ export class SyncEngine extends EventEmitter {
     this.stationMeta = new Map(stations.filter((s) => s.active).map((s) => [s.id, s]));
   }
 
-  async syncCatalog() {
+  // Webhooks and polls may ask for a catalog sync at the same time: one in flight per venue.
+  syncCatalog() {
+    if (!this.catalogSync) this.catalogSync = this.syncCatalogNow().finally(() => { this.catalogSync = null; });
+    return this.catalogSync;
+  }
+  async syncCatalogNow() {
     const [products, workshops, employees, posterSettings, spots] = await Promise.all([
       this.poster.getProducts(),
       this.poster.getWorkshops().catch(() => []),
@@ -199,12 +215,20 @@ export class SyncEngine extends EventEmitter {
 
   // Tech cards are fetched from Poster on first use and refreshed twice a day.
   // Products without a tech card (a bottle of beer) cache an empty recipe.
-  async ensureRecipes(productIds) {
+  // Fetches missing recipes in the background; callers never wait for Poster.
+  // A failed product is not retried for 10 minutes.
+  ensureRecipes(productIds) {
+    if (this.recipeJob) return this.recipeJob;
+    this.recipeJob = this.fetchRecipes(productIds).catch(() => {}).finally(() => { this.recipeJob = null; });
+    return this.recipeJob;
+  }
+  async fetchRecipes(productIds) {
+    this.recipeFailed ??= new Map();
     const { rows } = await query(
       `SELECT poster_product_id AS id FROM products WHERE account_id = $1 AND poster_product_id = ANY($2)
          AND (recipe_fetched_at IS NULL OR recipe_fetched_at < now() - interval '12 hours')`,
       [this.accountId, productIds]);
-    for (const { id } of rows.slice(0, 20)) {
+    for (const { id } of rows.filter((r) => (this.recipeFailed.get(r.id) ?? 0) < Date.now() - 10 * 60000).slice(0, 20)) {
       try {
         const raw = await this.poster.getProduct(id);
         const p = Array.isArray(raw) ? raw[0] : raw;
@@ -215,6 +239,7 @@ export class SyncEngine extends EventEmitter {
            WHERE account_id = $1 AND poster_product_id = $2`,
           [this.accountId, id, JSON.stringify(recipe), this.adapter.cookingSeconds(p?.cooking_time), p?.product_production_description || null]);
       } catch (err) {
+        this.recipeFailed.set(id, Date.now());
         this.fail(`recipe ${id}`, err);
       }
     }
@@ -267,7 +292,7 @@ export class SyncEngine extends EventEmitter {
     const seen = new Set(list.map((t) => Number(t.transaction_id ?? t.id)));
     const { rows } = await query(
       `SELECT poster_transaction_id AS id FROM transactions
-       WHERE account_id = $1 AND status = 1 AND updated_at > now() - interval '2 days'`, [this.accountId]);
+       WHERE account_id = $1 AND status = 1 AND opened_at > now() - interval '2 days'`, [this.accountId]);
     for (const r of rows) if (!seen.has(r.id)) this.enqueue(r.id);
     await this.idle();
   }
@@ -402,6 +427,14 @@ export class EngineManager extends EventEmitter {
 
   // (Re)start after the account was created, reconnected or re-enabled.
   async restart(accountId) {
+    // Restarts of one venue run one after another: two at once would leave an orphan engine polling.
+    const prev = this.restarting?.get(accountId) ?? Promise.resolve();
+    this.restarting ??= new Map();
+    const job = prev.catch(() => {}).then(() => this.restartNow(accountId)).finally(() => { if (this.restarting.get(accountId) === job) this.restarting.delete(accountId); });
+    this.restarting.set(accountId, job);
+    return job;
+  }
+  async restartNow(accountId) {
     this.engines.get(accountId)?.stop();
     this.engines.delete(accountId);
     const acc = (await query('SELECT poster_token, active, pos_kind FROM accounts WHERE id = $1', [accountId])).rows[0];
