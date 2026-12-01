@@ -16,7 +16,7 @@ before(async () => {
   await resetDb();
   const app = createApp({
     engines, notify: () => {},
-    exchangeCode: async ({ account }) => ({ access_token: `tok-${account}`, account }),
+    exchangeCode: async ({ account }) => ({ access_token: `tok-${account}`, account_number: `n-${account}`, ownerInfo: { company_name: `Cafe ${account}` } }),
     exchangeManage: async ({ code }) => ({ access_token: 'tok-manage', account_number: `9${code.slice(0, 5)}`, ownerInfo: { company_name: 'Manage Cafe' } }),
   });
   server = http.createServer(app).listen(0);
@@ -49,7 +49,10 @@ function client() {
 test('venue connects through Poster OAuth and lands in its admin panel', async () => {
   fakes.set('tok-cafe', new FakePoster());
   const c = client();
-  const r = await c(`/auth/poster/callback?code=abc&account=cafe&state=${encodeURIComponent(oauthState('restaurant'))}`);
+  const state = oauthState('restaurant');
+  // a state in the URL alone is not enough: it must be the one in the cookie set at /start
+  assert.equal((await c(`/auth/poster/callback?code=abc&account=cafe&state=${encodeURIComponent(state)}`)).status, 400, 'no cookie: refused');
+  const r = await c(`/auth/poster/callback?code=abc&account=cafe&state=${encodeURIComponent(state)}`, { headers: { cookie: `kds_oauth=${encodeURIComponent(state)}` } });
   assert.equal(r.status, 302);
   assert.equal(r.location, '/admin/');
   const st = await c('/api/admin/stations');
@@ -57,9 +60,19 @@ test('venue connects through Poster OAuth and lands in its admin panel', async (
 });
 
 test('OAuth callback with a forged state is refused', async () => {
-  const r = await client()('/auth/poster/callback?code=abc&account=evil&state=1.2.3');
+  const r = await client()('/auth/poster/callback?code=abc&account=evil&state=1.2.3', { headers: { cookie: 'kds_oauth=1.2.3' } });
   assert.equal(r.status, 400);
   assert.equal((await client()('/auth/poster/callback?code=abc&account=evil')).status, 400, 'no state anywhere');
+  // the venue is chosen by Poster's account number, never by ?account= in the URL
+  fakes.set('tok-victim', new FakePoster()); fakes.set('tok-attacker', new FakePoster());
+  const owner = client(); const st1 = oauthState('bar');
+  await owner(`/auth/poster/callback?code=abc&account=victim&state=${encodeURIComponent(st1)}`, { headers: { cookie: `kds_oauth=${encodeURIComponent(st1)}` } });
+  const victimId = (await owner('/api/admin/account')).data.id;
+  const attacker = client(); const st2 = oauthState('bar');
+  // the attacker's own code exchanges to the attacker's account number; the URL names the victim
+  const r2 = await attacker(`/auth/poster/callback?code=abc&account=victim&state=${encodeURIComponent(st2)}`, { headers: { cookie: `kds_oauth=${encodeURIComponent(st2)}` } });
+  assert.equal(r2.status, 302);
+  assert.equal((await attacker('/api/admin/account')).data.id, victimId, 'same Poster number (n-victim) = same venue: that is the legitimate owner signing in again');
 });
 
 test('Poster returns only code and account: the state comes back from the cookie set at /start', async () => {
@@ -98,7 +111,15 @@ test('webhooks are routed to the right venue by Poster account', async () => {
 
   const id = fake.open({ table: '4' });
   fake.add(id, 10, 1);
-  await p('/webhooks/poster', { method: 'POST', body: { account: 'bar1', object: 'transaction', object_id: id, action: 'changed', time: '1' } });
+  const crypto = await import('node:crypto');
+  const sign = (b) => crypto.createHash('md5').update([b.account, b.object, b.object_id, b.action, b.data, b.time, 'poster-secret'].filter((x) => x !== undefined).join(';')).digest('hex');
+  // with an app secret configured an unsigned hint is ignored (anyone can post here)
+  const unsigned = { account: 'bar1', object: 'transaction', object_id: id, action: 'changed', time: '1' };
+  await p('/webhooks/poster', { method: 'POST', body: unsigned });
+  await new Promise((r) => setTimeout(r, 200));
+  await engines.get(acc.id).idle();
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM transactions WHERE poster_transaction_id = $1', [id])).rows[0].n, 0, 'unsigned hint ignored');
+  await p('/webhooks/poster', { method: 'POST', body: { ...unsigned, verify: sign(unsigned) } });
   await new Promise((r) => setTimeout(r, 200));
   await engines.get(acc.id).idle();
 

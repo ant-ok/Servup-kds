@@ -43,6 +43,11 @@ export async function migrate() {
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
     if (done.has(file)) continue;
     await tx(async (c) => {
+      // A migration may rewrite a big table: no request timeout here, and one instance at a time.
+      await c.query('SET LOCAL statement_timeout = 0');
+      await c.query('SET LOCAL lock_timeout = \'60s\'');
+      await c.query('SELECT pg_advisory_xact_lock(7231, 1)');
+      if ((await c.query('SELECT 1 FROM schema_migrations WHERE name = $1', [file])).rows.length) return;
       await c.query(fs.readFileSync(path.join(dir, file), 'utf8'));
       await c.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
     });

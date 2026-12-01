@@ -37,8 +37,12 @@ jobs:
       - name: SSH key
         run: |
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
-          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          # Pin the server's host key when the variable DEPLOY_HOST_KEY is set (ssh-keyscan output); otherwise trust on first use.
+          if [ -n "$DEPLOY_HOST_KEY" ]; then printf '%s\n' "$DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts; else ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null; fi
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
       - name: ${{ inputs.task }}
         env:
           TASK: ${{ inputs.task }}

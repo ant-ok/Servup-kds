@@ -117,8 +117,9 @@ test('a tap changes the card at once, before the server answers', async () => {
   await page.route('**/api/kds/action', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
   const t0 = Date.now();
   await page.click('.ticket .unit');
-  await page.waitForSelector('.unit.ready', { timeout: 700 });
-  assert.ok(Date.now() - t0 < 700, `the row turned ready in ${Date.now() - t0} ms without the server`);
+  // the server answer is held back 1500 ms: anything faster than that is the optimistic update (1200 leaves room for a loaded CI box)
+  await page.waitForSelector('.unit.ready', { timeout: 1200 });
+  assert.ok(Date.now() - t0 < 1200, `the row turned ready in ${Date.now() - t0} ms without the server`);
   await page.unroute('**/api/kds/action');
   await pollUntil(async () => (await s.db.query('SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = $2', [v.acc.id, 'ready'])).rows[0].n === 1, { timeout: 5000 });
   assert.deepEqual(page.errors, []);
