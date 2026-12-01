@@ -102,10 +102,14 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     }
   });
 
+  // Venue counts only for the server itself (doctor.sh, the proxy host): the public answer is just "ok".
+  const isLocal = (ip) => /^(::1|::ffff:)?(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(String(ip ?? '')) || ip === '::1';
   app.get('/health', async (req, res) => {
     try {
       await query('SELECT 1');
-      res.json({ ok: true, version: CLIENT_VERSION });
+      if (!isLocal(req.ip)) return res.json({ ok: true, version: CLIENT_VERSION });
+      const venues = [...engines.engines.values()];
+      res.json({ ok: true, version: CLIENT_VERSION, venues: venues.length, venuesSyncing: venues.filter((e) => e.getHealth().ok).length });
     } catch (err) {
       res.status(503).json({ ok: false, error: 'database unavailable' });
     }

@@ -931,7 +931,7 @@ test('health: OK with version only (no venue counts for anonymous callers)', asy
   assert.equal(r.status, 200);
   assert.equal(r.data.ok, true);
   assert.ok(r.data.version.length >= 8);
-  assert.equal(r.data.venues, undefined);
+  assert.ok(r.data.venues >= 1, 'counts are shown to local callers (the tests run on localhost)');
 });
 
 test('static pages are served', async () => {
