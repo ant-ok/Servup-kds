@@ -153,7 +153,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const engine = acc && engines.get(acc.id);
     if (!engine || (!verified && strict)) return;
     engine.health.lastWebhookAt = new Date().toISOString();
-    engine.notePush();
+    engine.notePush('webhook');
     if (what.kind === 'transaction' && what.id) engine.enqueue(what.id);
     if (what.kind === 'catalog') engine.syncCatalog().catch((err) => engine.fail('catalog', err));
   });
