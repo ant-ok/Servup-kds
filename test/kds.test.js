@@ -775,3 +775,29 @@ test('venue currency comes from Poster, whatever shape its settings use', async 
   await v.engine.syncCatalog();
   assert.equal(await get(), 'UAH');
 });
+
+test('courses from Poster: the feedPriority on the runner beats the category map; a later runner moves a held portion', async () => {
+  await setSetting('courses', { 'Кухня': 2 });
+  await db.query(`INSERT INTO stations (account_id, name, kind) VALUES ($1, 'Кухня', 'prep')`, [v.accountId]);
+  await v.engine.loadStations();
+  try {
+    // the waiter sends the burger as course 1 and the mojito as course 2: Poster's choice wins over the category map
+    const id = v.fake.open({ table: '61' }); v.fake.add(id, 10, 1); v.fake.add(id, 20, 1);
+    v.fake.sendToKitchen(id, { courses: { 20: 1, 10: 2 } });
+    await poll();
+    let byName = Object.fromEntries((await unitsOf(v, id)).map((u) => [u.name, u]));
+    assert.deepEqual([byName['Бургер'].course, !!byName['Бургер'].fired_at], [1, true], 'burger: course 1 from Poster, fired');
+    assert.deepEqual([byName['Мохито'].course, byName['Мохито'].fired_at], [2, null], 'mojito: course 2 from Poster, held');
+    // punched first (category says course 2, held), then the waiter sends it as course 3: the held portion follows
+    const id2 = v.fake.open({ table: '62' }); v.fake.add(id2, 10, 1); v.fake.add(id2, 20, 1); await poll();
+    byName = Object.fromEntries((await unitsOf(v, id2)).map((u) => [u.name, u]));
+    assert.equal(byName['Бургер'].course, 2, 'category map until the runner says otherwise');
+    v.fake.sendToKitchen(id2, { courses: { 20: 3 } }); await poll();
+    byName = Object.fromEntries((await unitsOf(v, id2)).map((u) => [u.name, u]));
+    assert.deepEqual([byName['Бургер'].course, byName['Бургер'].fired_at], [3, null], 'moved to course 3, still held');
+    assert.ok(byName['Мохито'].fired_at, 'the starter was never touched');
+    // a runner without courses changes nothing
+    v.fake.sendToKitchen(id2); await poll();
+    assert.equal((await unitsOf(v, id2)).find((u) => u.name === 'Бургер').course, 3);
+  } finally { await setSetting('courses', {}); await db.query(`UPDATE stations SET active = false WHERE account_id = $1 AND name = 'Кухня'`, [v.accountId]); await v.engine.loadStations(); }
+});
