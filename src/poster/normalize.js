@@ -79,20 +79,20 @@ export function normalizeHistory(t, timeZone = config.timezone) {
 }
 
 // Delivery and takeaway: the time the guest expects the order. Poster writes it
-// into the check's history ("changedeliveryinfo"); dine-in checks carry the
-// opening time there, so only a time clearly later than the order counts.
+// into the check's history ("changedeliveryinfo"). At the moment a takeaway or
+// delivery check opens, Poster writes a default there by itself (opening time
+// plus two hours on real venues), so an entry written together with the
+// opening is never a due time: only one the waiter changed afterwards counts.
 export function dueTime(t, history, timeZone = config.timezone) {
   const mode = int(first(t, 'service_mode'));
   if (mode !== 2 && mode !== 3) return null;
   const openedAt = parseDate(first(t, 'date_start', 'date_create'), timeZone);
+  const openedMs = openedAt?.getTime() ?? (history ?? []).find((h) => h.type === 'open')?.time?.getTime() ?? null;
   let due = null;
   for (const h of history ?? []) {
     if (h.type !== 'changedeliveryinfo') continue;
+    if (openedMs != null && h.time && h.time.getTime() - openedMs < 5000) continue; // Poster's own default at opening
     const d = parseDate(h.value?.deliveryTime ?? h.value?.delivery_time, timeZone);
-    if (d) due = d;
-  }
-  if (!due) {
-    const d = parseDate(first(t, 'delivery_time', 'date_delivery'), timeZone);
     if (d) due = d;
   }
   if (!due || (openedAt && due - openedAt < 5 * 60000)) return null;

@@ -176,7 +176,7 @@ async function loadBoard() {
       const data = await api('/board');
       // A new version was deployed: reload. Unsent taps survive in localStorage.
       if (data.version) {
-        if (state.version && data.version !== state.version && !state.queue.length) return location.reload();
+        if (state.version && data.version !== state.version && !state.queue.length && store.get('kds_device', null)) return location.reload();
         state.version ??= data.version;
       }
       state.lastBoardOkAt = Date.now();
@@ -198,8 +198,8 @@ async function loadBoard() {
         if (tk.units.some((u) => !prevUnits.has(u.id) && u.status !== 'cancelled')) grown.add(tk.id);
       }
       if (state.seen.size && (fresh.length || grown.size)) play(fresh.some((t) => t.aggregator) ? 'delivery' : 'new');
+      if (prevUnits.size && [...changedTickets].some((id) => !grown.has(id))) play('cancel');
       for (const id of grown) changedTickets.add(id);
-      if (prevUnits.size && changedTickets.size) play('cancel');
       state.flash = changedTickets;
       data.tickets.forEach((t) => state.seen.add(t.id));
       state.tickets = data.tickets;
@@ -247,7 +247,7 @@ function renderStaff() {
         dropStaff(s.id);
       }
     }, 800); };
-    b.onpointerup = b.onpointerleave = () => clearTimeout(hold);
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(hold);
     el.appendChild(b);
   }
 }
@@ -321,7 +321,7 @@ async function pickStaff(title, preferId = null) {
       grid.appendChild(b);
     }
     $('pickOther').textContent = t('other'); $('pickCancel').textContent = t('cancelBtn');
-    $('pickOther').onclick = async () => { $('picker').classList.add('hidden'); await askPin(); resolve(currentStaff()); };
+    $('pickOther').onclick = async () => { $('picker').classList.add('hidden'); const id = await askPin(); resolve(id ? currentStaff() : null); };
     $('pickCancel').onclick = () => done(null);
     $('picker').classList.remove('hidden');
   });
@@ -661,7 +661,7 @@ function groupUnits(list) {
   if (!state.station.group_items) return list.map((u) => [u]);
   const groups = new Map();
   for (const u of list) {
-    const k = [u.item_key, u.status, u.taken_by, u.ready_by, u.qty, isHeld(u) ? 'held' : ''].join('|');
+    const k = [u.item_key, u.status, u.taken_by, u.ready_by, u.qty, isHeld(u) ? 'held' : '', u.guest_number ?? ''].join('|');
     groups.set(k, [...(groups.get(k) ?? []), u]);
   }
   return [...groups.values()];
@@ -693,11 +693,18 @@ function unitRow(group, { expo }) {
   // Hold a row: hand the portion to another station (the bar is swamped).
   if (!expo && isOpen(u) && (state.stations ?? []).length > 1) {
     let hold;
-    li.onpointerdown = () => { hold = setTimeout(() => { li.dataset.held = '1'; onTransfer(group); setTimeout(() => delete li.dataset.held, 400); }, 700); };
+    li.onpointerdown = (e) => {
+      if (e.target.closest('.info')) return;
+      hold = setTimeout(async () => {
+        if (!li.isConnected) return; // the board was redrawn under the finger
+        li.dataset.held = '1';
+        try { await onTransfer(group); } finally { setTimeout(() => delete li.dataset.held, 400); }
+      }, 700);
+    };
     li.onpointerup = li.onpointerleave = li.onpointercancel = () => clearTimeout(hold);
   }
   li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); };
-  if (!expo && !held) li.onclick = () => { if (!li.dataset.held) onRowTap(group); };
+  if (!expo && !held) li.onclick = () => { if (li.dataset.held) { delete li.dataset.held; return; } onRowTap(group); };
   return li;
 }
 
@@ -720,17 +727,22 @@ const CLASSIC = () => state.settings.accounting === 'off';
 async function undoDone(tk, expo = state.station?.kind === 'expo') {
   if (expo) {
     const who = await pickStaff(t('backPassWho', { what: ticketTitle(tk) }), tk.served_by);
-    if (who && await confirmBox(t('backPass', { what: ticketTitle(tk) }))) enqueueOp(`/tickets/${tk.id}/serve`, { undo: true }, who);
-    return;
+    if (who && await confirmBox(t('backPass', { what: ticketTitle(tk) }))) { enqueueOp(`/tickets/${tk.id}/serve`, { undo: true }, who); return true; }
+    return false;
   }
-  // Undo only your own marks: everyone on shift here gets theirs back.
+  // Undo only your own marks, and only inside the undo window: everyone on shift here gets theirs back.
+  const now = Date.now() + state.serverOffset;
   const marks = new Map();
+  let late = 0;
   for (const u of tk.units.filter((x) => x.status === 'ready')) {
     const who = state.staff.find((s) => s.id === u.ready_by);
-    if (who) marks.set(who, [...(marks.get(who) ?? []), u.id]);
+    if (!who) continue;
+    if ((now - new Date(u.ready_at)) / 1000 > state.settings.undoWindowSec) { late++; continue; }
+    marks.set(who, [...(marks.get(who) ?? []), u.id]);
   }
-  if (!marks.size) return toast(t('notYours'), 'info');
-  if (CLASSIC() || await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) for (const [who, ids] of marks) enqueue('undo', ids, who);
+  if (!marks.size) { toast(t(late ? 'undoLate' : 'notYours'), 'info'); return false; }
+  if (CLASSIC() || await confirmBox(t('backBoard', { what: ticketTitle(tk) }))) { for (const [who, ids] of marks) enqueue('undo', ids, who); return true; }
+  return false;
 }
 
 // ---- archive of what this screen finished since the business day began ---------------------------
@@ -743,7 +755,7 @@ async function openDone() {
   closeDoneCard();
   $('doneSheet').classList.remove('hidden');
   await refreshDone();
-  $('doneSearch').focus({ preventScroll: true });
+  if (window.matchMedia?.('(pointer: fine)').matches) $('doneSearch').focus({ preventScroll: true });
 }
 async function refreshDone() {
   if (!doneSheetOpen()) return;
@@ -842,7 +854,7 @@ function closeDoneCard() {
 $('doneBackList').onclick = closeDoneCard;
 $('doneUndo').onclick = async () => {
   if (!doneShown) return;
-  await undoDone(doneShown, state.station?.kind === 'expo');
+  if (!(await undoDone(doneShown, state.station?.kind === 'expo'))) return;
   closeDoneCard();
   $('doneSheet').classList.add('hidden');
   loadBoard();
@@ -853,7 +865,7 @@ $('doneSheet').onclick = (e) => { if (e.target.id === 'doneSheet') $('doneSheet'
 $('doneSearch').oninput = renderDone;
 
 const ageSec = (tk) => (Date.now() + state.serverOffset - new Date(tk.created_at)) / 1000;
-const isOverdue = (tk) => ageSec(tk) >= state.settings.criticalMinutes * 60;
+const isOverdue = (tk) => (tk.due_at ? new Date(tk.due_at) - (Date.now() + state.serverOffset) < 0 : ageSec(tk) >= state.settings.criticalMinutes * 60);
 
 function render() {
   renderStatus();
@@ -869,16 +881,18 @@ function render() {
   active = [...active].sort((a, b) => (b.rush ? 1 : 0) - (a.rush ? 1 : 0)
     || (d.order === 'late_first' ? (isOverdue(b) ? 1 : 0) - (isOverdue(a) ? 1 : 0) : 0)
     || slot(a) - slot(b) || a.id - b.id);
-  renderStrip(active);
-
-  board.innerHTML = '';
   // Preorders: everything still waiting for its start sits in its own lane.
   const isPre = (tk) => tk.due_at && tk.units.some(isHeld) && tk.units.every((u) => isHeld(u) || u.status === 'cancelled');
   const pre = active.filter(isPre);
   active = active.filter((tk) => !isPre(tk));
+  renderStrip(active);
+
+  board.innerHTML = '';
+  board.style.gridTemplateColumns = '';
   board.classList.toggle('batches', !expo && d.mode === 'batches');
   board.classList.toggle('split', !expo && d.mode === 'split');
-  if (!expo && d.mode === 'batches') { renderBatches(active, board); renderPreLane(pre); return; }
+  if (!expo && d.mode === 'batches') renderBatches(active, board);
+  else {
   let cards = board;
   if (!expo && d.mode === 'split') {
     cards = document.createElement('div'); cards.className = 'split-left';
@@ -914,9 +928,9 @@ function render() {
     const groups = groupUnits(expo ? live : tk.units);
     // Stagger: the longest open item starts now; shorter ones start later so all finish together.
     if (!expo && d.stagger !== false) {
-      const openGroups = groups.filter((g) => g[0].status === 'new' && !isHeld(g[0]) && g[0].norm_seconds > 0);
-      const longest = Math.max(0, ...openGroups.map((g) => Number(g[0].norm_seconds)));
-      for (const g of openGroups) {
+      const timed = groups.filter((g) => isActive(g[0]) && g[0].norm_seconds > 0);
+      const longest = Math.max(0, ...timed.map((g) => Number(g[0].norm_seconds)));
+      for (const g of timed.filter((x) => x[0].status === 'new')) {
         const gap = longest - Number(g[0].norm_seconds);
         if (gap >= 120) g.startAt = new Date(new Date(g[0].fired_at ?? g[0].created_at).getTime() + gap * 1000).toISOString();
       }
@@ -938,6 +952,7 @@ function render() {
     // Hold the header: flag the order as rush (or clear it).
     let hold;
     head.onpointerdown = () => { hold = setTimeout(async () => {
+      if (!head.isConnected) return;
       head.dataset.held = '1';
       const what = ticketTitle(tk);
       if (await confirmBox(t(tk.rush ? 'rushOff' : 'rushAsk', { what }))) api(`/transactions/${tk.tx_id}/rush`, { rush: !tk.rush }).then(loadBoard).catch((e) => toast(e.message));
@@ -975,6 +990,7 @@ function render() {
     }
     cards.appendChild(card);
   }
+  }
   renderPreLane(pre);
 
   const strip = $('doneStrip');
@@ -990,7 +1006,7 @@ function render() {
   }
   // An empty board on a fresh screen says what it is connected to and how to get a first card.
   $('empty').innerHTML = `${esc(t('noOrders'))}${state.venueName ? `<br><small>${esc(t('emptyHint', { venue: state.venueName, station: state.station?.name ?? '' }))}</small>` : ''}`;
-  $('empty').classList.toggle('hidden', active.length > 0);
+  $('empty').classList.toggle('hidden', active.length + pre.length > 0);
   state.flash = new Set();
   tick();
 }
@@ -1164,7 +1180,7 @@ async function start() {
     const stale = Date.now() - (state.lastBoardOkAt ?? Date.now()) > 90000;
     let last = 0;
     try { last = Number(sessionStorage.getItem('kds_reloaded_at') ?? 0); } catch { /* private mode */ }
-    if (stale && navigator.onLine !== false && Date.now() - last > 300000) {
+    if (stale && navigator.onLine !== false && Date.now() - last > 300000 && store.get('kds_device', null)) {
       try { sessionStorage.setItem('kds_reloaded_at', String(Date.now())); } catch { /* ignore */ }
       location.reload();
     }

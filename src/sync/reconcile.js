@@ -20,9 +20,11 @@ const norm = (s) => String(s ?? '').trim().toLowerCase();
 export function rushWords(settings) {
   return String(settings?.rush_words ?? 'срочно, rush, vip, kiire').split(',').map((w) => norm(w)).filter(Boolean);
 }
+// Whole words only: "rush" must not fire on "crushed ice".
 export const isRushComment = (comment, settings) => {
   const c = norm(comment);
-  return !!c && rushWords(settings).some((w) => c.includes(w));
+  if (!c) return false;
+  return rushWords(settings).some((w) => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(c));
 };
 // Course of a product by its Poster category ("Горячее" → 2); 1 when unmapped.
 export function courseOf(product, settings) {
@@ -157,7 +159,7 @@ export async function reconcileTransaction(client, accountId, t, opts) {
   result.unknown = unknown;
 
   const existing = (await client.query(
-    `SELECT id, ticket_id, item_key, status FROM units
+    `SELECT id, ticket_id, item_key, status, course, fired_at FROM units
      WHERE transaction_id = $1 AND status <> 'cancelled' ORDER BY id FOR UPDATE`, [txId],
   )).rows;
   const byKey = new Map();
@@ -228,22 +230,28 @@ export async function reconcileTransaction(client, accountId, t, opts) {
     // Courses: the lowest course in this batch starts now; later ones wait for
     // "fire" (from the register, the pass, a station, or the auto-fire timer).
     // A later course whose earlier courses are already done starts now too.
-    const firedCourses = new Set((await client.query(
-      `SELECT DISTINCT course FROM units WHERE transaction_id = $1 AND fired_at IS NOT NULL AND status <> 'cancelled'`, [txId])).rows.map((r) => r.course));
-    const lowest = Math.min(...toCreate.map((u) => u.course ?? 1));
-    // A preorder (due well ahead) waits in its lane and starts by itself at due − lead.
+    // Courses already started on this check, and the lowest course still open
+    // (existing portions count too: the main rung 5 s after the starter must wait).
+    const firedCourses = new Set(existing.filter((u) => u.fired_at).map((u) => u.course ?? 1));
+    const lowest = Math.min(...existing.filter((u) => u.status === 'new' || u.status === 'taken').map((u) => u.course ?? 1), ...toCreate.map((u) => u.course ?? 1));
+    // A preorder (due well ahead) waits in its lane and starts by itself at due − lead;
+    // once anything on it was started by hand, additions follow the normal course rules.
     const leadMs = Math.max(0, Number(settings.preorder_lead_min ?? 20) || 0) * 60000;
-    const preorder = !!t.dueAt && t.dueAt - now > leadMs;
+    const preorder = !!t.dueAt && t.dueAt - now > leadMs && firedCourses.size === 0;
     // Overflow: a station that already has N open portions hands new ones to its backup.
     const overflowIds = [...new Set(toCreate.map((u) => u.stationId))].filter((id) => {
       const d = stations?.get(id)?.display; return d?.overflow_to > 0 && d?.overflow_after > 0 && stations.has(Number(d.overflow_to));
     });
     const openCounts = new Map(overflowIds.length ? (await client.query(
-      `SELECT station_id, count(*)::int AS n FROM units WHERE account_id = $1 AND station_id = ANY($2) AND status IN ('new', 'taken') AND fired_at IS NOT NULL GROUP BY 1`,
+      `SELECT station_id, count(*)::int AS n FROM units WHERE account_id = $1 AND station_id = ANY($2) AND status IN ('new', 'taken') AND fired_at IS NOT NULL
+         AND created_at > now() - interval '24 hours' GROUP BY 1`,
       [accountId, overflowIds])).rows.map((r) => [r.station_id, r.n]) : []);
     for (const u of toCreate) {
       const course = u.course ?? 1;
-      const fire = !preorder && (course === lowest || firedCourses.has(course));
+      // Started course: join it. Lowest open course: start it, unless that course is
+      // already sitting held on the check (then the new item waits with the rest).
+      const heldHere = existing.some((u) => u.status === 'new' && !u.fired_at && (u.course ?? 1) === course);
+      const fire = firedCourses.has(course) || (!preorder && course === lowest && !heldHere);
       const d = stations?.get(u.stationId)?.display;
       if (fire && d?.overflow_to > 0 && d?.overflow_after > 0 && stations.has(Number(d.overflow_to)) && (openCounts.get(u.stationId) ?? 0) >= Number(d.overflow_after)) {
         u.overflowedFrom = u.stationId;
@@ -255,11 +263,13 @@ export async function reconcileTransaction(client, accountId, t, opts) {
         [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now, course, fire ? now : null, u.guestNumber ?? null],
       );
     }
-    if (t.sentCount != null) await client.query('UPDATE transactions SET released_sent = $2 WHERE id = $1', [txId, t.sentCount]);
     await audit(client, { accountId, actor: 'poster', action: round === 1 && !merged ? 'order_received' : 'order_added', transactionId: t.id,
       details: { ticketId, round, merged, preorder, items: toCreate.map((u) => u.name), overflowed: toCreate.filter((u) => u.overflowedFrom).map((u) => u.name) } });
     result.created = toCreate.length;
   }
+
+  // The waiter's "send" counter is remembered even when it released nothing new.
+  if (t.sentCount != null && released) await client.query('UPDATE transactions SET released_sent = $2 WHERE id = $1', [txId, t.sentCount]);
 
   for (const u of toCancel) {
     const madeThenRemoved = u.status === 'ready';

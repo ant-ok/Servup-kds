@@ -62,7 +62,8 @@ views.home = async () => {
   view.innerHTML = '';
   const classic = st.accounting === 'off';
   const screens = devices.filter((d) => d.active);
-  const online = screens.filter((d) => minutesAgo(d.last_seen_at) < 3);
+  const online = screens.filter((d) => d.kind === 'screen' && minutesAgo(d.last_seen_at) < 3);
+  const screenCount = screens.filter((d) => d.kind === 'screen').length;
   const made = stats.reduce((s, r) => s + Number(r.portions ?? 0), 0);
   view.appendChild(pageHead('Обзор', 'Состояние заведения прямо сейчас и что осталось настроить.',
     '<button id="hAddScreen">+ Подключить экран</button> <button class="light" id="hWizard">Мастер настройки</button>'));
@@ -71,7 +72,7 @@ views.home = async () => {
   const poster = !st.posterConnected ? ['bad', 'не подключён'] : st.health.ok ? ['ok', 'работает'] : ['bad', 'нет связи'];
   statsEl.innerHTML = `
     <div class="stat ${poster[0]}"><b>${poster[1]}</b><span>Связь с Poster</span></div>
-    <div class="stat ${screens.length ? (online.length === screens.length ? 'ok' : 'warn') : ''}"><b>${online.length} / ${screens.length}</b><span>Экранов в сети</span></div>
+    <div class="stat ${screenCount ? (online.length === screenCount ? 'ok' : 'warn') : ''}"><b>${online.length} / ${screenCount}</b><span>Экранов в сети</span></div>
     <div class="stat"><b>${st.counts.open_units}</b><span>Порций готовится сейчас</span></div>
     <div class="stat"><b>${made}</b><span>Порций сделано сегодня</span></div>`;
   view.appendChild(statsEl);
@@ -392,12 +393,13 @@ views.setup = async () => {
         : '<p class="muted">Если карточки нет: проверьте, что планшет подключён (шаг «Экраны») и показывает нужную станцию. Карточка не появится на кассе Poster, только на экранах станций.</p>'}
       <p><button class="light small" id="again">Отправить ещё раз</button></p>`;
     body.querySelector('#again').onclick = run(async () => { await api(`/test-order/${testOrder.id}/finish`, { method: 'POST', body: {} }); testOrder = await api('/test-order', { method: 'POST', body: { spot_id: setupSpot || null } }); drawCheck(); });
-    if (r.done || r.passed) { clearInterval(drawCheck.timer); w.querySelector('#finish').className = 'big'; }
+    if (r.done || r.passed) { clearInterval(drawCheck.timer); const f = w.querySelector('#finish'); if (f) f.className = 'big'; }
   };
+  w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="light" id="finish">Завершить</button>`;
+  view.appendChild(w);
   await drawCheck();
   clearInterval(drawCheck.timer);
   drawCheck.timer = setInterval(() => { if (!w.isConnected || !testOrder) { clearInterval(drawCheck.timer); return; } drawCheck().catch(() => {}); }, 3000);
-  w.querySelector('.nav').innerHTML = `<button class="ghost" id="back">Назад</button><button class="light" id="finish">Завершить</button>`;
   w.querySelector('#back').onclick = prevStep;
   w.querySelector('#finish').onclick = run(async () => {
     if (testOrder) { await api(`/test-order/${testOrder.id}/finish`, { method: 'POST', body: {} }).catch(() => {}); testOrder = null; }
@@ -405,7 +407,6 @@ views.setup = async () => {
     toast('Готово. Заказы с кассы идут на экраны.');
     goTab('home');
   });
-  view.appendChild(w);
 };
 $('setupBtn').onclick = () => { setupStep = 0; goTab('setup'); };
 
@@ -719,7 +720,10 @@ views.devices = async () => {
     const name = add.querySelector('#newName').value.trim() || (kind === 'pos' ? 'Касса Poster' : `${stationsCache.find((s) => String(s.id) === add.querySelector('#newStation').value)?.name ?? 'Экран'} — планшет`);
     const d = await api('/devices', { method: 'POST', body: { name, kind, station_id: add.querySelector('#newStation').value || null, spot_id: add.querySelector('#newSpot')?.value || null } });
     showCode(d, kind);
-    render.pendingRefresh = true;
+    // the new device belongs in the table below: redraw it, keep the pairing card
+    const cardHtml = add.querySelector('#newDev').innerHTML;
+    await render();
+    const box = $('view').querySelector('#newDev'); if (box) { box.innerHTML = cardHtml; wirePairCards(box); watchPairs(box); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
   });
   add.querySelector('#addDev').onclick = addDevice('screen');
   add.querySelector('#addPos').onclick = addDevice('pos');
@@ -902,7 +906,7 @@ async function telegramCard() {
 // station usually wants one tap and the quick items first.
 function displayForm(stn) {
   const d = stn.display ?? {};
-  const sel = (key, opts) => `<select data-disp="${stn.id}:${key}">${opts.map(([v, l]) => `<option value="${v}" ${String(d[key] ?? '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const sel = (key, opts) => `<select data-disp="${stn.id}:${key}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(d[key] ?? '') === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const chk = (key, label) => `<label class="inline"><input type="checkbox" data-disp="${stn.id}:${key}" ${(d[key] ?? (key === 'stagger')) ? 'checked' : ''}> ${label}</label>`;
   return `<details class="disp"><summary>Как работает экран этой станции</summary>
     <div class="kv">
@@ -1071,7 +1075,8 @@ async function checkBanner() {
 
 async function boot() {
   let st;
-  try { await checkBanner(); stationsCache = await api('/stations'); st = await api('/settings'); } catch { return; }
+  try { await checkBanner(); stationsCache = await api('/stations'); st = await api('/settings'); }
+  catch (e) { if (!$('login').classList.contains('hidden')) return; showLogin(); $('loginError').textContent = `Сервер не отвечает: ${e.message}`; return; }
   currency = st.currency ?? null;
   venue.dayStartHour = Number(st.day_start_hour ?? 6);
   venue.timeZone = st.timezone || undefined;
@@ -1079,7 +1084,8 @@ async function boot() {
   $('app').classList.remove('hidden');
   if (!bootStatus.setupDone) { setupStep = 0; tab = 'setup'; document.querySelectorAll('#tabs button').forEach((x) => x.classList.remove('active')); }
   render();
-  setInterval(() => checkBanner().catch(() => {}), 30000);
+  clearInterval(boot.timer);
+  boot.timer = setInterval(() => checkBanner().catch(() => {}), 30000);
 }
 // Inside the Poster admin panel: tell Poster the page is ready, hide "sign out".
 if (window.top !== window || new URLSearchParams(location.search).has('in')) {

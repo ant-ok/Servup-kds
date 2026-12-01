@@ -49,8 +49,10 @@
         }
         return data;
       });
-    }).finally(function () { if (timer) clearTimeout(timer); });
+    }).then(function (data) { if (timer) clearTimeout(timer); return data; }, function (err) { if (timer) clearTimeout(timer); throw err; });
   }
+  // ES5 webviews: no Object.assign.
+  function extend(target, src) { for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) target[k] = src[k]; return target; }
 
   // ---- rendering ---------------------------------------------------------------
   var css = [
@@ -105,7 +107,8 @@
 
   // ---- state of the open window ---------------------------------------------------
   var timer = null;
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  var gen = 0; // bumps on every open/close so a late promise never starts a stale poll
+  function stop() { gen++; if (timer) { clearInterval(timer); timer = null; } }
   P.on('afterPopupClosed', stop);
 
   // ---- pairing -------------------------------------------------------------------------
@@ -196,14 +199,14 @@
     if (rb) rb.onclick = function () {
       rb.disabled = true;
       activeUser().then(function (u) {
-        return request('POST', '/api/pos/rush', Object.assign({ rush: !check.rush, by: u ? u.name : 'касса' }, body));
+        return request('POST', '/api/pos/rush', extend({ rush: !check.rush, by: u ? u.name : 'касса' }, body));
       }).catch(function (err) { rb.disabled = false; alert(err.message); });
     };
     var fires = el.querySelectorAll('[data-fire]');
     for (var i = 0; i < fires.length; i++) {
       fires[i].onclick = function (e) {
         e.target.disabled = true;
-        request('POST', '/api/pos/fire', Object.assign({ course: Number(e.target.getAttribute('data-fire')) }, body))
+        request('POST', '/api/pos/fire', extend({ course: Number(e.target.getAttribute('data-fire')) }, body))
           .catch(function (err) { e.target.disabled = false; alert(err.message); });
       };
     }
@@ -213,7 +216,9 @@
     stop();
     root().innerHTML = '<div class="kdsp"><p class="muted">Загрузка…</p></div>';
     P.interface.popup({ width: 460, height: 560, title: 'Готовность заказа' });
+    var myGen = gen;
     P.orders.getActive().then(function (res) {
+      if (myGen !== gen) return; // the window was closed before Poster answered
       var order = res && res.order;
       var hints = orderHints(order);
       // Nudge the server: re-read this check from Poster right now.
@@ -354,7 +359,7 @@
       if (handleAuthError(err, showScreens)) return;
       root().innerHTML = '<div class="kdsp"><h2>Нет связи с KDS</h2><p class="muted">' + esc(err.message) + '</p></div>';
     });
-    timer = setInterval(function () { loadScreens().catch(function () {}); }, 15000);
+    timer = setInterval(function () { loadScreens().catch(function (err) { handleAuthError(err, showScreens); }); }, 15000);
   }
   function wireUnpair() {
     document.getElementById('kdsp-unpair').onclick = function () {

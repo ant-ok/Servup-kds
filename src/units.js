@@ -271,7 +271,7 @@ export async function getPrepBoard(accountId, stationId, spotId = null) {
               max(u.ready_at) AS last_ready, count(*) AS total
        FROM units u WHERE u.ticket_id = tk.id AND ($2::int IS NULL OR u.station_id = $2)) agg ON agg.total > 0
      WHERE tk.account_id = $1 AND tk.created_at > now() - interval '24 hours'
-       AND ($4::int IS NULL OR t.spot_id = $4)
+       AND ($4::int IS NULL OR t.spot_id IS NULL OR t.spot_id = $4)
        AND (agg.open_cnt > 0 OR agg.unacked > 0 OR agg.last_ready > now() - make_interval(secs => $3))
      ORDER BY tk.created_at, tk.id`, [accountId, stationId, Number(s.ready_visible_seconds ?? 60), spotId])).rows;
   return attach(tickets, await unitsFor(tickets.map((t) => t.id), stationId));
@@ -284,7 +284,7 @@ export async function getExpoBoard(accountId, spotId = null) {
     `SELECT ${TICKET_FIELDS}, (tk.served_at IS NOT NULL) AS done
      FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id
      LEFT JOIN employees sb ON sb.id = tk.served_by
-     WHERE tk.account_id = $1 AND tk.created_at > now() - make_interval(hours => $2) AND ($3::int IS NULL OR t.spot_id = $3)
+     WHERE tk.account_id = $1 AND tk.created_at > now() - make_interval(hours => $2) AND ($3::int IS NULL OR t.spot_id IS NULL OR t.spot_id = $3)
        AND EXISTS (SELECT 1 FROM units u WHERE u.ticket_id = tk.id AND u.status <> 'cancelled')
        AND (tk.served_at IS NULL OR tk.served_at > now() - make_interval(secs => $4))
      ORDER BY tk.created_at, tk.id`, [accountId, config.sync.maxAgeHours, spotId, Number(s.ready_visible_seconds ?? 60)])).rows;
@@ -410,8 +410,8 @@ export async function autoFireCourses() {
     `UPDATE units u SET fired_at = now() FROM transactions t
      WHERE t.id = u.transaction_id AND u.fired_at IS NULL AND u.status = 'new' AND t.due_at IS NOT NULL
        AND t.due_at - make_interval(mins => ${lead}) <= now()
-       AND u.course = (SELECT min(h.course) FROM units h WHERE h.transaction_id = u.transaction_id AND h.status <> 'cancelled')
-       AND NOT EXISTS (SELECT 1 FROM units f WHERE f.transaction_id = u.transaction_id AND f.fired_at IS NOT NULL AND f.status <> 'cancelled')
+       AND u.course <= COALESCE((SELECT min(f.course) FROM units f WHERE f.transaction_id = u.transaction_id AND f.fired_at IS NOT NULL AND f.status <> 'cancelled'),
+                                (SELECT min(h.course) FROM units h WHERE h.transaction_id = u.transaction_id AND h.status <> 'cancelled'))
      RETURNING u.account_id`);
   return [...new Set([...courses.rows, ...preorders.rows].map((r) => r.account_id))];
 }
@@ -419,8 +419,12 @@ export async function autoFireCourses() {
 // Move a portion to another station (the bar is swamped, the kitchen takes the lemonade).
 export async function transferUnit({ accountId, unitId, stationId, deviceId = null }) {
   return tx(async (c) => {
-    const st = (await c.query(`SELECT id, name FROM stations WHERE id = $1 AND account_id = $2 AND active AND kind = 'prep'`, [stationId, accountId])).rows[0];
+    const st = (await c.query(`SELECT id, name, spot_id FROM stations WHERE id = $1 AND account_id = $2 AND active AND kind = 'prep'`, [stationId, accountId])).rows[0];
     if (!st) throw new ActionError('Станция не найдена', 404);
+    const u0 = (await c.query(`SELECT u.id, t.spot_id FROM units u JOIN transactions t ON t.id = u.transaction_id WHERE u.id = $1 AND u.account_id = $2`, [unitId, accountId])).rows[0];
+    if (!u0) throw new ActionError('Порция не найдена', 404);
+    // A station bound to another venue of the chain would make the portion vanish from every screen.
+    if (st.spot_id != null && u0.spot_id != null && Number(st.spot_id) !== Number(u0.spot_id)) throw new ActionError('Эта станция принадлежит другому заведению', 409);
     const { rows } = await c.query(
       `UPDATE units SET station_id = $3 WHERE id = $1 AND account_id = $2 AND status IN ('new', 'taken') RETURNING id, name, transaction_id`,
       [unitId, accountId, st.id]);
