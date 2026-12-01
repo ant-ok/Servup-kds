@@ -1031,10 +1031,11 @@ views.status = async () => {
   const h = st.health;
   const view = $('view');
   view.innerHTML = '';
-  view.appendChild(pageHead('Связь с Poster', 'KDS опрашивает кассу каждые несколько секунд и получает вебхуки. Здесь видно, живо ли соединение, и журнал всего, что происходило.'));
+  view.appendChild(pageHead('Связь с Poster', 'Заказы приходят тремя путями: события с кассы (приложение KDS на терминале), вебхуки Poster и опрос открытых чеков как сверка. Здесь видно, живы ли все три, и журнал всего, что происходило.'));
   const c = card('Соединение', `${h.ok ? '<span class="pill ok">работает</span>' : '<span class="pill bad">проблема</span>'} <button class="light small" id="syncCat">Обновить меню и сотрудников</button>`);
   c.insertAdjacentHTML('beforeend', `<div class="kv">
-    <span>Опрос открытых чеков</span><span>${dt(h.lastPollOkAt)}</span>
+    <span>События с кассы</span><span>${h.lastPosEventAt ? `${dt(h.lastPosEventAt)} (с запуска сервера: ${h.posEvents ?? 0})` : '<span class="muted">ещё не было. Приложение KDS в кассе шлёт их при каждом изменении заказа; если кассы подключены, перезапустите терминал, чтобы он взял новую версию</span>'}</span>
+    <span>Опрос открытых чеков</span><span>${dt(h.lastPollOkAt)} ${h.pollMode === 'backstop' ? '<span class="muted">· редкий, как сверка: события идут</span>' : '<span class="muted">· частый: событий сейчас нет</span>'}</span>
     <span>Полная сверка</span><span>${dt(h.lastFullOkAt)}</span>
     <span>Меню и сотрудники</span><span>${dt(h.lastCatalogAt)}</span>
     <span>Последний вебхук</span><span>${dt(h.lastWebhookAt)} (за сутки: ${st.counts.webhooks_24h}, без подписи: ${st.counts.webhooks_unverified_24h})</span>

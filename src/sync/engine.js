@@ -50,7 +50,7 @@ export class SyncEngine extends EventEmitter {
     this.missing = new Map();
     this.timeZone = config.timezone; // the venue's own zone once its settings are read // check id → how many times Poster answered "not found"
     this.timers = {};
-    this.health = { lastPollOkAt: null, lastFullOkAt: null, lastCatalogAt: null, lastError: null, lastErrorAt: null, lastWebhookAt: null };
+    this.health = { lastPollOkAt: null, lastFullOkAt: null, lastCatalogAt: null, lastError: null, lastErrorAt: null, lastWebhookAt: null, lastPosEventAt: null, posEvents: 0 };
   }
 
   async start() {
@@ -99,7 +99,10 @@ export class SyncEngine extends EventEmitter {
   // While the register app and the webhooks are delivering (something arrived in the
   // last few minutes), the open-checks poll is only a backstop and slows down;
   // a venue nobody pushes for keeps the fast poll.
-  notePush() { this.lastPushAt = Date.now(); }
+  notePush(source = 'pos') {
+    this.lastPushAt = Date.now();
+    if (source === 'pos') { this.health.lastPosEventAt = new Date().toISOString(); this.health.posEvents = (this.health.posEvents ?? 0) + 1; }
+  }
   pace(name, ms) {
     if (name !== 'open') return ms;
     const quiet = Date.now() - (this.lastPushAt ?? 0);
@@ -125,7 +128,9 @@ export class SyncEngine extends EventEmitter {
 
   getHealth() {
     const age = this.health.lastPollOkAt ? Date.now() - new Date(this.health.lastPollOkAt) : Infinity;
-    return { ...this.health, ok: age < Math.max(config.sync.pollOpenMs * 5, 20000), queue: this.queue.size };
+    return { ...this.health, ok: age < Math.max(config.sync.pollOpenMs * 5, 20000), queue: this.queue.size,
+      // what the open-checks poll is doing right now: fast on its own, or a slow backstop behind pushes
+      pollMode: this.pace('open', config.sync.pollOpenMs) > config.sync.pollOpenMs ? 'backstop' : 'fast' };
   }
 
   async loadCatalogFromDb() {
