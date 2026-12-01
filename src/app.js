@@ -12,7 +12,7 @@ import {
 } from './auth.js';
 import { orderStatus, findCheck } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
-import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents } from './units.js';
+import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -279,9 +279,18 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       venueName: req.account?.name ?? (await query('SELECT name FROM accounts WHERE id = $1', [req.device.account_id])).rows[0]?.name ?? null,
       settings: { warnMinutes: Number(s.warn_minutes), criticalMinutes: Number(s.critical_minutes),
         undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
-        accounting: s.accounting === 'off' ? 'off' : 'staff' },
+        accounting: s.accounting === 'off' ? 'off' : 'staff', preorderLeadMin: Number(s.preorder_lead_min ?? 20) },
+      // Prep stations this screen may hand a portion to.
+      stations: (await query(
+        `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep' AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) ORDER BY sort, id`,
+        [req.device.account_id, req.device.spot_id ?? null])).rows,
       health: engines.health(req.device.account_id),
     });
+  });
+  kds.post('/units/:id/transfer', async (req, res) => {
+    const r = await transferUnit({ accountId: req.device.account_id, unitId: Number(req.params.id), stationId: Number(req.body?.station_id), deviceId: req.device.id });
+    notify(req.device.account_id);
+    res.json(r);
   });
 
   kds.get('/board', async (req, res) => {
@@ -703,7 +712,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'preorder_lead_min', 'target_minutes'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -744,6 +753,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       req.body.course_auto_fire_min = Math.round(n);
     }
     if (req.body?.rush_words !== undefined) req.body.rush_words = String(req.body.rush_words).slice(0, 200);
+    for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
+      if (req.body?.[k] === undefined) continue;
+      const n = Number(req.body[k]);
+      if (!Number.isFinite(n) || n < 0 || n > max) return res.status(400).json({ error: label });
+      req.body[k] = Math.round(n);
+    }
     if (req.body?.round_merge_sec !== undefined) {
       const n = Number(req.body.round_merge_sec);
       if (!Number.isFinite(n) || n < 0 || n > 600) return res.status(400).json({ error: 'Объединение позиций: от 0 до 600 секунд' });
@@ -1045,6 +1060,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       ['avg_total_sec', 'Ср. от заказа до выдачи, сек']],
     stations: [['name', 'Станция'], ['portions', 'Порций'], ['avg_total_sec', 'Ср. время, сек'], ['p90_total_sec', '90% заказов быстрее, сек'],
       ['earned', 'Начислено'], ['people', 'Сотрудников']],
+    hourly: [['hour', 'Час'], ['checks', 'Чеков'], ['portions', 'Порций'], ['avg_total_sec', 'Ср. время, сек'], ['p90_total_sec', '90% быстрее, сек'], ['within_target_pct', 'В цель, %']],
     products: [['name', 'Позиция'], ['station', 'Станция'], ['portions', 'Порций'], ['avg_total_sec', 'Ср. время, сек'],
       ['avg_make_sec', 'Ср. приготовление, сек'], ['norm_sec', 'Норма, сек'], ['within_norm_pct', 'В норму, %'], ['rate', 'Ставка'],
       ['made_then_removed', 'Сделано, затем удалено']],
@@ -1056,8 +1072,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   admin.get('/reports/:kind', async (req, res) => {
     const fn = REPORTS[req.params.kind];
     if (!fn) return res.status(404).json({ error: 'Нет такого отчёта' });
-    const { from, to, employee_id: employeeId, station_id: stationId, format } = req.query;
-    const data = await fn({ accountId: A(req), from, to, employeeId, stationId });
+    const { from, to, employee_id: employeeId, station_id: stationId, format, weekday } = req.query;
+    const data = await fn({ accountId: A(req), from, to, employeeId, stationId, weekday });
     if (format === 'csv' && REPORT_COLUMNS[req.params.kind]) {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${req.params.kind}_${from}_${to}.csv"`);

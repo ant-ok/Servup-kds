@@ -24,7 +24,7 @@ function rng(seed) {
 
 const BAR_PRODUCTS = [[10, '0'], [11, '0'], [12, '1'], [12, '2'], [13, '0']];
 const KITCHEN = [[20, '0']];
-const today = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10);
 
 async function checkInvariants(v, cancelledEver, label) {
   for (const t of v.fake.transactions.values()) {

@@ -480,6 +480,35 @@ views.reports = async () => {
   ], prods));
   view.appendChild(c3);
 
+  const hours = await api(`/reports/hourly?${qs()}`);
+  const ch = card('По часам дня', csvLink('hourly'));
+  ch.insertAdjacentHTML('beforeend', `<p class="lead">${hours[0]?.target_minutes ? `Цель выдачи: ${hours[0].target_minutes} мин. «В цель» — доля порций, готовых не позже цели.` : 'Задайте «Цель выдачи» в Настройках, и здесь появится доля заказов, уложившихся в неё.'}</p>`);
+  ch.appendChild(table([
+    { key: 'hour', title: 'Час', fmt: (v) => `${String(v).padStart(2, '0')}:00` }, { key: 'checks', title: 'Чеков', num: true }, { key: 'portions', title: 'Порций', num: true },
+    { key: 'avg_total_sec', title: 'Ср. время', num: true, fmt: dur }, { key: 'p90_total_sec', title: '90% быстрее', num: true, fmt: dur },
+    { key: 'within_target_pct', title: 'В цель', num: true, fmt: (v) => (v == null ? '—' : `${v}%`) },
+  ], hours));
+  view.appendChild(ch);
+
+  const wdNames = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+  const cp = card('Заготовки: сколько обычно уходит', `<select id="prepWd">${wdNames.map((n, i) => `<option value="${i}" ${(period.weekday ?? new Date().getDay()) === i ? 'selected' : ''}>${n}</option>`).join('')}</select>`);
+  cp.insertAdjacentHTML('beforeend', '<p class="lead">Среднее число порций по часам за прошлые недели (последние 8 недель, если период не задан). Накопленный итог подсказывает, сколько заготовить к открытию и к пику.</p><div id="prepBody"></div>');
+  view.appendChild(cp);
+  const drawPrep = async () => {
+    const wd = Number(cp.querySelector('#prepWd').value);
+    period.weekday = wd;
+    const from = shift(bizToday(), -56);
+    const rows = await api(`/reports/prep?from=${from}&to=${bizToday()}&weekday=${wd}${period.station ? `&station_id=${period.station}` : ''}`);
+    const hs = [...new Set(rows.flatMap((r) => Object.keys(r.by_hour).map(Number)))].sort((a, b) => a - b);
+    const body = cp.querySelector('#prepBody');
+    if (!rows.length) { body.innerHTML = '<p class="muted">Пока нет данных за этот день недели.</p>'; return; }
+    body.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Позиция</th><th class="num">За день</th>${hs.map((h) => `<th class="num">к ${String(h + 1).padStart(2, '0')}:00</th>`).join('')}</tr></thead><tbody>
+      ${rows.map((r) => { let acc = 0; return `<tr><td>${esc(r.name)}${r.station ? ` <span class="muted">· ${esc(r.station)}</span>` : ''}</td><td class="num"><b>${r.total}</b></td>${hs.map((h) => { acc += r.by_hour[h] ?? 0; return `<td class="num">${acc ? Math.ceil(acc) : ''}</td>`; }).join('')}</tr>`; }).join('')}
+      </tbody></table></div><p class="muted">Дней в расчёте: ${rows[0]?.days ?? 0}. Числа — накопленный итог к концу часа, округлены вверх.</p>`;
+  };
+  cp.querySelector('#prepWd').onchange = run(drawPrep);
+  await drawPrep();
+
   const c4 = card('Все порции', csvLink('details'));
   c4.querySelector('h2 span').innerHTML = 'Все порции <button class="light small" id="loadDetails">Показать</button>';
   view.appendChild(c4);
@@ -726,7 +755,7 @@ async function pickupCard() {
     const link = `${location.origin}/pickup/#k=${token}`;
     c.querySelector('#pk')?.remove();
     c.insertAdjacentHTML('beforeend', `<div id="pk">
-      <p class="muted">Телевизор у стойки: слева номера, которые готовятся, справа — готовые к выдаче. Номер — последние три цифры чека Poster.
+      <p class="muted">Телевизор у стойки: слева номера, которые готовятся, справа — готовые к выдаче. Номер — последние три цифры чека Poster. После касания экрана телевизор ещё и озвучивает готовые номера.
         ${st.quick_service ? '' : 'Включите «Фастфуд» в настройках, чтобы номера заказов были и на экранах кухни.'}</p>
       <p><code>${esc(link)}</code></p>
       <p><button class="light small" id="pkCopy">Копировать ссылку</button> <a href="${esc(link)}" target="_blank" rel="noopener"><button class="light small">Открыть</button></a>
@@ -789,6 +818,8 @@ views.settings = async () => {
     ${section('Как заказы попадают на экран', '', `
       ${field('Когда заказ появляется', `<select id="release">${opt('on_add', st.release_mode === 'on_send' ? 'on_send' : 'on_add', 'Сразу, как пробили в чек')}${opt('on_send', st.release_mode, 'После «Отправить бегунок» в Poster (или оплаты)')}</select>`,
         'Для «после бегунка» на кассе Poster должно быть устройство для бегунков (принтер или Kitchen Kit), иначе кнопки на кассе нет. Без принтера оставьте «сразу».')}
+      ${field('Предзаказы: старт за, мин', `<input type="number" id="preLead" min="0" max="240" value="${st.preorder_lead_min ?? 20}">`,
+        'Доставка или самовывоз на время. Заказ ждёт в полосе «Предзаказы» и начинает готовиться сам за столько минут до срока. На полосе есть кнопка «Начать сейчас».')}
       ${field('Позиции одного заказа в одной карточке, сек', `<input type="number" id="merge" min="0" max="600" value="${st.round_merge_sec ?? 90}">`,
         'Позиции, пробитые в течение этого времени, собираются в одну карточку. Добавленное позже становится отдельной карточкой «Дозаказ». 0 — без объединения.')}
     `)}
@@ -804,6 +835,7 @@ views.settings = async () => {
     ${section('Время и цвета карточек', 'Сколько ждёт гость от первой позиции в чеке.', `
       ${field('Жёлтая через, мин', `<input type="number" id="warn" min="1" value="${st.warn_minutes}">`, 'Карточка желтеет: заказ ждёт дольше обычного.')}
       ${field('Красная через, мин', `<input type="number" id="crit" min="1" value="${st.critical_minutes}">`, 'Карточка краснеет и уходит в начало, если так настроена станция.')}
+      ${field('Цель выдачи, мин', `<input type="number" id="target" min="0" max="120" value="${st.target_minutes ?? 0}">`, 'Сколько минут от заказа до готовности считается нормой. Отчёт «По часам» показывает долю заказов, уложившихся в цель. 0 — не задано.')}
       ${field('Готовые видны, сек', `<input type="number" id="vis" min="5" value="${st.ready_visible_seconds}">`, 'Сколько готовая карточка остаётся внизу экрана, чтобы её можно было вернуть одним касанием. Полный список за смену всегда есть в «✓ Сделано».')}
       ${field('Начало рабочего дня, час', `<input type="number" id="dsh" min="0" max="12" value="${st.day_start_hour}">`, 'До этого часа чеки относятся к предыдущему дню: заведение, которое работает после полуночи, видит целую смену в одном отчёте.')}
     `)}
@@ -830,6 +862,7 @@ views.settings = async () => {
       round_merge_sec: Number(c.querySelector('#merge').value),
       courses: Object.fromEntries([...c.querySelectorAll('[data-course]')].map((el) => [el.dataset.course, Number(el.value)])),
       course_auto_fire_min: Number(c.querySelector('#autoFire').value), rush_words: c.querySelector('#rushWords').value.trim(),
+      preorder_lead_min: Number(c.querySelector('#preLead').value), target_minutes: Number(c.querySelector('#target').value),
     } });
     const pwd = c.querySelector('#pwd').value;
     await api('/account', { method: 'PATCH', body: { name: c.querySelector('#accName').value.trim(), ...(pwd ? { password: pwd } : {}) } });
@@ -869,11 +902,13 @@ async function telegramCard() {
 // station usually wants one tap and the quick items first.
 function displayForm(stn) {
   const d = stn.display ?? {};
-  const sel = (key, opts) => `<select data-disp="${stn.id}:${key}">${opts.map(([v, l]) => `<option value="${v}" ${d[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const sel = (key, opts) => `<select data-disp="${stn.id}:${key}">${opts.map(([v, l]) => `<option value="${v}" ${String(d[key] ?? '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const chk = (key, label) => `<label class="inline"><input type="checkbox" data-disp="${stn.id}:${key}" ${(d[key] ?? (key === 'stagger')) ? 'checked' : ''}> ${label}</label>`;
   return `<details class="disp"><summary>Как работает экран этой станции</summary>
     <div class="kv">
-      <span>Вид экрана</span>${sel('mode', [['cards', 'Карточки: один заказ — одна карточка'], ['batches', 'Партии: одна строка на позицию по всем заказам (фри, гриль)']])}
+      <span>Вид экрана</span>${sel('mode', [['cards', 'Карточки: один заказ — одна карточка'], ['batches', 'Партии: одна строка на позицию по всем заказам (фри, гриль)'], ['split', 'Карточки слева, партии справа']])}
+      <span>Перелив при перегрузке</span><span>${sel('overflow_to', [[0, 'Выключен'], ...stationsCache.filter((x) => x.kind === 'prep' && x.id !== stn.id).map((x) => [x.id, `на «${x.name}»`])])}
+        ${sel('overflow_after', [[0, '—'], [5, 'когда открыто 5 порций'], [8, '8 порций'], [12, '12 порций'], [16, '16 порций'], [20, '20 порций'], [30, '30 порций']])}</span>
       <span>Колонок карточек</span>${sel('columns', [['auto', 'По ширине экрана'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']])}
       <span>Отметка позиции</span>${sel('tap_mode', [['take_ready', 'Два касания: «взял», потом «готово» (кухня)'], ['ready', 'Одно касание = «готово» (фри, напитки)']])}
       <span>Порядок заказов</span>${sel('order', [['oldest', 'По времени прихода'], ['late_first', 'Просроченные первыми']])}
@@ -882,6 +917,7 @@ function displayForm(stn) {
       <span>Звук</span>${sel('sound', [['on', 'Включён'], ['off', 'Выключен']])}
     </div>
     <p>${chk('stagger', 'Подсказка «старт через m:ss» у коротких позиций, чтобы всё в заказе было готово вместе (по нормам времени)')}<br>
+       ${chk('photos', 'Фото блюда из Poster на каждой строке (для новых сотрудников)')}<br>
        ${chk('quick_first', 'Быстрые позиции сверху (пиво над коктейлями — по норме времени)')}<br>
        ${chk('summary_open', 'Сводка «сколько всего сделать» открыта всегда')}</p>
     <p class="muted">Язык, размер текста и звук выбираются на каждом экране отдельно (кнопка «⚙» в его шапке). Цвета таймера: жёлтый и красный — во вкладке «Настройки». В классическом режиме (без учёта по сотрудникам) любая позиция отмечается одним касанием, а касание по шапке карточки закрывает весь заказ.</p>
@@ -947,7 +983,7 @@ views.stations = async () => {
     el.onchange = run(async () => {
       const [id, key] = el.dataset.disp.split(':');
       // Only alert_repeat_min is numeric; the other selects are enums kept as strings ('4' columns, not 4).
-      const value = el.type === 'checkbox' ? el.checked : (key === 'alert_repeat_min' ? Number(el.value) : el.value);
+      const value = el.type === 'checkbox' ? el.checked : (['alert_repeat_min', 'overflow_to', 'overflow_after'].includes(key) ? Number(el.value) : el.value);
       await api(`/stations/${id}`, { method: 'PATCH', body: { display: { [key]: value } } });
       toast('Сохранено — экран обновится сам');
     });

@@ -107,7 +107,7 @@ const CANCEL_PRIORITY = { new: 0, taken: 1, ready: 2 };
 
 export async function reconcileTransaction(client, accountId, t, opts) {
   const { catalog, stationFor, settings, now = new Date(), createUnits = true, includeUnknown = false, force = false,
-    historyFallback = false, fetchedAt = null } = opts;
+    historyFallback = false, fetchedAt = null, stations = null } = opts;
   await client.query('SELECT pg_advisory_xact_lock($1, $2)', [accountId, t.id % 2147483647]);
 
   const hash = hashProducts(t, settings.release_mode === 'on_send');
@@ -231,9 +231,24 @@ export async function reconcileTransaction(client, accountId, t, opts) {
     const firedCourses = new Set((await client.query(
       `SELECT DISTINCT course FROM units WHERE transaction_id = $1 AND fired_at IS NOT NULL AND status <> 'cancelled'`, [txId])).rows.map((r) => r.course));
     const lowest = Math.min(...toCreate.map((u) => u.course ?? 1));
+    // A preorder (due well ahead) waits in its lane and starts by itself at due − lead.
+    const leadMs = Math.max(0, Number(settings.preorder_lead_min ?? 20) || 0) * 60000;
+    const preorder = !!t.dueAt && t.dueAt - now > leadMs;
+    // Overflow: a station that already has N open portions hands new ones to its backup.
+    const overflowIds = [...new Set(toCreate.map((u) => u.stationId))].filter((id) => {
+      const d = stations?.get(id)?.display; return d?.overflow_to > 0 && d?.overflow_after > 0 && stations.has(Number(d.overflow_to));
+    });
+    const openCounts = new Map(overflowIds.length ? (await client.query(
+      `SELECT station_id, count(*)::int AS n FROM units WHERE account_id = $1 AND station_id = ANY($2) AND status IN ('new', 'taken') AND fired_at IS NOT NULL GROUP BY 1`,
+      [accountId, overflowIds])).rows.map((r) => [r.station_id, r.n]) : []);
     for (const u of toCreate) {
       const course = u.course ?? 1;
-      const fire = course === lowest || firedCourses.has(course);
+      const fire = !preorder && (course === lowest || firedCourses.has(course));
+      const d = stations?.get(u.stationId)?.display;
+      if (fire && d?.overflow_to > 0 && d?.overflow_after > 0 && stations.has(Number(d.overflow_to)) && (openCounts.get(u.stationId) ?? 0) >= Number(d.overflow_after)) {
+        u.overflowedFrom = u.stationId;
+        u.stationId = Number(d.overflow_to);
+      } else if (fire) openCounts.set(u.stationId, (openCounts.get(u.stationId) ?? 0) + 1);
       await client.query(
         `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, course, fired_at, guest_number)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
@@ -242,7 +257,7 @@ export async function reconcileTransaction(client, accountId, t, opts) {
     }
     if (t.sentCount != null) await client.query('UPDATE transactions SET released_sent = $2 WHERE id = $1', [txId, t.sentCount]);
     await audit(client, { accountId, actor: 'poster', action: round === 1 && !merged ? 'order_received' : 'order_added', transactionId: t.id,
-      details: { ticketId, round, merged, items: toCreate.map((u) => u.name) } });
+      details: { ticketId, round, merged, preorder, items: toCreate.map((u) => u.name), overflowed: toCreate.filter((u) => u.overflowedFrom).map((u) => u.name) } });
     result.created = toCreate.length;
   }
 
