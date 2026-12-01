@@ -149,8 +149,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .unit .box { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--dim); flex: none; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
 .unit .name { flex: 1; min-width: 0; font-weight: 600; line-height: 1.2; }
 .unit .count { font: 800 calc(16px * var(--scale)) var(--mono); color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); padding: 1px 7px; border-radius: 6px; margin-right: 8px; vertical-align: 1px; }
-.unit .mod { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 5px; font-weight: 600; color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.unit .mods { display: flex; flex-wrap: wrap; gap: 3px 5px; margin-top: 3px; align-items: center; }
+.unit .mod { display: inline-block; padding: 1px 7px; border-radius: 5px; font-weight: 600; color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .unit .mod.minus { color: #FF8E8E; background: color-mix(in srgb, var(--crit) 16%, transparent); }
+.unit .note { flex-basis: 100%; font-size: calc(14px * var(--scale)); font-weight: 650; color: var(--warn-ink); background: var(--warn); padding: 2px 7px; border-radius: 5px; }
+.unit .note::before { content: "✎ "; opacity: .7; }
+.unit .note.alert { background: #FF5A5A; color: #fff; }
+.unit .note.alert::before { content: "⚠ "; opacity: 1; }
+.unit.ready .mod, .unit.ready .note { opacity: .55; }
 .unit .umeta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; }
 .unit .who { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
 .unit .rtimer { font: 600 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }

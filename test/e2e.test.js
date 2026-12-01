@@ -242,7 +242,8 @@ test('a Wolt order carries a Wolt strip with the logo; an integration comment gi
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар');
   v.fake.add(v.fake.open({ comment: 'Wolt #K7' }), 10, 1);
-  v.fake.add(v.fake.open({ table: '', comment: '11:33 Bolt / Freddie T. Bolt integration' }), 11, 1);
+  const boltId = v.fake.open({ table: '', comment: '11:33 Bolt / Freddie T. Bolt integration' });
+  v.fake.add(boltId, 11, 1); v.fake.add(boltId, 12, 1, '1', { comment: 'без сахара' });
   await v.engine.pollOpen();
   await page.waitForSelector('.ticket .src');
   const wolt = page.locator('.ticket', { hasText: 'Wolt' });
@@ -253,6 +254,9 @@ test('a Wolt order carries a Wolt strip with the logo; an integration comment gi
   assert.match(await bolt.locator('.table').textContent(), /^\d?Freddie T\.$/, 'a delivery order without a table is titled by the guest');
   assert.match(await bolt.locator('.meta').textContent(), /Bolt Food/, 'the service is named under the title');
   assert.equal(await bolt.locator('.comment').count(), 0, 'the integration line is not repeated as a comment');
+  const latte = bolt.locator('.unit', { hasText: 'Латте' });
+  assert.equal(await latte.locator('.mod').textContent(), 'Овсяное молоко', 'the add-on is its own chip');
+  assert.equal(await latte.locator('.note').textContent(), 'без сахара', 'the note is its own line');
   assert.deepEqual(page.errors, []);
   await page.close();
 });
