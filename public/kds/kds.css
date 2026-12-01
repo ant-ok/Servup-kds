@@ -61,17 +61,17 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .strip .more { margin-left: auto; color: var(--accent); font-weight: 600; }
 .strip:empty { display: none; }
 
-/* ---- board: fixed columns, cards flow top to bottom, then to the next column ----
-   Like paper tickets on a rail: the queue reads left to right, the oldest at the top left.
-   Cards that do not fit go to columns off the right edge; the strip says how many. */
+/* ---- board: a grid of equal columns, cards in arrival order left to right, then the next row ----
+   Nothing hides off the right edge: what does not fit goes below and the board scrolls down;
+   the strip says how many cards are below the fold. */
 .layout { display: flex; align-items: stretch; flex: 1; min-height: 0; }
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-.board { flex: 1; min-height: 0; padding: 10px 14px 4px; column-width: calc(300px * var(--scale)); column-gap: 10px; column-fill: auto;
-  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; }
-.ticket { display: block; break-inside: avoid; margin: 0 0 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  overflow: hidden; transition: opacity .2s; scroll-snap-align: start; }
-/* a very long order may continue into the next column, like a ticket torn in two */
-.ticket.long { break-inside: auto; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.board { flex: 1; min-height: 0; padding: 10px 14px 4px; overflow-y: auto; overflow-x: hidden; }
+/* the grid lives inside the scroller: a grid that is itself a fixed-height scroller gets equal, too-short rows in Chromium */
+.cards { display: grid; gap: 10px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(calc(300px * var(--scale)), 1fr)); }
+.rows { display: grid; gap: 8px; }
+.ticket { display: block; margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  overflow: hidden; transition: opacity .2s; }
 .ticket.cancelled { opacity: .9; border-style: dashed; }
 .ticket.dim { opacity: .25; }
 .ticket.flash { animation: flash 0.6s ease-in-out 4; }
@@ -280,9 +280,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   .summary { position: fixed; inset: 0 0 0 auto; padding-top: 60px; width: min(360px, 100vw); z-index: 8; box-shadow: -20px 0 40px rgba(0, 0, 0, .4); }
 }
 @media (max-width: 600px) {
-  /* a phone is one column that scrolls; no multicol, or the overflow would spill into columns off the right edge */
-  .board, .split-left { columns: auto !important; column-fill: balance; padding: 8px 10px 4px; overflow-y: auto; overflow-x: hidden; height: auto; }
-  .board { flex: 1; }
+  .board { padding: 8px 10px 4px; }
+  .cards, .split-left { grid-template-columns: 1fr !important; }
   #statusText { display: none; }
   .staff { justify-content: flex-start; }
 }
@@ -292,7 +291,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .embed .top { padding: 6px 10px; gap: 8px; }
 .embed .clock { display: none; }
 .embed .strip { padding: 6px 10px 0; gap: 12px; }
-.embed .board { display: grid; padding: 8px 10px; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); column-width: auto; overflow: visible; align-items: start; }
+.embed .board { padding: 8px 10px; overflow: visible; }
+.embed .cards { gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .embed .ticket { max-width: 720px; margin: 0; }
 .embed .done-bar { padding: 0 10px 10px; }
 .embed .summary { width: 300px; }
@@ -333,8 +333,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .unit .guest { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
 
 /* ---- batches: one row per item across orders, aligned in columns ---- */
-.board.batches { column-width: auto; column-count: 1; overflow-y: auto; overflow-x: hidden; }
-.batch { display: grid; grid-template-columns: auto 1fr auto minmax(0, 300px); gap: 12px; align-items: center; margin-bottom: 8px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); break-inside: avoid; }
+.board.batches .rows { grid-template-columns: 1fr; }
+.batch { display: grid; grid-template-columns: auto 1fr auto minmax(0, 300px); gap: 12px; align-items: center; margin: 0; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .batch.rush { border-color: var(--crit); box-shadow: inset 5px 0 0 var(--crit); }
 .batch.warn { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); }
 .batch.crit { border-color: var(--crit); }
@@ -359,10 +359,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pre-row > span { flex: 1; min-width: 160px; }
 .pre-row .muted { flex: none; font: 500 12px var(--mono); color: var(--muted); }
 .pre-row button { padding: 8px 14px; border-radius: 8px; background: var(--surface-2); color: var(--text); border: 1px solid var(--line); font-weight: 600; min-height: 44px; }
-.board.split { column-width: auto; column-count: auto; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; overflow: hidden; }
-.split-left { min-height: 0; height: 100%; column-width: calc(280px * var(--scale)); column-gap: 10px; column-fill: auto; overflow-x: auto; overflow-y: hidden; }
-.split-right { display: grid; gap: 8px; align-content: start; overflow-y: auto; min-height: 0; }
-.split-right .batch { margin: 0; }
-@media (max-width: 900px) { .board.split { grid-template-columns: 1fr; overflow-y: auto; } .split-left { height: auto; column-count: 1; column-width: auto; } }
+.board.split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; align-items: start; overflow-y: auto; }
+.split-left { display: grid; gap: 10px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(calc(280px * var(--scale)), 1fr)); }
+.split-right { display: grid; gap: 8px; align-content: start; }
+@media (max-width: 900px) { .board.split { grid-template-columns: 1fr; } }
 .guest-head { padding: 5px 12px 1px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); border-top: 1px solid var(--line); }
 .unit .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex: none; background: var(--surface-2); }
