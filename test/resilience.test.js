@@ -67,6 +67,19 @@ test('the poll loop backs off while Poster fails and recovers on the first succe
   assert.ok(calls - afterUp >= 8, `back to normal speed: ${calls - afterUp} calls in 300 ms`);
 });
 
+test('the open-checks poll slows down while the register or webhooks push, and speeds up again when they go quiet', async () => {
+  const e = new SyncEngine({ accountId: v.accountId, poster: v.fake });
+  const { config } = await import('../src/config.js');
+  assert.equal(e.pace('open', 4000), 4000, 'nothing pushed yet: fast');
+  assert.equal(e.pace('full', 60000), 60000, 'other loops never change');
+  e.notePush();
+  assert.equal(e.pace('open', 4000), config.sync.pollPushedMs, 'a push just came: the poll is only a backstop');
+  assert.equal(e.pace('open', 30000), 30000, 'a slower configured poll stays as configured');
+  e.lastPushAt = Date.now() - config.sync.pushQuietMs - 1;
+  assert.equal(e.pace('open', 4000), 4000, 'quiet again: fast');
+  e.stop();
+});
+
 test('garbage from Poster never crashes the sync and never invents portions', async () => {
   const junk = [
     null, 42, 'text', {}, { transaction_id: 'abc' },
