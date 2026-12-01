@@ -45,9 +45,12 @@ export class FakePoster {
     });
     return Number(id);
   }
-  sendToKitchen(id) {
+  // courses: { productId: feedPriority } the waiter chose on the register for this runner
+  sendToKitchen(id, { courses = null } = {}) {
     const t = this.transactions.get(String(id));
-    t.history.push({ history_id: String(t.history.length + 1), type_history: 'sendtokitchen', spot_tablet_id: '1', time: String(Date.now()) });
+    const entry = { history_id: String(t.history.length + 1), type_history: 'sendtokitchen', spot_tablet_id: '1', time: String(Date.now()) };
+    if (courses) entry.value_text = { products: t.products.map((p) => ({ product_id: Number(p.product_id), count: Number(p.num), guestNumber: 0, ...(courses[p.product_id] ? { feedPriority: courses[p.product_id] } : {}) })), deviceId: 'fake' };
+    t.history.push(entry);
   }
   add(id, productId, num = 1, modificationId = '0') {
     const t = this.transactions.get(String(id));

@@ -249,3 +249,18 @@ test('orderSource: the integration comment gives the source, the guest and a PRE
   const tx = n.normalizeTransaction({ transaction_id: '9', date_start: '2026-11-29 12:00:00', service_mode: '2', transaction_comment: 'PREORDER 18:19 Bolt / K.', products: [] }, { timeZone: 'Europe/Tallinn' });
   assert.equal(tx.dueAt.toISOString(), '2026-11-29T16:19:00.000Z', 'no delivery info in the history: the comment time is the due time');
 });
+
+test('posterCourses: the course the waiter chose on the runner (feedPriority), last runner wins', () => {
+  const h = (products, extra = {}) => ({ type_history: 'sendtokitchen', time: '1795946460000', value_text: { products, deviceId: 'x', ...extra } });
+  const hist = n.normalizeHistory({ history: [
+    h([{ product_id: 10, count: 1, guestNumber: 0, feedPriority: 2 }, { product_id: 20, count: 2, guestNumber: 0 }]),
+    h([{ product_id: 20, count: 1, guestNumber: 0, feedPriority: 3 }]),
+    { type_history: 'additem', time: '1795946461000', value_text: { product_id: 30 } },
+    h([{ product_id: 30, count: 1 }], { feedPriority: 1 }),
+    h([{ product_id: 40, count: 1, feedPriority: 0 }, { product_id: 50, count: 1, feedPriority: 'junk' }]),
+  ] });
+  assert.deepEqual(n.posterCourses(hist), { 10: 2, 20: 3, 30: 1 }, 'per product, entry-level as a fallback, 0 and junk ignored');
+  assert.deepEqual(n.posterCourses(null), {});
+  const tx = n.normalizeTransaction({ transaction_id: '1', date_start: '2026-11-29 12:00:00', products: [], history: [h([{ product_id: 10, count: 1, feedPriority: 2 }])] }, { timeZone: 'UTC' });
+  assert.deepEqual(tx.courses, { 10: 2 });
+});

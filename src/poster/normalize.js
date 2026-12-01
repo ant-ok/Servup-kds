@@ -120,6 +120,24 @@ export function preorderFromComment(comment, openedAt, timeZone = config.timezon
   return due;
 }
 
+// The course (feed priority) the waiter chose when sending the runner: Poster
+// writes it per product into the sendtokitchen history entry. Last word wins.
+// product_id → course (1..9); products the waiter never sent are absent.
+export function posterCourses(history) {
+  const out = {};
+  const num = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 1 && n <= 9 ? n : null; };
+  for (const h of history ?? []) {
+    if (h.type !== 'sendtokitchen' || !h.value) continue;
+    const whole = num(first(h.value, 'feedPriority', 'feed_priority', 'course'));
+    for (const p of Array.isArray(h.value.products) ? h.value.products : []) {
+      const id = int(first(p, 'product_id', 'id'));
+      const c = num(first(p, 'feedPriority', 'feed_priority', 'course')) ?? whole;
+      if (id && c) out[id] = c;
+    }
+  }
+  return out;
+}
+
 export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
   const history = normalizeHistory(t, timeZone);
   return {
@@ -141,6 +159,7 @@ export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
     products: (Array.isArray(t.products) ? t.products : []).map(normalizeProductLine),
     // How many times the waiter pressed "send to workshop"; null = unknown.
     sentCount: history ? history.filter((h) => h.type === 'sendtokitchen').length : null,
+    courses: posterCourses(history),
     serviceMode: int(first(t, 'service_mode')),
     dueAt: dueTime(t, history, timeZone) ?? preorderFromComment(first(t, 'transaction_comment', 'comment'), parseDate(first(t, 'date_start', 'date_create'), timeZone), timeZone),
     raw: t,

@@ -11,7 +11,9 @@ import { modifierName } from '../poster/normalize.js';
 // is left out so a check fetched with and without history hashes the same.
 const hashProducts = (t, withSent) =>
   crypto.createHash('sha1')
-    .update(JSON.stringify([t.status, withSent ? t.sentCount ?? null : null, t.products.map((p) => [p.key, p.num]).sort()]))
+    .update(JSON.stringify([t.status, withSent ? t.sentCount ?? null : null, t.products.map((p) => [p.key, p.num]).sort(),
+      // courses the waiter chose on a runner: a new runner with courses must reach the units
+      Object.entries(t.courses ?? {}).sort()]))
     .digest('hex');
 
 const norm = (s) => String(s ?? '').trim().toLowerCase();
@@ -93,7 +95,8 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown, settings 
       stationId,
       name: product?.name ?? line.name ?? `Товар #${line.productId}`,
       modifiers: [modifierName(product, line.modKey, line.modName), line.comment].filter(Boolean).join(' · ') || null,
-      course: courseOf(product, settings),
+      // the course the waiter picked on the register wins over the category map
+      course: t.courses?.[line.productId] ?? courseOf(product, settings),
       guestNumber: line.guestNumber ?? null,
       qtys: [],
     };
@@ -159,11 +162,19 @@ export async function reconcileTransaction(client, accountId, t, opts) {
   result.unknown = unknown;
 
   const existing = (await client.query(
-    `SELECT id, ticket_id, item_key, status, course, fired_at FROM units
+    `SELECT id, ticket_id, item_key, status, course, fired_at, poster_product_id FROM units
      WHERE transaction_id = $1 AND status <> 'cancelled' ORDER BY id FOR UPDATE`, [txId],
   )).rows;
   const byKey = new Map();
   for (const u of existing) byKey.set(u.item_key, [...(byKey.get(u.item_key) ?? []), u]);
+  // A runner sent after the lines were punched names their courses: portions still
+  // waiting (not fired, not taken) move to the course the waiter chose.
+  for (const [productId, course] of Object.entries(t.courses ?? {})) {
+    await client.query(
+      `UPDATE units SET course = $3 WHERE transaction_id = $1 AND poster_product_id = $2 AND status = 'new' AND fired_at IS NULL AND course <> $3`,
+      [txId, Number(productId), course]);
+  }
+  for (const u of existing) if (t.courses?.[u.poster_product_id] && u.status === 'new' && !u.fired_at) u.course = t.courses[u.poster_product_id];
 
   // Too-old checks (first launch, backfill) only update reports, never the screen.
   const startedAt = settings.kds_started_at ? new Date(settings.kds_started_at) : null;
