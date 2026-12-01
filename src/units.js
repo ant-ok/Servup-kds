@@ -240,6 +240,7 @@ async function unitsFor(ticketIds, stationId) {
             u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.cancel_ack, u.made_then_removed, u.course, u.fired_at, u.guest_number,
             u.taken_by, tb.name AS taken_by_name, u.ready_by, rb.name AS ready_by_name,
             u.poster_product_id AS product_id, COALESCE(pi.norm_seconds, pr.cooking_seconds) AS norm_seconds,
+            (jsonb_array_length(COALESCE(pr.recipe, '[]')) > 0 OR COALESCE(pr.photo, '') <> '' OR COALESCE(pi.recipe_note, '') <> '' OR COALESCE(pr.description, '') <> '') AS has_info,
             CASE WHEN pr.photo IS NULL OR pr.photo = '' THEN NULL WHEN pr.photo ~ '^https?://' THEN pr.photo
                  WHEN a.poster_account IS NULL THEN NULL ELSE 'https://' || a.poster_account || '.joinposter.com' || CASE WHEN left(pr.photo, 1) = '/' THEN '' ELSE '/' END || pr.photo END AS photo
      FROM units u LEFT JOIN stations s ON s.id = u.station_id
