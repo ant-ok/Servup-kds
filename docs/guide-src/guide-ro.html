@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Paprika KDS — ghid pentru local</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Carlito", "DejaVu Sans", sans-serif; color: #1b1f24; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; line-height: 1.15; }
+  h2 { font-size: 17pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid #2563eb; color: #0f1b3d; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; color: #1f2a44; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .brand { font-size: 13pt; letter-spacing: .12em; text-transform: uppercase; color: #2563eb; font-weight: 700; margin-bottom: 18pt; }
+  .cover .sub { font-size: 14pt; color: #4b5563; margin-top: 8pt; max-width: 130mm; }
+  .cover .meta { margin-top: 40pt; color: #6b7280; font-size: 10pt; }
+  .page { break-before: page; }
+  .lead { font-size: 12pt; color: #374151; }
+  .box { background: #f3f6fb; border-left: 4px solid #2563eb; padding: 8pt 11pt; margin: 8pt 0 10pt; border-radius: 4px; }
+  .box.warn { background: #fff7ed; border-color: #f59e0b; }
+  .box b { color: #0f1b3d; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 30pt; margin-bottom: 9pt; }
+  .steps li ul { margin: 4pt 0 4pt 0; padding-left: 14pt; list-style: disc; }
+  .steps li ul li { counter-increment: none; padding-left: 0; margin-bottom: 3pt; }
+  .steps li ul li::before { content: none; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 20pt; height: 20pt; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10.5pt; }
+  .steps li b { display: block; font-size: 11.5pt; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 88mm; border: 1px solid #d9dee7; border-radius: 6px; display: block; margin: 0 auto; }
+  figure.small img { max-height: 64mm; }
+  figcaption { font-size: 9.5pt; color: #6b7280; margin-top: 4pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #e3e6eb; }
+  th { background: #f3f6fb; font-weight: 700; color: #0f1b3d; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 34%; }
+  .kbd.url { white-space: nowrap; font-size: 9.5pt; }
+  .kbd { font-family: "DejaVu Sans Mono", monospace; background: #eef0f3; padding: 1pt 5pt; border-radius: 3px; font-size: 10pt; }
+  .muted { color: #6b7280; }
+  .toc li { margin-bottom: 4pt; }
+  .footer-note { margin-top: 20pt; font-size: 9.5pt; color: #6b7280; border-top: 1px solid #e3e6eb; padding-top: 6pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">Paprika KDS</div>
+  <h1>Ecran de comenzi pentru bucătărie, bar și fast-food</h1>
+  <div class="sub">Ghid pentru local. Mai întâi pe scurt: ce trebuie făcut și cum se instalează. Mai jos în detaliu: setările și toate funcțiile.</div>
+  <div class="meta">Versiunea din 1 decembrie 2026 · kds.posterpos.ee</div>
+</section>
+
+<section class="page">
+  <h2>Pe scurt: ce trebuie făcut</h2>
+  <p class="lead">O jumătate de oră, fără programator. Casierul nu schimbă nimic, imprimanta de bonuri de bucătărie nu e necesară.</p>
+  <h3>De ce aveți nevoie</h3>
+  <ul>
+    <li>Un cont Poster cu casă.</li>
+    <li>Pentru fiecare stație (bar, bucătărie, servire) o tabletă Android, un TV-box sau un calculator cu Windows. Merge și un browser obișnuit.</li>
+    <li>Wi-Fi și internet.</li>
+  </ul>
+  <h3>Instalarea pas cu pas</h3>
+  <ol class="steps">
+    <li><b>Instalați aplicația în Poster.</b> Deschideți în browser<br><span class="kbd url">https://<i>numele-contului</i>.joinposter.com/manage/applications/info/kds-pro</span><br>(în loc de <i>numele-contului</i> — contul dvs. Poster) și apăsați «Instalează». Se deschide asistentul de configurare. A doua cale: <span class="kbd">kds.posterpos.ee</span> → «Conectează prin Poster».</li>
+    <li><b>Răspundeți asistentului.</b> Tipul localului (bar, restaurant, fast-food) și cum se marchează «gata». Pentru majoritatea: «o atingere, fără PIN».</li>
+    <li><b>Instalați aplicația pe tabletă.</b> Android: APK de pe pagina <span class="kbd">kds.posterpos.ee/downloads/</span>. Windows: installerul de pe aceeași pagină. Orice alt dispozitiv: browser, adresa <span class="kbd">kds.posterpos.ee/kds/</span>.</li>
+    <li><b>Conectați tableta.</b> În asistent, la pasul «Ecrane», apăsați «Obține codul» la stația dorită. Pe tabletă introduceți codul din șase cifre sau scanați QR-ul. Asistentul arată «Conectat». Repetați pentru fiecare stație.</li>
+    <li><b>Verificați.</b> Apăsați «Trimite o comandă de probă», pe tabletă atingeți «Gata». Asistentul scrie «Totul funcționează».</li>
+    <li><b>Opțional: casa.</b> «Cod pentru casă» la pasul «Ecrane» → în casa Poster deschideți aplicația KDS și introduceți codul. Chelnerul va avea butonul «Stare» în comandă.</li>
+  </ol>
+  <div class="box"><b>Gata, se poate lucra.</b> Deschideți bonuri ca de obicei: pozițiile apar singure pe ecranul stației lor, bucătarul marchează ce e gata cu o atingere. Restul (feluri, comenzi urgente, precomenzi, rapoarte) se configurează ulterior în panoul de administrare și este descris mai jos.</div>
+</section>
+
+<section class="page">
+  <h2>În detaliu</h2>
+  <p class="muted">Mai departe — ghidul de referință: cum e construit totul, setările și funcțiile.</p>
+  <ol class="toc">
+    <li>Ce este și cum funcționează</li>
+    <li>Conectarea în zece minute</li>
+    <li>Tableta la stație</li>
+    <li>Cum funcționează ecranul</li>
+    <li>Casa Poster: ce vede chelnerul</li>
+    <li>Panoul de administrare: secțiuni și setări principale</li>
+    <li>Rapoarte</li>
+    <li>Întrebări frecvente</li>
+  </ol>
+
+  <h2 style="margin-top:18pt">1. Ce este și cum funcționează</h2>
+  <p class="lead">Paprika KDS înlocuiește bonurile de hârtie cu ecrane. Chelnerul sau casierul deschide comanda în casa Poster ca de obicei, iar pozițiile apar singure pe tableta stației potrivite: băuturile la bar, felurile calde în bucătărie. Bucătarul marchează ce e gata cu o atingere, servirea vede comanda întreagă, chelnerul primește notificarea «Masa 5 e gata».</p>
+  <div class="box"><b>Casierul nu trebuie să facă nimic nou.</b> Sistemul preia singur bonurile din Poster la fiecare câteva secunde. Fără butoane, imprimante sau setări la casă.</div>
+  <h3>Trei pași de la bon la oaspete</h3>
+  <ol>
+    <li><b>Casa.</b> Poziția este introdusă în bon. După câteva secunde este pe ecran.</li>
+    <li><b>Stația.</b> Fiecare poziție merge pe ecranul stației sale, după secția setată în Poster. Cardul arată masa, chelnerul, comentariile, modificatorii și cât așteaptă comanda. Cardul se îngălbenește, apoi se înroșește, dacă așteaptă prea mult.</li>
+    <li><b>Gata.</b> Atingere pe poziție: gata. Atingere pe antetul cardului: toată comanda e gata. Servirea marchează «Servit». Tot ce s-a făcut în tură rămâne în arhiva de pe ecran și în rapoartele din panoul de administrare.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h2>2. Conectarea în zece minute</h2>
+  <ol class="steps">
+    <li><b>Conectați prin Poster.</b> Două căi, același rezultat:
+      <ul>
+        <li><b>Din Poster.</b> Deschideți în browser <span class="kbd url">https://<i>numele-contului</i>.joinposter.com/manage/applications/info/kds-pro</span> (în loc de <i>numele-contului</i> — contul dvs. Poster) și apăsați «Instalează». Panoul KDS se deschide direct în Poster, în secțiunea «Aplicații».</li>
+        <li><b>De pe site.</b> Deschideți <span class="kbd">kds.posterpos.ee</span> și apăsați «Conectează prin Poster». Poster va cere confirmarea accesului.</li>
+      </ul>
+      Autentificarea e cu același cont ca în Poster, nu e nevoie de parolă separată.</li>
+    <li><b>Localul.</b> Asistentul întreabă tipul localului (bar, restaurant, fast-food) și cum se marchează «gata»: KDS clasic (o atingere, fără PIN, potrivit pentru majoritatea) sau cu evidența angajaților (fiecare intră cu PIN, se vede cine ce a pregătit).</li>
+    <li><b>Ecrane.</b> La fiecare stație apăsați «Obține codul». Apare un cod din șase cifre și un QR. Pe tabletă deschideți aplicația Paprika KDS și introduceți codul, sau scanați QR-ul cu camera: se deschide pagina ecranului și codul se completează singur. Imediat ce tableta s-a conectat, asistentul arată «Conectat».</li>
+    <li><b>Verificare.</b> Apăsați «Trimite o comandă de probă». Pe fiecare ecran apare cardul «TEST». Marcați-l gata pe tabletă, iar asistentul scrie «Totul funcționează». Se poate verifica câte o tabletă, restul mai târziu.</li>
+    <li><b>Casa (opțional).</b> La pasul «Ecrane» există butonul «Cod pentru casă». În casa Poster deschideți aplicația KDS și introduceți codul: chelnerul va avea butonul «Stare» în comandă și ecranul stației în «Funcții».</li>
+  </ol>
+  <figure class="small"><img src="wiz-2.png" alt=""><figcaption>Pasul «Ecrane»: cod, QR și starea conexiunii în timp real pentru fiecare stație.</figcaption></figure>
+</section>
+
+<section class="page">
+  <div class="two">
+    <figure class="small"><img src="wiz-tablet.png" alt=""><figcaption>Comanda de probă pe tabletă. Atingerea pe «Gata» încheie verificarea.</figcaption></figure>
+    <figure class="small"><img src="wiz-3.png" alt=""><figcaption>Pasul «Verificare»: care ecran a răspuns, la care stație tableta nu e încă conectată.</figcaption></figure>
+  </div>
+  <div class="box"><b>Codul e valabil 15 minute și funcționează o singură dată.</b> După conectare tableta memorează ecranul, codul nu mai e necesar. Un cod nou se obține din panoul de administrare, secțiunea «Ecrane și case», dacă tableta a fost înlocuită.</div>
+
+  <h2 style="margin-top:14pt">3. Tableta la stație</h2>
+  <h3>Instalare</h3>
+  <ul>
+    <li><b>Android.</b> Descărcați APK-ul de pe pagina <span class="kbd">kds.posterpos.ee/downloads/</span>, instalați, deschideți, introduceți codul ecranului. Aplicația pornește singură la pornirea tabletei, lucrează pe tot ecranul și nu-l lasă să se stingă.</li>
+    <li><b>Windows.</b> Pe aceeași pagină, installerul pentru calculator sau TV-box cu Windows. La prima pornire Windows avertizează despre un editor necunoscut: «Mai multe informații» → «Rulează oricum».</li>
+    <li><b>Browser.</b> Orice dispozitiv: deschideți <span class="kbd">kds.posterpos.ee/kds/</span> și introduceți codul. Pe tabletă adăugați pagina pe ecranul principal și opriți blocarea automată.</li>
+  </ul>
+  <h3>Setările de pe ecran (butonul ⚙ din antet)</h3>
+  <table>
+    <tr><td>Limba</td><td>Română, rusă, estonă, engleză. Tableta ia singură limba dispozitivului; se schimbă pe fiecare tabletă separat.</td></tr>
+    <tr><td>Mărimea textului</td><td>Patru mărimi: pentru tableta de lângă mână și pentru televizorul de deasupra servirii.</td></tr>
+    <tr><td>Sunet și semnal</td><td>Șase melodii pentru comandă nouă, volum, oprirea sunetului. Repetarea semnalului pentru comenzile întârziate se setează în panou, la stație.</td></tr>
+    <tr><td>Deconectează ecranul</td><td>Dezleagă tableta. Pentru o nouă conectare e nevoie de cod.</td></tr>
+  </table>
+  <h3>Dacă ceva nu merge</h3>
+  <ul>
+    <li><b>«Fără conexiune cu serverul»</b> în antet: verificați Wi-Fi-ul tabletei. Marcajele făcute fără conexiune se păstrează și se trimit când conexiunea revine.</li>
+    <li><b>«Fără conexiune cu casa»</b>: serverul nu a ajuns la Poster. De obicei trece singur; dacă persistă, verificați internetul și secțiunea «Legătura cu Poster» din panou.</li>
+    <li><b>Ecran gol cu textul «Conectat: …»</b>: totul e în ordine, deocamdată nu sunt comenzi. Deschideți un bon la casă sau trimiteți o comandă de probă din panou.</li>
+    <li><b>«Ecranul nu este conectat»</b>: introduceți un cod nou din panou.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>4. Cum funcționează ecranul</h2>
+  <figure><img src="flow-cards.png" alt=""><figcaption>Comanda urgentă prima, indiciul «start peste 7:58», al doilea fel așteaptă comanda.</figcaption></figure>
+  <table>
+    <tr><td>Card</td><td>O comandă. În antet masa sau numărul, timpul de așteptare, chelnerul, bonul. Mai jos pozițiile cu modificatori și comentarii. Comentariul cu alergen este evidențiat.</td></tr>
+    <tr><td>Atingere pe poziție</td><td>Gata. În modul cu evidența angajaților prima atingere «a luat», a doua «gata». O poziție gata poate fi readusă cu o nouă atingere în decurs de cinci minute.</td></tr>
+    <tr><td>Atingere pe antet / «Totul gata»</td><td>Toată comanda e gata dintr-o mișcare.</td></tr>
+    <tr><td>Butonul «i»</td><td>Rețeta din fișa tehnologică Poster, recalculată la numărul de porții, fotografia și nota localului.</td></tr>
+    <tr><td>✓ Făcute</td><td>Arhiva întregii ture: ora, în cât timp s-a făcut, pozițiile, cine. Căutare după masă și poziție. Atingerea pe comandă deschide cardul cu butonul «Readu în lucru».</td></tr>
+    <tr><td>Σ Sumar</td><td>Cât trebuie pregătit în total din toate comenzile («Mojito ×5») și suma ingredientelor după fișele tehnologice.</td></tr>
+    <tr><td>URGENT</td><td>Comanda trece prima pe toate stațiile, cu marcaj roșu. Se setează cu cuvântul «urgent» în comentariul bonului, cu butonul din casă sau ținând apăsat antetul cardului.</td></tr>
+    <tr><td>Feluri</td><td>Aperitivele mai întâi, felul cald apoi. Felul cald așteaptă gri cu marcajul «Felul 2 · așteaptă comanda». Comanda o dă butonul de pe card, servirea, casa sau temporizatorul.</td></tr>
+    <tr><td>Start peste m:ss</td><td>O poziție scurtă sugerează când să înceapă, ca să fie gata odată cu cea lungă.</td></tr>
+    <tr><td>Precomenzi</td><td>Livrarea la o oră anume așteaptă într-o bandă separată jos și pornește singură cu N minute înainte de termen. Butonul «Începe acum».</td></tr>
+    <tr><td>Apăsare lungă pe rând</td><td>Transferă poziția la altă stație, dacă a dvs. e supraîncărcată.</td></tr>
+    <tr><td>Servire</td><td>Vede fiecare comandă în întregime, de pe toate stațiile, și marchează «Servit». Ecranul de la geamul de livrare sau la chelneri.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <div class="two">
+    <figure class="small"><img src="flow-split.png" alt=""><figcaption>Vedere împărțită: carduri pe oaspeți în stânga, loturi în dreapta, precomenzi jos.</figcaption></figure>
+    <figure class="small"><img src="done-card.png" alt=""><figcaption>Arhiva «✓ Făcute»: cardul comenzii cu ora la care a fost gata fiecare porție.</figcaption></figure>
+  </div>
+  <h3>Modurile stației (se setează în panou)</h3>
+  <ul>
+    <li><b>Carduri.</b> O comandă, un card. Pentru bucătărie și bar.</li>
+    <li><b>Loturi.</b> Un rând pe poziție din toate comenzile: «6 · Cartofi prăjiți · pentru: Masa 1 ×2, Masa 2». Butoanele «Am făcut 1» și «Toate». Pentru friteuză și grătar.</li>
+    <li><b>Carduri și loturi.</b> Ambele vederi pe același ecran.</li>
+  </ul>
+
+  <h2 style="margin-top:14pt">5. Casa Poster: ce vede chelnerul</h2>
+  <p>După conectarea casei cu codul (pasul «Ecrane» din asistent sau «Ecrane și case» din panou) în casa Poster apare aplicația KDS. Limba aplicației o urmează pe cea a casei.</p>
+  <table>
+    <tr><td>«Stare» în comandă</td><td>Câte poziții sunt gata pe fiecare stație, cine gătește. Tot aici butoanele «Urgent» și «Servește felul 2», termenul livrării și numerele oaspeților.</td></tr>
+    <tr><td>«KDS» în Funcții</td><td>Ecranul stației direct la casă, dacă barmanul lucrează la ea. Intrare fără PIN: casa știe cine e la ea.</td></tr>
+    <tr><td>Notificarea «Masa 5 e gata»</td><td>Când toate pozițiile comenzii sunt gata, casa arată o notificare chelnerului care a luat comanda.</td></tr>
+    <tr><td>«Ecrane și ce se trimite pe ele»</td><td>Lista tabletelor localului, la fiecare comutatoare pe secțiile Poster, indicatorul «online», «Verifică conexiunea» și «Card de probă». O secție merge pe o singură tabletă; două tablete cu aceleași secții arată același lucru.</td></tr>
+  </table>
+  <div class="box warn"><b>E nevoie de imprimantă pentru bucătărie?</b> Nu. În modul «Imediat ce s-a introdus în bon» (implicit) butonul «Trimite în secție» de la casă nu e necesar: pozițiile ajung pe ecran singure. Modul «După «Trimite în secție»» cere în casa Poster un dispozitiv pentru bonuri de bucătărie (imprimantă sau Kitchen Kit) și e util doar sălii cu luarea lungă a comenzii.</div>
+</section>
+
+<section class="page">
+  <h2>6. Panoul de administrare: secțiuni și setări principale</h2>
+  <p>Panoul se deschide la <span class="kbd">kds.posterpos.ee/admin/</span> (intrare prin Poster sau cu numele localului și parola) și în Poster, în aplicația Paprika KDS. Interfața panoului este în rusă.</p>
+  <figure><img src="admin-home.png" alt=""><figcaption>Prezentare: legătura cu Poster, ecrane online, porții acum și pe zi, lista «ce mai e de configurat».</figcaption></figure>
+  <table>
+    <tr><td>Prezentare (Обзор)</td><td>Starea localului și următorul pas de configurare. Butonul «Asistent de configurare» pornește asistentul din nou.</td></tr>
+    <tr><td>Ecrane și case (Экраны и кассы)</td><td>Conectarea dispozitivelor cu cod, cine e online, ce stație arată tableta, linkul pentru televizorul de ridicare pentru oaspeți.</td></tr>
+    <tr><td>Stații (Станции)</td><td>Ce secții Poster merg pe ce stație. La fiecare stație: tipul ecranului, una sau două atingeri, ordinea comenzilor, sunetul, preluarea pe o stație de rezervă la supraîncărcare, indiciul «start peste», fotografii pe rânduri.</td></tr>
+    <tr><td>Angajați (Сотрудники)</td><td>Necesar doar cu evidența pe angajați: cine lucrează la ecrane și PIN-ul fiecăruia.</td></tr>
+    <tr><td>Poziții și norme (Позиции и нормы)</td><td>Norma de timp pe porție (se ia din fișa tehnologică Poster, se poate seta sau «completa după fapt»), tariful pe porție la plata în acord, nota pentru bucătar.</td></tr>
+    <tr><td>Setări (Настройки)</td><td>Vezi tabelul de mai jos.</td></tr>
+    <tr><td>Legătura cu Poster (Связь с Poster)</td><td>Dacă conexiunea e vie, jurnalul acțiunilor, încărcarea istoricului vânzărilor.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h3 style="margin-top:0">Setări principale</h3>
+  <table>
+    <tr><td>Când apare comanda</td><td>«Imediat ce s-a introdus în bon» (implicit) sau «După «Trimite în secție»».</td></tr>
+    <tr><td>Pozițiile unei comenzi într-un singur card</td><td>Pozițiile introduse în 90 de secunde se adună într-un card. Ce se adaugă mai târziu devine un card separat «Adaos».</td></tr>
+    <tr><td>Precomenzi: start cu N minute înainte</td><td>Livrarea la oră pornește singură cu N minute înainte de termen (implicit 20).</td></tr>
+    <tr><td>Feluri pe categorii</td><td>«Aperitive = 1, Feluri calde = 2». Comandă automată: felul următor la N minute după ce precedentul e gata.</td></tr>
+    <tr><td>Comenzi urgente</td><td>Cuvintele din comentariul bonului care fac comanda urgentă: «urgent, срочно, rush, vip, kiire».</td></tr>
+    <tr><td>Galben și roșu după, min</td><td>Când cardul își schimbă culoarea. Ținta de servire pentru raportul «Pe ore».</td></tr>
+    <tr><td>Evidența pe angajați</td><td>KDS clasic sau cu PIN și evidența cine a luat și cine a pregătit.</td></tr>
+    <tr><td>Formatul localului</td><td>Sală cu mese sau fast-food cu numere de comandă și televizor de ridicare.</td></tr>
+    <tr><td>Parola panoului</td><td>Pentru intrare fără Poster.</td></tr>
+  </table>
+  <figure class="small"><img src="admin-devices.png" alt=""><figcaption>Ecrane și case: formularul de conectare și tabelul dispozitivelor cu indicatorul «online».</figcaption></figure>
+
+  <h2 style="margin-top:14pt">7. Rapoarte</h2>
+  <p>Perioada: azi, ieri, 7 zile, luna, la alegere. Orice tabel se exportă în Excel.</p>
+  <table>
+    <tr><td>Cine a pregătit</td><td>Porții, calculat după tarife, timpul mediu de preparare și de așteptare a oaspetelui, ponderea în normă.</td></tr>
+    <tr><td>Stații</td><td>Porții, timp mediu, 90% din comenzi mai repede de, angajați.</td></tr>
+    <tr><td>Servire</td><td>Cine a servit comenzile, așteptarea la servire.</td></tr>
+    <tr><td>Vânzări</td><td>Cine a introdus și a vândut, din bonurile închise în Poster.</td></tr>
+    <tr><td>Poziții</td><td>Câte porții, timp mediu, normă, ponderea în normă.</td></tr>
+    <tr><td>Pe orele zilei</td><td>Bonuri, porții, timp, ponderea comenzilor în ținta de servire.</td></tr>
+    <tr><td>Pregătiri</td><td>Câte porții din fiecare poziție se consumă de obicei până la fiecare oră, în ziua săptămânii aleasă. Indiciu cât să pregătiți pentru deschidere și pentru vârf.</td></tr>
+    <tr><td>Controlul pierderilor</td><td>Pregătite și șterse din bon, comenzi blocate, interceptări, corectări manuale.</td></tr>
+  </table>
+
+  <h2 style="margin-top:18pt">8. Întrebări frecvente</h2>
+  <p><b>Mai multe localuri într-un singur cont Poster.</b> Stațiile și tabletele se leagă de un local anume, casa vede bonurile doar ale punctului său. Asistentul se parcurge pentru fiecare local.</p>
+  <p><b>A căzut internetul.</b> Tabletele și casa comunică prin server, deci comenzile noi nu vor veni cât nu e conexiune. Marcajele făcute fără conexiune se păstrează și se trimit mai târziu. Pe durata pilotului țineți aproape imprimanta de bucătărie.</p>
+  <p><b>Tableta a fost înlocuită.</b> În «Ecrane și case» apăsați «Cod nou» la acest ecran și introduceți-l pe tableta nouă: cea veche se deconectează.</p>
+  <p><b>Poziția ajunge la altă stație.</b> În «Stații» bifați secția Poster la stația potrivită. Dacă nu e bifată nicio secție, stația se alege după nume.</p>
+  <p><b>Vreau să verific că totul merge, fără să ating casa.</b> «Asistent de configurare» → «Verificare» → «Trimite o comandă de probă». Același lucru se poate face din casă pentru o singură tabletă.</p>
+  <p><b>Cum schimb limba tabletei.</b> Butonul ⚙ din antetul ecranului, primul rând «Limba».</p>
+  <p><b>Unde găsesc aplicația în Poster.</b> Panoul Poster → «Aplicații» → Paprika KDS, sau linkul direct<br><span class="kbd url">numele-contului.joinposter.com/manage/applications/info/kds-pro</span>. Tot acolo aplicația poate fi dezactivată.</p>
+  <div class="footer-note">Suport: butonul «Сообщить о проблеме» (Raportează o problemă) din antetul panoului. Descrieți ce s-a întâmplat, iar starea ecranelor și a legăturii cu Poster se atașează singură. Dacă v-ați conectat printr-un partener, el vede mesajul în cabinetul său.</div>
+</section>
+</body>
+</html>

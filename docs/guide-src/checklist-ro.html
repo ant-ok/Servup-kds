@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Paprika KDS — lista de verificare</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Carlito", "DejaVu Sans", sans-serif; color: #1b1f24; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; line-height: 1.15; }
+  h2 { font-size: 17pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid #2563eb; color: #0f1b3d; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; color: #1f2a44; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .brand { font-size: 13pt; letter-spacing: .12em; text-transform: uppercase; color: #2563eb; font-weight: 700; margin-bottom: 18pt; }
+  .cover .sub { font-size: 14pt; color: #4b5563; margin-top: 8pt; max-width: 130mm; }
+  .cover .meta { margin-top: 40pt; color: #6b7280; font-size: 10pt; }
+  .page { break-before: page; }
+  .lead { font-size: 12pt; color: #374151; }
+  .box { background: #f3f6fb; border-left: 4px solid #2563eb; padding: 8pt 11pt; margin: 8pt 0 10pt; border-radius: 4px; }
+  .box.warn { background: #fff7ed; border-color: #f59e0b; }
+  .box b { color: #0f1b3d; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 30pt; margin-bottom: 9pt; }
+  .steps li ul { margin: 4pt 0 4pt 0; padding-left: 14pt; list-style: disc; }
+  .steps li ul li { counter-increment: none; padding-left: 0; margin-bottom: 3pt; }
+  .steps li ul li::before { content: none; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 20pt; height: 20pt; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10.5pt; }
+  .steps li b { display: block; font-size: 11.5pt; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 88mm; border: 1px solid #d9dee7; border-radius: 6px; display: block; margin: 0 auto; }
+  figure.small img { max-height: 64mm; }
+  figcaption { font-size: 9.5pt; color: #6b7280; margin-top: 4pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #e3e6eb; }
+  th { background: #f3f6fb; font-weight: 700; color: #0f1b3d; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 34%; }
+  .kbd.url { white-space: nowrap; font-size: 9.5pt; }
+  .kbd { font-family: "DejaVu Sans Mono", monospace; background: #eef0f3; padding: 1pt 5pt; border-radius: 3px; font-size: 10pt; }
+  .muted { color: #6b7280; }
+  .toc li { margin-bottom: 4pt; }
+  .footer-note { margin-top: 20pt; font-size: 9.5pt; color: #6b7280; border-top: 1px solid #e3e6eb; padding-top: 6pt; }
+  .chk { list-style: none; padding-left: 0; }
+  .chk li { position: relative; padding-left: 22pt; margin-bottom: 5pt; }
+  .chk li::before { content: ''; position: absolute; left: 0; top: 2pt; width: 11pt; height: 11pt; border: 1.5px solid #2563eb; border-radius: 2px; }
+  .chk li small { display: block; color: #6b7280; }
+  h3.num { margin-top: 10pt; }
+  .fill { border-bottom: 1px solid #9ca3af; display: inline-block; min-width: 60mm; }
+</style>
+</head>
+<body>
+<section>
+  <h2>Lista de verificare Paprika KDS</h2>
+  <p class="lead">Pentru partener: ce se introduce la casă, ce trebuie să apară pe ecran, ce se verifică în rapoarte. Parcurgerea completă durează circa 40 de minute. Bifați punctele, iar ce nu a mers scrieți cu butonul «Сообщить о проблеме» (Raportează o problemă) din panou: la mesaj se atașează starea ecranelor și a conexiunii.</p>
+  <p>Localul: <span class="fill"></span> &nbsp; Data: <span class="fill" style="min-width:30mm"></span> &nbsp; Verificat de: <span class="fill"></span></p>
+
+  <h3 class="num">1. Conectarea (10 minute)</h3>
+  <ul class="chk">
+    <li>Instalarea din Poster prin linkul <span class="kbd">numele-contului.joinposter.com/manage/applications/info/kds-pro</span> a deschis asistentul.<small>Sau de pe site: kds.posterpos.ee → «Conectează prin Poster».</small></li>
+    <li>Asistentul a arătat secțiile din Poster și a propus stații (bucătărie, bar, servire).</li>
+    <li>Tableta s-a conectat cu codul, în asistent a apărut «Conectat».<small>A doua tabletă: prin QR cu camera.</small></li>
+    <li>Comanda de probă din asistent a apărut pe tabletă; după «Gata» asistentul a scris «Totul funcționează».</li>
+    <li>Casa e conectată cu «Cod pentru casă»: în comandă a apărut butonul «Stare», în «Funcții» — «KDS».</li>
+  </ul>
+
+  <h3 class="num">2. O tură obișnuită (15 minute)</h3>
+  <ul class="chk">
+    <li>Bon pe masă cu 2 poziții din secții diferite: fiecare a apărut pe ecranul ei în cel mult 10 secunde.</li>
+    <li>Poziție cu modificator și comentariu: ambele se văd pe card, comentariul cu alergen e evidențiat.</li>
+    <li>Adaos după 2 minute: a venit ca un card separat «ADAOS».</li>
+    <li>Poziție ștearsă din bon la casă: cardul marcat «anulat», după atingere a dispărut.</li>
+    <li>Atingere pe poziție → gata; atingere pe antet → toată comanda gata; o nouă atingere în 5 minute a readus-o în lucru.</li>
+    <li>Servirea vede comanda întreagă și marchează «Servit»; chelnerul a primit la casă notificarea «Masa … e gata».</li>
+    <li>Cardul s-a îngălbenit și s-a înroșit după temporizatoarele din setări (implicit 10 și 20 de minute).</li>
+    <li>Σ Sumar arată numărul total de porții pe poziții; «✓ Făcute» arată arhiva și deschide cardul.</li>
+    <li>Bon la pachet / livrare: pe card e marcajul potrivit; la fast-food în loc de masă e numărul comenzii.</li>
+  </ul>
+
+  <h3 class="num">3. Avansat (10 minute)</h3>
+  <ul class="chk">
+    <li>Cuvântul «urgent» în comentariul bonului: comanda a trecut prima, cu marcaj roșu, pe toate stațiile.</li>
+    <li>Feluri: în panou «Aperitive = 1, Feluri calde = 2»; felul cald a așteptat gri, butonul «Dă drumul» de pe card sau din casă l-a pornit.</li>
+    <li>Precomandă cu ora livrării: cardul a așteptat în banda «Precomenzi» și a pornit singur cu N minute înainte de termen.</li>
+    <li>Apăsare lungă pe rând → transfer la altă stație: poziția a plecat de pe un ecran și a apărut pe celălalt.</li>
+    <li>Modul «Loturi» la stație: un rând pe poziție din toate comenzile, «Am făcut 1» a marcat cea mai veche porție.</li>
+    <li>Wi-Fi oprit pe tabletă, marcat «gata», Wi-Fi pornit: marcajele au ajuns, antetul a arătat «netrimise» și apoi s-a curățat.</li>
+    <li>Limba schimbată pe tabletă (⚙ → Limba): toate textele, inclusiv arhiva și sumarul, s-au schimbat.</li>
+  </ul>
+
+  <h3 class="num">4. Panoul și rapoartele (5 minute)</h3>
+  <ul class="chk">
+    <li>«Rapoarte → Pe orele zilei» și «Cine a pregătit» arată porțiile testului de azi; exportul în Excel se deschide.</li>
+    <li>«Controlul pierderilor» a arătat poziția ștearsă după preparare de la punctul 2.</li>
+    <li>«Ecrane și case»: tabletele sunt «online»; «Cod nou» pentru înlocuirea tabletei funcționează.</li>
+    <li>Din casă, «Ecrane și ce se trimite pe ele»: comutatorul secției a mutat secția pe altă tabletă; «Verifică conexiunea» a răspuns.</li>
+    <li>«Raportează o problemă» din antetul panoului: mesajul a plecat și se vede în cabinetul partenerului.</li>
+  </ul>
+
+  <h3 class="num">Ce transmiteți la final</h3>
+  <ul class="chk">
+    <li>Ce nu a mers: numărul punctului, ce ați așteptat, ce ați văzut, ora și numele localului.</li>
+    <li>Ce lipsește pentru vânzare în țara dvs.: formulări, funcții, preț.</li>
+    <li>Modelul tabletelor și versiunea Android, modelul casei Poster.</li>
+  </ul>
+</section>
+</body>
+</html>
