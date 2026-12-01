@@ -55,8 +55,12 @@ export class SyncEngine extends EventEmitter {
 
   async start() {
     this.startedAt = new Date();
-    this.timeZone = venueTimeZone(await getSettings(this.accountId));
-    await this.loadCatalogFromDb();
+    // A webhook can arrive while we are still loading: reconcile waits for the catalog and stations.
+    this.ready = (async () => {
+      this.timeZone = venueTimeZone(await getSettings(this.accountId));
+      await this.loadCatalogFromDb();
+    })();
+    await this.ready;
     this.syncCatalog().catch(() => {});
     this.loop('open', config.sync.pollOpenMs, () => this.pollOpen());
     this.loop('full', config.sync.pollFullMs, () => this.pollFull());
@@ -328,6 +332,7 @@ export class SyncEngine extends EventEmitter {
   }
 
   async apply(t, { createUnits = true, historyFallback = false, fetchedAt = null } = {}) {
+    if (this.ready) await this.ready;
     const settings = await getSettings(this.accountId);
     const opts = { settings, createUnits, historyFallback, fetchedAt };
     const run = (extra) => tx((c) => reconcileTransaction(c, this.accountId, t,

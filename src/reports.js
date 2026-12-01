@@ -48,7 +48,7 @@ export async function makers(q) {
      LEFT JOIN product_info pi0 ON pi0.account_id = u.account_id AND pi0.poster_product_id = u.poster_product_id
      LEFT JOIN products pr ON pr.account_id = u.account_id AND pr.poster_product_id = u.poster_product_id
      CROSS JOIN LATERAL (SELECT COALESCE(pi0.norm_seconds, pr.cooking_seconds) AS norm_seconds) pi
-     WHERE u.account_id = $1 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
      GROUP BY e.id, e.name ORDER BY earned DESC, portions DESC`,
     [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId)]);
   return rows;
@@ -68,7 +68,7 @@ export async function sellers(q) {
      LEFT JOIN LATERAL (SELECT count(*) AS portions FROM units u
                         WHERE u.transaction_id = t.id AND u.status <> 'cancelled'
                           AND ($4::int IS NULL OR u.station_id = $4)) k ON true
-     WHERE t.account_id = $1 AND t.status = 2 AND t.closed_at >= $2 AND t.closed_at < $3
+     WHERE t.account_id = $1 AND t.poster_transaction_id > 0 AND t.status = 2 AND t.closed_at >= $2 AND t.closed_at < $3
      GROUP BY 1, 2 ORDER BY payed DESC`, [q.accountId, p.a, p.b, station(q.stationId)]);
   return rows;
 }
@@ -98,7 +98,7 @@ export async function stations(q) {
         COALESCE(sum(u.rate) FILTER (WHERE ${CREDITED}), 0)                                     AS earned,
         count(DISTINCT u.ready_by)                                                              AS people
      FROM units u JOIN stations s ON s.id = u.station_id
-     WHERE u.account_id = $1 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
      GROUP BY s.id, s.name ORDER BY s.name`, [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId)]);
   return rows;
 }
@@ -119,7 +119,7 @@ export async function products(q) {
      LEFT JOIN product_info pi0 ON pi0.account_id = u.account_id AND pi0.poster_product_id = u.poster_product_id
      LEFT JOIN products pr ON pr.account_id = u.account_id AND pr.poster_product_id = u.poster_product_id
      CROSS JOIN LATERAL (SELECT COALESCE(pi0.norm_seconds, pr.cooking_seconds) AS norm_seconds) pi
-     WHERE u.account_id = $1 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
      GROUP BY 1, 2, 3 ORDER BY portions DESC`, [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId)]);
   return rows;
 }
@@ -139,7 +139,7 @@ export async function details(q) {
      LEFT JOIN employees tb ON tb.id = u.taken_by
      LEFT JOIN employees rb ON rb.id = u.ready_by
      LEFT JOIN employees sb ON sb.id = tk.served_by
-     WHERE u.account_id = $1 AND u.created_at >= $2 AND u.created_at < $3
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.created_at >= $2 AND u.created_at < $3
        AND ($4::int IS NULL OR u.ready_by = $4 OR u.taken_by = $4) AND ($5::int IS NULL OR u.station_id = $5)
      ORDER BY u.created_at, u.id`,
     [q.accountId, p.a, p.b, q.employeeId ? Number(q.employeeId) : null, station(q.stationId)]);
@@ -162,7 +162,7 @@ export async function anomalies(q) {
     `SELECT u.id, u.name, s.name AS station, u.status, u.created_at, tb.name AS taken_by, t.table_name, t.poster_transaction_id AS check_id
      FROM units u JOIN transactions t ON t.id = u.transaction_id
      LEFT JOIN stations s ON s.id = u.station_id LEFT JOIN employees tb ON tb.id = u.taken_by
-     WHERE u.account_id = $1 AND u.status IN ('new','taken') AND u.fired_at IS NOT NULL AND u.created_at >= $2 AND u.created_at < $3
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.status IN ('new','taken') AND u.fired_at IS NOT NULL AND u.created_at >= $2 AND u.created_at < $3
        AND u.fired_at < now() - interval '30 minutes' ORDER BY u.created_at`, args)).rows;
   const intercepted = (await query(
     `SELECT a.at, a.action, a.unit_id, u.name, e.name AS by_name, prev.name AS from_name
@@ -191,7 +191,7 @@ export async function hourly(q) {
         CASE WHEN $7::int IS NULL THEN NULL ELSE round(100.0 * count(*) FILTER (WHERE ${CREDITED} AND u.ready_at - COALESCE(u.fired_at, u.created_at) <= make_interval(mins => $7))
              / NULLIF(count(*) FILTER (WHERE ${CREDITED}), 0)) END                                                  AS within_target_pct
      FROM units u
-     WHERE u.account_id = $1 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
      GROUP BY 1 ORDER BY 1`, [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId), venueTimeZone(s), target]);
   return rows.map((r) => ({ ...r, target_minutes: target }));
 }
@@ -209,7 +209,7 @@ export async function prep(q) {
        SELECT u.name, u.poster_product_id AS product_id, s.name AS station,
               (COALESCE(u.fired_at, u.created_at) AT TIME ZONE $4) AS lt
        FROM units u LEFT JOIN stations s ON s.id = u.station_id
-       WHERE u.account_id = $1 AND u.status = 'ready' AND u.ready_at >= $2 AND u.ready_at < $3 AND ($6::int IS NULL OR u.station_id = $6)),
+       WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.status = 'ready' AND u.ready_at >= $2 AND u.ready_at < $3 AND ($6::int IS NULL OR u.station_id = $6)),
      days AS (SELECT count(DISTINCT lt::date) AS n FROM made WHERE $5::int IS NULL OR extract(dow FROM lt)::int = $5)
      SELECT name, product_id, station, extract(hour FROM lt)::int AS hour, count(*)::int AS portions, (SELECT n FROM days)::int AS days
      FROM made WHERE $5::int IS NULL OR extract(dow FROM lt)::int = $5

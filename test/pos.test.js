@@ -234,6 +234,14 @@ test('register: rush and fire by check id; order status shows courses, rush and 
   assert.ok(Array.isArray(ev.events) && ev.now);
 });
 
+test('CORS preflight allows PUT (workshop switches from the Poster webview); the bundle is ES5', async () => {
+  const res = await fetch(`${s.base}/api/pos/screens/1/workshops`, { method: 'OPTIONS', headers: { origin: 'https://joinposter.com', 'access-control-request-method': 'PUT', 'access-control-request-headers': 'content-type, x-device-token' } });
+  assert.match(res.headers.get('access-control-allow-methods') ?? '', /PUT/);
+  const bundle = buildBundle('https://kds.example.com');
+  const code = bundle.replace(/\/\/[^\n]*/g, ''); // comments aside
+  assert.doesNotMatch(code, /=>|\bconst |\blet |`|\?\.|\.finally\(|Object\.assign/, 'old Poster webviews run ES5 only');
+});
+
 test('the cashier at a paired register signs in without a PIN; a plain screen cannot', async () => {
   const v = await s.venue();
   const d = await posDevice(v);

@@ -142,6 +142,52 @@ test('courses by category: the main course waits for fire, the starter starts; f
   } finally { await setSetting('courses', {}); await setSetting('course_auto_fire_min', 0); await db.query(`UPDATE stations SET active = false WHERE account_id = $1 AND name = 'Кухня'`, [v.accountId]); await v.engine.loadStations(); }
 });
 
+test('courses: a main rung up seconds after the starter still waits; a started preorder takes additions at once', async () => {
+  await setSetting('courses', { 'Кухня': 2 });
+  await db.query(`INSERT INTO stations (account_id, name, kind) VALUES ($1, 'Кухня', 'prep')`, [v.accountId]);
+  await v.engine.loadStations();
+  try {
+    const id = v.fake.open({ table: '51' });
+    v.fake.add(id, 10, 1); await poll();           // starter first
+    v.fake.add(id, 20, 1); await poll();           // the main a poll later
+    const byName = Object.fromEntries((await unitsOf(v, id)).map((u) => [u.name, u]));
+    assert.equal(byName['Бургер'].fired_at, null, 'the main waits even though it came in its own batch');
+    // starter made → the main still waits for fire (no auto-fire configured)
+    await db.query(`UPDATE units SET status = 'ready', ready_at = now() WHERE id = $1`, [byName['Мохито'].id]);
+    v.fake.add(id, 20, 1); await poll();
+    let mains = (await unitsOf(v, id)).filter((u) => u.name === 'Бургер');
+    assert.ok(mains.every((u) => !u.fired_at), 'course 2 is still waiting for fire: the new main waits with the first one');
+    const tx1 = (await db.query('SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2', [id, v.accountId])).rows[0].id;
+    assert.deepEqual(await units.fireCourse({ accountId: v.accountId, transactionId: tx1 }), { fired: 2, course: 2 });
+    v.fake.add(id, 20, 1); await poll();
+    mains = (await unitsOf(v, id)).filter((u) => u.name === 'Бургер');
+    assert.ok(mains.every((u) => u.fired_at), 'once course 2 is fired, a third main joins it at once');
+    // a preorder started by hand: a later addition is not held again
+    const pre = v.fake.open({ table: '52' }); v.fake.add(pre, 10, 1);
+    const raw = v.fake.transactions.get(String(pre)); raw.service_mode = '3';
+    raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now() + 10000), value_text: { deliveryTime: String(Date.now() + 120 * 60000) } });
+    await poll();
+    const txId = (await db.query('SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2', [pre, v.accountId])).rows[0].id;
+    assert.equal((await unitsOf(v, pre))[0].fired_at, null);
+    await units.fireCourse({ accountId: v.accountId, transactionId: txId });
+    v.fake.add(pre, 11, 1); await poll();
+    assert.ok((await unitsOf(v, pre)).every((u) => u.fired_at), 'additions to a started preorder start too');
+  } finally {
+    await setSetting('courses', {});
+    await db.query(`UPDATE stations SET active = false WHERE account_id = $1 AND name = 'Кухня'`, [v.accountId]);
+    await v.engine.loadStations();
+  }
+});
+
+test('rush words match whole words only', async () => {
+  const { isRushComment } = await import('../src/sync/reconcile.js');
+  assert.equal(isRushComment('crushed ice please', {}), false);
+  assert.equal(isRushComment('RUSH: table waiting', {}), true);
+  assert.equal(isRushComment('vip-зал', {}), true);
+  assert.equal(isRushComment('срочно!', {}), true);
+  assert.equal(isRushComment('несрочно', {}), false);
+});
+
 test('rush: a word in the check comment flags the order; the register can clear it; a new comment flags it again', async () => {
   const id = v.fake.open({ table: '9', comment: 'СРОЧНО, гость спешит' });
   v.fake.add(id, 10, 1);
@@ -164,7 +210,7 @@ test('due time: a delivery check carries its delivery time onto the board', asyn
   const raw = v.fake.transactions.get(String(id));
   raw.service_mode = '3';
   const due = Date.now() + 25 * 60000;
-  raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now()), value_text: { deliveryTime: String(due) } });
+  raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now() + 10000), value_text: { deliveryTime: String(due) } });
   await poll();
   const tk = (await board(v.device)).find((t) => t.table_name === '12');
   assert.ok(Math.abs(new Date(tk.due_at) - due) < 1000, 'due_at on the board');
@@ -176,7 +222,7 @@ test('preorders: a delivery due far ahead waits in the lane and starts by itself
   const mk = async (table, minutesAhead) => {
     const id = v.fake.open({ table }); v.fake.add(id, 10, 1);
     const raw = v.fake.transactions.get(String(id)); raw.service_mode = '3';
-    raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now()), value_text: { deliveryTime: String(Date.now() + minutesAhead * 60000) } });
+    raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now() + 10000), value_text: { deliveryTime: String(Date.now() + minutesAhead * 60000) } });
     await poll();
     return id;
   };

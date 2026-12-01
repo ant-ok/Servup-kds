@@ -57,7 +57,7 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
     socket.join(`acc:${accountId}`);
     socket.join(`dev:${socket.data.device.id}`);
     socket.emit('health', engines.health(accountId));
-    socket.on('pong', (m) => { const done = pings.get(String(m?.id ?? '')); if (done) done(); });
+    socket.on('pong', (m) => { const id = String(m?.id ?? ''); if (!id.startsWith(`${socket.data.device.id}:`)) return; const done = pings.get(id); if (done) done(); });
   });
 
   const onChanged = (e) => notify(e.accountId);
@@ -75,6 +75,10 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
     query(`DELETE FROM kds_sessions WHERE expires_at < now()`).catch(() => {});
     query(`DELETE FROM webhook_log WHERE received_at < now() - interval '14 days'`).catch(() => {});
     query(`DELETE FROM sync_log WHERE at < now() - interval '14 days'`).catch(() => {});
+    // A portion nobody marked for a day is not being cooked: close it so counts and
+    // summaries stop carrying it (the screens already stopped showing it).
+    query(`UPDATE units SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'expired', cancel_ack = true, made_then_removed = false
+           WHERE status IN ('new', 'taken') AND created_at < now() - interval '24 hours'`).catch(() => {});
   }, 3600e3);
 
   const close = async () => {

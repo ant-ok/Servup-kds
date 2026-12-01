@@ -376,6 +376,32 @@ test('reports by hour and the prep list; new settings validated; a screen can tr
   assert.equal(saved.overflow_to, 100500); assert.equal(saved.mode, 'split'); assert.equal(saved.photos, true);
 });
 
+test('ids and settings are validated instead of turning into 500s; test orders stay out of the sellers report', async () => {
+  const v = await s.venue({ preset: 'restaurant' });
+  const d = await screen(v, 'Бар');
+  assert.equal((await d.kds('/api/kds/units/abc/transfer', { method: 'POST', body: { station_id: 1 } })).status, 400);
+  assert.equal((await d.kds('/api/kds/transactions/NaN/fire', { method: 'POST', body: {} })).status, 400);
+  assert.equal((await d.kds('/api/kds/transactions/1e30/rush', { method: 'POST', body: {} })).status, 400);
+  assert.equal((await v.admin('/api/admin/devices/x', { method: 'DELETE' })).status, 400);
+  assert.equal((await v.admin('/api/admin/stations', { method: 'POST', body: { name: 'X', workshop_ids: 'oops' } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { ready_visible_seconds: 'x' } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { warn_minutes: 10, critical_minutes: 5 } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { release_mode: 'maybe' } })).status, 400);
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { day_start_hour: 6, maker_title: '  ' } })).status, 200);
+  assert.equal((await v.admin('/api/admin/settings')).data.maker_title, 'Сотрудник');
+  assert.equal((await d.kds('/api/kds/board')).status, 200, 'screens keep working');
+  // a test order marked ready and finished never shows as a sale or a made portion
+  const r = (await v.admin('/api/admin/test-order', { method: 'POST', body: {} })).data;
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() WHERE transaction_id = $1`, [r.id]);
+  const today = new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10);
+  assert.equal((await v.admin(`/api/admin/reports/sellers?from=${today}&to=${today}`)).data.length, 0);
+  assert.equal((await v.admin(`/api/admin/reports/products?from=${today}&to=${today}`)).data.length, 0);
+  await v.admin(`/api/admin/test-order/${r.id}/finish`, { method: 'POST', body: {} });
+  assert.equal((await v.admin(`/api/admin/reports/sellers?from=${today}&to=${today}`)).data.length, 0);
+  // the QR endpoint accepts only this server's links
+  assert.equal((await v.admin('/api/admin/qr.svg?text=https://kds.posterpos.ee.evil.tld/x')).status, 400);
+});
+
 test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {
   const res = await fetch(`${s.base}/health`, { headers: { origin: 'https://localhost' } });
   assert.equal(res.headers.get('access-control-allow-origin'), '*');

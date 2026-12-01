@@ -8,7 +8,8 @@ import { query } from './db.js';
 // every venue of a chain, and the check id is the exact match when it is known.
 export async function findCheck(accountId, { ids = [], table = null, tablet = null, spot = null }) {
   const numeric = ids.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const spotId = spot == null ? null : Number(spot);
+  const asInt = (v) => (v == null || v === '' || !Number.isInteger(Number(v)) ? null : Number(v));
+  const spotId = asInt(spot);
   if (numeric.length) {
     const byId = (await query(
       `SELECT * FROM transactions WHERE account_id = $1 AND poster_transaction_id = ANY($2::bigint[])
@@ -22,7 +23,7 @@ export async function findCheck(accountId, { ids = [], table = null, tablet = nu
          AND opened_at > now() - interval '24 hours'
          AND ($4::int IS NULL OR spot_id IS NULL OR spot_id = $4)
        ORDER BY (tablet_id IS NOT DISTINCT FROM $3::int) DESC, opened_at DESC LIMIT 1`,
-      [accountId, String(table), tablet == null ? null : Number(tablet), spotId])).rows[0] ?? null;
+      [accountId, String(table), asInt(tablet), spotId])).rows[0] ?? null;
   }
   return null;
 }
