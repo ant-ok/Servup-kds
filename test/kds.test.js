@@ -8,7 +8,7 @@ let v;
 beforeEach(async () => { await resetDb(); v = await venue(); });
 after(() => db.pool.end());
 
-const today = () => new Date(Date.now() - 6 * 3600e3).toISOString().slice(0, 10); // business day with 06:00 start
+const today = () => new Date(Date.now() + 3 * 3600e3 - 6 * 3600e3).toISOString().slice(0, 10); // business day: the test venue is in Europe/Moscow (UTC+3) with a 06:00 day start
 const range = (extra = {}) => ({ accountId: v.accountId, from: today(), to: today(), ...extra });
 const poll = (x = v) => x.engine.pollOpen();
 const setSetting = (key, value) => db.query(
@@ -51,8 +51,8 @@ test('the done archive lists what this station finished this shift, newest first
   await act(ivan, 'undo', [ua[0].id]);
   assert.deepEqual((await units.getDoneList(v.device)).tickets.map((t) => t.table_name), ['2']);
   // the archive is still there long after the strip has let the card go (ready_visible_seconds)
-  await db.query(`UPDATE units SET ready_at = ready_at - interval '3 hours' WHERE id = $1`, [ub[0].id]);
-  await db.query(`UPDATE units SET ready_at = ready_at - interval '3 hours' WHERE id = $1`, [ub[1].id]);
+  await db.query(`UPDATE units SET ready_at = ready_at - interval '10 minutes' WHERE id = $1`, [ub[0].id]);
+  await db.query(`UPDATE units SET ready_at = ready_at - interval '10 minutes' WHERE id = $1`, [ub[1].id]);
   assert.deepEqual((await board(v.device)).map((t) => t.table_name), ['1'], 'the strip shows only the last minute');
   assert.deepEqual((await units.getDoneList(v.device)).tickets.map((t) => t.table_name), ['2'], 'the archive keeps the shift');
 });
@@ -170,6 +170,57 @@ test('due time: a delivery check carries its delivery time onto the board', asyn
   assert.ok(Math.abs(new Date(tk.due_at) - due) < 1000, 'due_at on the board');
   const dine = v.fake.open({ table: '13' }); v.fake.add(dine, 10, 1); await poll();
   assert.equal((await board(v.device)).find((t) => t.table_name === '13').due_at, null);
+});
+
+test('preorders: a delivery due far ahead waits in the lane and starts by itself at due − lead; «start now» fires it', async () => {
+  const mk = async (table, minutesAhead) => {
+    const id = v.fake.open({ table }); v.fake.add(id, 10, 1);
+    const raw = v.fake.transactions.get(String(id)); raw.service_mode = '3';
+    raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now()), value_text: { deliveryTime: String(Date.now() + minutesAhead * 60000) } });
+    await poll();
+    return id;
+  };
+  const far = await mk('21', 90);   // 90 min ahead: waits (lead is 20)
+  const near = await mk('22', 10);  // 10 min ahead: starts at once
+  assert.equal((await unitsOf(v, far))[0].fired_at, null, 'held in the preorders lane');
+  assert.ok((await unitsOf(v, near))[0].fired_at, 'inside the lead: starts');
+  // the course auto-fire never touches a waiting preorder, even with a timer set
+  await setSetting('course_auto_fire_min', 1);
+  await db.query(`UPDATE units SET created_at = now() - interval '5 minutes' WHERE transaction_id = (SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2)`, [far, v.accountId]);
+  await units.autoFireCourses();
+  assert.equal((await unitsOf(v, far))[0].fired_at, null, 'still waiting');
+  await setSetting('course_auto_fire_min', 0);
+  // the start moment arrives: due − 20 min is now in the past
+  await db.query(`UPDATE transactions SET due_at = now() + interval '19 minutes' WHERE poster_transaction_id = $1 AND account_id = $2`, [far, v.accountId]);
+  assert.deepEqual(await units.autoFireCourses(), [v.accountId]);
+  assert.ok((await unitsOf(v, far))[0].fired_at, 'started by itself');
+  // "start now" from a screen
+  const later = await mk('23', 120);
+  const txId = (await db.query('SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2', [later, v.accountId])).rows[0].id;
+  assert.deepEqual(await units.fireCourse({ accountId: v.accountId, transactionId: txId }), { fired: 1, course: 1 });
+});
+
+test('overflow: a swamped station hands new portions to its backup; transfer moves a portion by hand', async () => {
+  const backup = (await db.query(`INSERT INTO stations (account_id, name, kind, workshop_ids) VALUES ($1, 'Бар 2', 'prep', '{-1}') RETURNING id`, [v.accountId])).rows[0].id;
+  const bar = v.stations['Бар'];
+  await db.query(`UPDATE stations SET display = display || $2::jsonb WHERE id = $1`, [bar, JSON.stringify({ overflow_to: backup, overflow_after: 3 })]);
+  await v.engine.loadStations();
+  try {
+    const a = v.fake.open({ table: '31' }); v.fake.add(a, 10, 3); await poll();
+    assert.deepEqual((await unitsOf(v, a)).map((u) => u.station_id), [bar, bar, bar], 'first three stay');
+    const b = v.fake.open({ table: '32' }); v.fake.add(b, 11, 2); await poll();
+    assert.deepEqual((await unitsOf(v, b)).map((u) => u.station_id), [backup, backup], 'the bar has 3 open: the next ones overflow');
+    // transfer by hand, back to the bar
+    const u = (await unitsOf(v, b))[0];
+    const r = await units.transferUnit({ accountId: v.accountId, unitId: u.id, stationId: bar });
+    assert.equal(r.station, 'Бар');
+    assert.equal((await unitsOf(v, b)).find((x) => x.id === u.id).station_id, bar);
+    await assert.rejects(units.transferUnit({ accountId: v.accountId, unitId: u.id, stationId: 999999 }), /не найдена/);
+  } finally {
+    await db.query(`UPDATE stations SET display = display - 'overflow_to' - 'overflow_after' WHERE id = $1`, [bar]);
+    await db.query(`UPDATE stations SET active = false WHERE id = $1`, [backup]);
+    await v.engine.loadStations();
+  }
 });
 
 test('ready events for the register: an order whose every fired portion is ready, once, addressed to the waiter', async () => {

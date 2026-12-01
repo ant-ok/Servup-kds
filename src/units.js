@@ -239,8 +239,11 @@ async function unitsFor(ticketIds, stationId) {
     `SELECT u.id, u.ticket_id, u.station_id, s.name AS station_name, u.item_key, u.name, u.modifiers, u.qty, u.status,
             u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.cancel_ack, u.made_then_removed, u.course, u.fired_at, u.guest_number,
             u.taken_by, tb.name AS taken_by_name, u.ready_by, rb.name AS ready_by_name,
-            u.poster_product_id AS product_id, COALESCE(pi.norm_seconds, pr.cooking_seconds) AS norm_seconds
+            u.poster_product_id AS product_id, COALESCE(pi.norm_seconds, pr.cooking_seconds) AS norm_seconds,
+            CASE WHEN pr.photo IS NULL OR pr.photo = '' THEN NULL WHEN pr.photo ~ '^https?://' THEN pr.photo
+                 WHEN a.poster_account IS NULL THEN NULL ELSE 'https://' || a.poster_account || '.joinposter.com' || CASE WHEN left(pr.photo, 1) = '/' THEN '' ELSE '/' END || pr.photo END AS photo
      FROM units u LEFT JOIN stations s ON s.id = u.station_id
+     JOIN accounts a ON a.id = u.account_id
      LEFT JOIN product_info pi ON pi.account_id = u.account_id AND pi.poster_product_id = u.poster_product_id
      LEFT JOIN products pr ON pr.account_id = u.account_id AND pr.poster_product_id = u.poster_product_id
      LEFT JOIN employees tb ON tb.id = u.taken_by LEFT JOIN employees rb ON rb.id = u.ready_by
@@ -385,21 +388,47 @@ export async function setRush({ accountId, transactionId, rush, by = null, devic
   });
 }
 
-// Auto-fire: when a venue sets course_auto_fire_min, the next held course of a
-// check starts by itself N minutes after the previous courses were all ready.
+// Auto-fire: (1) a venue with course_auto_fire_min starts the next held course
+// N minutes after the previous courses were all ready; (2) a preorder starts by
+// itself at due − preorder_lead_min. A check still waiting for its start is
+// never touched by (1).
 export async function autoFireCourses() {
-  const { rows } = await query(
+  const lead = `COALESCE((SELECT (value #>> '{}')::int FROM settings s WHERE s.account_id = t.account_id AND s.key = 'preorder_lead_min' AND (value #>> '{}') ~ '^[0-9]+$'), 20)`;
+  const waiting = `(t.due_at IS NOT NULL AND t.due_at - make_interval(mins => ${lead}) > now())`;
+  const courses = await query(
     `WITH acc AS (
        SELECT account_id, (value #>> '{}')::int AS mins FROM settings
        WHERE key = 'course_auto_fire_min' AND (value #>> '{}') ~ '^[0-9]+$' AND (value #>> '{}')::int > 0)
-     UPDATE units u SET fired_at = now() FROM acc
-     WHERE u.account_id = acc.account_id AND u.fired_at IS NULL AND u.status = 'new'
+     UPDATE units u SET fired_at = now() FROM acc, transactions t
+     WHERE u.account_id = acc.account_id AND t.id = u.transaction_id AND u.fired_at IS NULL AND u.status = 'new' AND NOT ${waiting}
        AND u.course = (SELECT min(h.course) FROM units h WHERE h.transaction_id = u.transaction_id AND h.fired_at IS NULL AND h.status = 'new')
        AND NOT EXISTS (SELECT 1 FROM units p WHERE p.transaction_id = u.transaction_id AND p.course < u.course AND p.status IN ('new', 'taken'))
        AND COALESCE((SELECT max(p.ready_at) FROM units p WHERE p.transaction_id = u.transaction_id AND p.course < u.course AND p.status = 'ready'), u.created_at)
            < now() - make_interval(mins => acc.mins)
      RETURNING u.account_id`);
-  return [...new Set(rows.map((r) => r.account_id))];
+  const preorders = await query(
+    `UPDATE units u SET fired_at = now() FROM transactions t
+     WHERE t.id = u.transaction_id AND u.fired_at IS NULL AND u.status = 'new' AND t.due_at IS NOT NULL
+       AND t.due_at - make_interval(mins => ${lead}) <= now()
+       AND u.course = (SELECT min(h.course) FROM units h WHERE h.transaction_id = u.transaction_id AND h.status <> 'cancelled')
+       AND NOT EXISTS (SELECT 1 FROM units f WHERE f.transaction_id = u.transaction_id AND f.fired_at IS NOT NULL AND f.status <> 'cancelled')
+     RETURNING u.account_id`);
+  return [...new Set([...courses.rows, ...preorders.rows].map((r) => r.account_id))];
+}
+
+// Move a portion to another station (the bar is swamped, the kitchen takes the lemonade).
+export async function transferUnit({ accountId, unitId, stationId, deviceId = null }) {
+  return tx(async (c) => {
+    const st = (await c.query(`SELECT id, name FROM stations WHERE id = $1 AND account_id = $2 AND active AND kind = 'prep'`, [stationId, accountId])).rows[0];
+    if (!st) throw new ActionError('Станция не найдена', 404);
+    const { rows } = await c.query(
+      `UPDATE units SET station_id = $3 WHERE id = $1 AND account_id = $2 AND status IN ('new', 'taken') RETURNING id, name, transaction_id`,
+      [unitId, accountId, st.id]);
+    if (!rows[0]) throw new ActionError('Порция уже готова или отменена', 409);
+    const posterId = (await c.query('SELECT poster_transaction_id FROM transactions WHERE id = $1', [rows[0].transaction_id])).rows[0]?.poster_transaction_id;
+    await audit(c, { accountId, actor: 'screen', deviceId, action: 'unit_transferred', unitId: rows[0].id, transactionId: posterId, details: { to: st.name } });
+    return { ok: true, station: st.name };
+  });
 }
 
 // Orders whose every portion is ready since a moment: the register tells the waiter.

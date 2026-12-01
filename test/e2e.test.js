@@ -485,6 +485,41 @@ test('screen: batch mode shows one row per item across orders; "Made 1" readies 
   await page.close();
 });
 
+test('screen: preorders lane with «start now», guest headers, split mode, hold-to-transfer', async () => {
+  const v = await setupVenue('restaurant');
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'off' } });
+  const page = await openScreen(v, 'Бар');
+  // a delivery due in 2 hours
+  const pre = v.fake.open({ table: '40' }); v.fake.add(pre, 10, 1);
+  const raw = v.fake.transactions.get(String(pre)); raw.service_mode = '3';
+  raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now()), value_text: { deliveryTime: String(Date.now() + 120 * 60000) } });
+  // a table with numbered guests
+  const g = v.fake.open({ table: '41' }); v.fake.add(g, 10, 1); v.fake.add(g, 11, 1);
+  await v.engine.pollOpen();
+  await s.db.query(`UPDATE units SET guest_number = CASE WHEN name = 'Мохито' THEN 1 ELSE 2 END WHERE transaction_id = (SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2)`, [g, v.acc.id]);
+  await page.waitForSelector('#preLane .pre-row');
+  assert.match(await page.textContent('#preLane'), /Предзаказы · 1.*Стол 40.*старт/s);
+  assert.equal(await page.locator('.ticket').count(), 1, 'the preorder is not among the cards');
+  await page.reload(); await page.waitForSelector('.guest-head');
+  assert.deepEqual(await page.locator('.guest-head').allTextContents(), ['Гость 1', 'Гость 2']);
+  // start the preorder now
+  await page.click('#preLane [data-start]'); await page.click('#confirmYes');
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2, null, { timeout: 5000 });
+  // hold a row: the station picker offers the kitchen; the portion moves there
+  await page.locator('.ticket .unit').first().dispatchEvent('pointerdown');
+  await page.waitForSelector('#picker:not(.hidden)', { timeout: 3000 });
+  assert.match(await page.textContent('#pickGrid'), /Кухня/);
+  await page.click('#pickGrid button');
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units u JOIN stations st ON st.id = u.station_id WHERE u.account_id = $1 AND st.name = 'Кухня'`, [v.acc.id])).rows[0].n === 1, { timeout: 5000 });
+  // split mode: cards on the left, batch rows on the right
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { mode: 'split' } } });
+  await page.waitForSelector('.board.split .split-right .batch', { timeout: 10000 });
+  assert.ok(await page.locator('.split-left .ticket').count() >= 1);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('phone: no horizontal scrolling, one column', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар', { width: 375, height: 740 });

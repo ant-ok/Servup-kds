@@ -176,7 +176,56 @@ export async function anomalies(q) {
   return { removed, unfinished, intercepted, corrections };
 }
 
-export const REPORTS = { makers, sellers, runners, stations, products, details, anomalies };
+// Speed of service by hour of the day (venue time): how many portions, how long
+// the guest waited, and the share within the venue's target.
+export async function hourly(q) {
+  const p = await period(q);
+  const s = await getSettings(q.accountId);
+  const target = Number(s.target_minutes ?? 0) || null;
+  const { rows } = await query(
+    `SELECT extract(hour FROM COALESCE(u.fired_at, u.created_at) AT TIME ZONE $6)::int AS hour,
+        count(*) FILTER (WHERE ${CREDITED})                                                                       AS portions,
+        count(DISTINCT u.transaction_id)                                                                          AS checks,
+        round(avg(extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) FILTER (WHERE ${CREDITED}))   AS avg_total_sec,
+        round(percentile_cont(0.9) WITHIN GROUP (ORDER BY extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) FILTER (WHERE ${CREDITED})) AS p90_total_sec,
+        CASE WHEN $7::int IS NULL THEN NULL ELSE round(100.0 * count(*) FILTER (WHERE ${CREDITED} AND u.ready_at - COALESCE(u.fired_at, u.created_at) <= make_interval(mins => $7))
+             / NULLIF(count(*) FILTER (WHERE ${CREDITED}), 0)) END                                                  AS within_target_pct
+     FROM units u
+     WHERE u.account_id = $1 AND u.ready_at >= $2 AND u.ready_at < $3 AND ($5::int IS NULL OR u.station_id = $5)
+     GROUP BY 1 ORDER BY 1`, [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId), venueTimeZone(s), target]);
+  return rows.map((r) => ({ ...r, target_minutes: target }));
+}
+
+// Prep list: for one weekday, how many portions of each item usually go out by
+// each hour, averaged over the weeks in the period (default: the last 8 weeks).
+export async function prep(q) {
+  const s = await getSettings(q.accountId);
+  const tz = venueTimeZone(s);
+  const wd = q.weekday === undefined || q.weekday === '' ? null : Number(q.weekday);
+  if (wd !== null && !(Number.isInteger(wd) && wd >= 0 && wd <= 6)) throw Object.assign(new Error('weekday: 0 (воскресенье) … 6'), { status: 400 });
+  const p = await period({ accountId: q.accountId, from: q.from ?? new Date(Date.now() - 56 * 86400e3).toISOString().slice(0, 10), to: q.to ?? new Date().toISOString().slice(0, 10) });
+  const { rows } = await query(
+    `WITH made AS (
+       SELECT u.name, u.poster_product_id AS product_id, s.name AS station,
+              (COALESCE(u.fired_at, u.created_at) AT TIME ZONE $4) AS lt
+       FROM units u LEFT JOIN stations s ON s.id = u.station_id
+       WHERE u.account_id = $1 AND u.status = 'ready' AND u.ready_at >= $2 AND u.ready_at < $3 AND ($6::int IS NULL OR u.station_id = $6)),
+     days AS (SELECT count(DISTINCT lt::date) AS n FROM made WHERE $5::int IS NULL OR extract(dow FROM lt)::int = $5)
+     SELECT name, product_id, station, extract(hour FROM lt)::int AS hour, count(*)::int AS portions, (SELECT n FROM days)::int AS days
+     FROM made WHERE $5::int IS NULL OR extract(dow FROM lt)::int = $5
+     GROUP BY 1, 2, 3, 4 ORDER BY 1, 4`, [q.accountId, p.a, p.b, tz, wd, station(q.stationId)]);
+  const items = new Map();
+  for (const r of rows) {
+    const it = items.get(r.name) ?? { name: r.name, product_id: r.product_id, station: r.station, days: r.days, total: 0, by_hour: {} };
+    const avg = r.days ? r.portions / r.days : 0;
+    it.by_hour[r.hour] = Math.round(avg * 10) / 10;
+    it.total += avg;
+    items.set(r.name, it);
+  }
+  return [...items.values()].map((it) => ({ ...it, total: Math.round(it.total * 10) / 10 })).sort((a, b) => b.total - a.total);
+}
+
+export const REPORTS = { makers, sellers, runners, stations, products, details, anomalies, hourly, prep };
 
 // CSV for Excel in Russian locale: ';' separator and a BOM so Cyrillic opens correctly.
 export function toCsv(rows, columns, timeZone = config.timezone) {
