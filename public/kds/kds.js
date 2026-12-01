@@ -579,11 +579,13 @@ function renderBatches(active, board = $('board')) {
   for (const tk of active) {
     for (const u of tk.units) {
       if (!isActive(u)) continue;
-      const r = rows.get(u.item_key) ?? { key: u.item_key, name: u.name, modifiers: u.modifiers, product_id: u.product_id, units: [], tickets: new Map(), oldest: u.created_at };
+      // a portion with a guest's note is its own row: the note must not read as the whole batch's
+      const key = u.note ? `${u.item_key}|${u.note}` : u.item_key;
+      const r = rows.get(key) ?? { key, name: u.name, modifiers: u.modifiers, product_id: u.product_id, units: [], tickets: new Map(), oldest: u.created_at };
       r.units.push(u);
       r.tickets.set(tk.id, { title: ticketTitle(tk), n: (r.tickets.get(tk.id)?.n ?? 0) + 1, rush: tk.rush });
       if (u.created_at < r.oldest) r.oldest = u.created_at;
-      rows.set(u.item_key, r);
+      rows.set(key, r);
     }
   }
   const hasRush = (r) => [...r.tickets.values()].some((x) => x.rush);
@@ -602,7 +604,7 @@ function renderBatches(active, board = $('board')) {
     row.className = `batch${rush ? ' rush' : ''}`;
     row.dataset.created = r.oldest;
     row.innerHTML = `<div class="b-n">${units.length}</div>
-      <div class="b-body"><div class="b-name">${esc(r.name)}${r.modifiers ? `<span class="mod">${esc(r.modifiers)}</span>` : ''}</div>
+      <div class="b-body"><div class="b-name">${esc(r.name)}</div>${(() => { const lines = addonsOf(units[0]).map(modLine).join(''); const notes = noteLine(units[0]); return lines || notes ? `<div class="mods">${lines}${notes}</div>` : ''; })()}
         <div class="b-for">${rush ? `<span class="badge rush">${t('rush')}</span> ` : ''}${esc(t('batchFor', { list: [...r.tickets.values()].map((x) => `${x.title}${x.n > 1 ? ` ×${x.n}` : ''}`).join(', ') }))}</div></div>
       <span class="timer"></span>
       <div class="b-act"><button class="one">${esc(t('batchOne'))}</button>${units.length > 1 ? `<button class="all secondary">${esc(t('batchAll', { n: units.length }))}</button>` : ''}</div>`;
@@ -718,14 +720,28 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // Comments that must not be missed.
 const ALERT = /аллерг|allerg|непереносим|без глютен|без лактоз|орех/i;
-// A line's add-ons as chips, one each, "without" in red; the guest's note on its own
-// line, red when it is about an allergy. Older rows carry only the joined text.
-const MINUS = /^\s*(без|-|no |without|ilma|fără)/i;
-function modChips(u) {
-  const addons = Array.isArray(u.addons) ? u.addons : u.modifiers && !u.note ? [u.modifiers] : [];
-  const chips = addons.map((m) => `<span class="mod${MINUS.test(m) ? ' minus' : ''}">${esc(m)}</span>`).join('');
-  const note = u.note ? `<span class="note${ALERT.test(u.note) ? ' alert' : ''}">${esc(u.note)}</span>` : '';
-  return chips || note ? `<span class="mods">${chips}${note}</span>` : '';
+// A line's add-ons, one per line under the dish, read top to bottom like a checklist:
+// "+ Cheddar ×2" for an addition, "− WITHOUT ONION" in red for a removal. The guest's
+// note comes last on its own line, red when it is about an allergy. The pass gets the
+// short form: one grey line, what is on the plate. Older rows carry only the joined text.
+const MINUS = /^\s*(без|-|−|no |not |without|ilma|fără|ei )/i;
+const hiddenMod = (m) => (state.settings.hideModifiers ?? []).includes(m.replace(/\s*×\d+$/, '').trim().toLowerCase());
+const addonsOf = (u) => (Array.isArray(u.addons) ? u.addons : u.modifiers && !u.note ? [u.modifiers] : []).filter((m) => !hiddenMod(m));
+function modLine(m) {
+  const [, name, qty] = m.match(/^(.*?)(?:\s*×(\d+))?$/s);
+  const minus = MINUS.test(name);
+  return `<span class="mod${minus ? ' minus' : ''}"><i>${minus ? '−' : '+'}</i>${esc(name.replace(/^\s*[-−]\s*/, ''))}${qty ? `<b>×${qty}</b>` : ''}</span>`;
+}
+const noteLine = (u) => (u.note ? `<span class="note${ALERT.test(u.note) ? ' alert' : ''}">${esc(u.note)}</span>` : '');
+function modChips(u, expo = false) {
+  const addons = addonsOf(u);
+  if (expo) {
+    const short = addons.length ? `<span class="mods short">${addons.map((m) => `<span${MINUS.test(m) ? ' class="minus"' : ''}>${esc(m)}</span>`).join(', ')}</span>` : '';
+    return short + noteLine(u);
+  }
+  const lines = addons.map(modLine).join('');
+  const note = noteLine(u);
+  return lines || note ? `<span class="mods">${lines}${note}</span>` : '';
 }
 
 function groupUnits(list) {
@@ -752,7 +768,7 @@ function unitRow(group, { expo }) {
   const qty = '';
   const count = n > 1 ? `<span class="count">${n}×</span>` : '';
   const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
-  const mod = modChips(u);
+  const mod = modChips(u, expo);
   // "norm" mode shows the per-portion timer against the norm; "guest" mode keeps one number on the card.
   const timer = u.status === 'taken' && u.taken_at && state.station.display?.wait_display === 'norm'
     ? `<span class="rtimer" data-taken="${esc(u.taken_at)}" data-norm="${u.norm_seconds ?? ''}"></span>` : '';
