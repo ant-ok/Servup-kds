@@ -854,6 +854,9 @@ views.settings = async () => {
     ${section('Срочные заказы', 'Срочный заказ встаёт первым на всех станциях с красной меткой.', `
       ${field('Слова в комментарии к чеку', `<input id="rushWords" value="${esc(st.rush_words ?? 'срочно, rush, vip, kiire, urgent')}">`, 'Через запятую. Официант пишет слово в комментарий к чеку, и заказ становится срочным. Ещё срочность ставится кнопкой в кассе (окно «Готовность») и удержанием шапки карточки на экране.')}
     `)}
+    ${section('Добавки', 'Добавки идут столбиком под блюдом: «+ Cheddar», «− БЕЗ ЛУКА». Варианты по умолчанию из Poster («обычная порция», «стандарт») только шумят.', `
+      ${field('Не показывать на экране', `<input id="hideMods" value="${esc(st.hide_modifiers ?? '')}">`, 'Через запятую. Добавка с таким названием не показывается. Регистр не важен.')}
+    `)}
     ${section('Время и цвета карточек', 'Сколько ждёт гость от первой позиции в чеке.', `
       ${field('Жёлтая через, мин', `<input type="number" id="warn" min="1" value="${st.warn_minutes}">`, 'Карточка желтеет: заказ ждёт дольше обычного.')}
       ${field('Красная через, мин', `<input type="number" id="crit" min="1" value="${st.critical_minutes}">`, 'Карточка краснеет и уходит в начало, если так настроена станция.')}
@@ -883,7 +886,7 @@ views.settings = async () => {
       release_mode: c.querySelector('#release').value, quick_service: c.querySelector('#quick').value === '1',
       round_merge_sec: Number(c.querySelector('#merge').value),
       courses: Object.fromEntries([...c.querySelectorAll('[data-course]')].map((el) => [el.dataset.course, Number(el.value)])),
-      course_auto_fire_min: Number(c.querySelector('#autoFire').value), rush_words: c.querySelector('#rushWords').value.trim(),
+      course_auto_fire_min: Number(c.querySelector('#autoFire').value), rush_words: c.querySelector('#rushWords').value.trim(), hide_modifiers: c.querySelector('#hideMods').value.trim(),
       preorder_lead_min: Number(c.querySelector('#preLead').value), preorder_min_ahead: Number(c.querySelector('#preAhead').value), pass_alert_min: Number(c.querySelector('#passAlert').value), target_minutes: Number(c.querySelector('#target').value),
     } });
     const pwd = c.querySelector('#pwd').value;

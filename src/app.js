@@ -328,7 +328,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       venueName: req.account?.name ?? (await query('SELECT name FROM accounts WHERE id = $1', [req.device.account_id])).rows[0]?.name ?? null,
       settings: { warnMinutes: Number(s.warn_minutes), criticalMinutes: Number(s.critical_minutes),
         undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
-        accounting: s.accounting === 'off' ? 'off' : 'staff', preorderLeadMin: Number(s.preorder_lead_min ?? 20), passAlertMin: Number(s.pass_alert_min ?? 5) },
+        accounting: s.accounting === 'off' ? 'off' : 'staff', preorderLeadMin: Number(s.preorder_lead_min ?? 20), passAlertMin: Number(s.pass_alert_min ?? 5),
+        hideModifiers: String(s.hide_modifiers ?? DEFAULT_SETTINGS.hide_modifiers).split(',').map((w) => w.trim().toLowerCase()).filter(Boolean) },
       // Prep stations this screen may hand a portion to.
       stations: (await query(
         `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep' AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) ORDER BY sort, id`,
@@ -837,7 +838,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'preorder_lead_min', 'preorder_min_ahead', 'pass_alert_min', 'target_minutes'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'hide_modifiers', 'preorder_lead_min', 'preorder_min_ahead', 'pass_alert_min', 'target_minutes'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -889,6 +890,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       req.body.course_auto_fire_min = Math.round(n);
     }
     if (req.body?.rush_words !== undefined) req.body.rush_words = String(req.body.rush_words).slice(0, 200);
+    if (req.body?.hide_modifiers !== undefined) req.body.hide_modifiers = String(req.body.hide_modifiers).slice(0, 500);
     for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['preorder_min_ahead', 1440, 'Предзаказ: срок дальше чем 0–1440 минут'], ['pass_alert_min', 60, 'Ждёт выдачи: 0–60 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
       if (req.body?.[k] === undefined) continue;
       const n = Number(req.body[k]);
