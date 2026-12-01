@@ -99,6 +99,27 @@ export function dueTime(t, history, timeZone = config.timezone) {
   return due;
 }
 
+// Online orders arrive with a comment Poster's integrations write for them:
+// "11:33 Bolt / Freddie T. Bolt integration", "PREORDER 18:19 Bolt / Kristina K.",
+// "17:19 App_mobile / Andrei Rõbin". The source and the guest are read out of it;
+// a PREORDER time is the due time when the check carries none of its own.
+const SOURCE_RE = /^\s*(PREORDER\s+)?(\d{1,2}):(\d{2})\s+([^/]+?)\s*\/\s*(.+?)\s*$/i;
+export function orderSource(comment) {
+  const m = SOURCE_RE.exec(String(comment ?? ''));
+  if (!m) return null;
+  const client = m[5].replace(/\s+(bolt|wolt|glovo|foodora|fudy)\s+integration\.?$/i, '').trim();
+  return { source: m[4].trim(), client: client || null, preorder: !!m[1], time: `${m[2].padStart(2, '0')}:${m[3]}` };
+}
+// "PREORDER 18:19 …" → that wall-clock time on the day the check opened (the next day when it is already past).
+export function preorderFromComment(comment, openedAt, timeZone = config.timezone) {
+  const src = orderSource(comment);
+  if (!src?.preorder || !openedAt) return null;
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(openedAt);
+  let due = parseDate(`${day} ${src.time}:00`, timeZone);
+  if (due && due < openedAt) due = new Date(due.getTime() + 86400e3);
+  return due;
+}
+
 export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
   const history = normalizeHistory(t, timeZone);
   return {
@@ -121,7 +142,7 @@ export function normalizeTransaction(t, { timeZone = config.timezone } = {}) {
     // How many times the waiter pressed "send to workshop"; null = unknown.
     sentCount: history ? history.filter((h) => h.type === 'sendtokitchen').length : null,
     serviceMode: int(first(t, 'service_mode')),
-    dueAt: dueTime(t, history, timeZone),
+    dueAt: dueTime(t, history, timeZone) ?? preorderFromComment(first(t, 'transaction_comment', 'comment'), parseDate(first(t, 'date_start', 'date_create'), timeZone), timeZone),
     raw: t,
   };
 }

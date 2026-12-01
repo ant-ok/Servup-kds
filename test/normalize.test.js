@@ -234,3 +234,18 @@ test('POS adapters: Poster is registered; an unknown POS is refused', async () =
   assert.equal(posLabel('poster'), 'Poster');
   assert.throws(() => posAdapter('square'), /Неизвестная касса/);
 });
+
+test('orderSource: the integration comment gives the source, the guest and a PREORDER time', () => {
+  assert.deepEqual(n.orderSource('11:33 Bolt / Freddie T. Bolt integration'), { source: 'Bolt', client: 'Freddie T.', preorder: false, time: '11:33' });
+  assert.deepEqual(n.orderSource('PREORDER 18:19 Bolt / Kristina K. Bolt integration'), { source: 'Bolt', client: 'Kristina K.', preorder: true, time: '18:19' });
+  assert.deepEqual(n.orderSource('17:19 App_mobile / Andrei Rõbin'), { source: 'App_mobile', client: 'Andrei Rõbin', preorder: false, time: '17:19' });
+  assert.equal(n.orderSource('Аллергия на орехи'), null);
+  assert.equal(n.orderSource(''), null);
+  // a PREORDER time becomes the due time on the day the check opened, in the venue's zone
+  const opened = n.parseDate('2026-11-29 12:00:00', 'Europe/Tallinn');
+  assert.equal(n.preorderFromComment('PREORDER 18:19 Bolt / K.', opened, 'Europe/Tallinn').toISOString(), '2026-11-29T16:19:00.000Z');
+  assert.equal(n.preorderFromComment('PREORDER 00:30 Bolt / K.', opened, 'Europe/Tallinn').toISOString(), '2026-11-29T22:30:00.000Z', 'past midnight: the next day');
+  assert.equal(n.preorderFromComment('11:33 Bolt / K.', opened, 'Europe/Tallinn'), null, 'an order time is not a due time');
+  const tx = n.normalizeTransaction({ transaction_id: '9', date_start: '2026-11-29 12:00:00', service_mode: '2', transaction_comment: 'PREORDER 18:19 Bolt / K.', products: [] }, { timeZone: 'Europe/Tallinn' });
+  assert.equal(tx.dueAt.toISOString(), '2026-11-29T16:19:00.000Z', 'no delivery info in the history: the comment time is the due time');
+});

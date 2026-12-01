@@ -577,7 +577,8 @@ function renderPreLane(pre) {
   const lead = Number(state.settings.preorderLeadMin ?? 20) * 60000;
   lane.innerHTML = `<h3>${esc(t('preorders'))} · ${pre.length}</h3>` + [...pre].sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).map((tk) => {
     const n = tk.units.filter(isHeld).length;
-    return `<div class="pre-row" data-id="${tk.id}"><b>${esc(t('due', { t: hhmm(tk.due_at) }))}</b><span>${esc(ticketTitle(tk))}${tk.rush ? ` <span class="badge rush">${t('rush')}</span>` : ''} · ${esc(t('itemsN', { n }))}</span>
+    const who = tk.aggregator ? `${logoFor(tk.aggregator)} ${tk.aggregator.client ? esc(tk.aggregator.client) + ' · ' : ''}` : '';
+    return `<div class="pre-row" data-id="${tk.id}"><b>${esc(t('due', { t: hhmm(tk.due_at) }))}</b><span>${who}${esc(ticketTitle(tk))}${tk.rush ? ` <span class="badge rush">${t('rush')}</span>` : ''} · ${esc(t('itemsN', { n }))}</span>
       <span class="muted">${esc(t('startsAt', { t: hhmm(new Date(new Date(tk.due_at) - lead).toISOString()) }))}</span><button data-start="${tk.id}">${esc(t('startNowBtn'))}</button></div>`;
   }).join('');
   lane.querySelectorAll('[data-start]').forEach((b) => {
@@ -736,6 +737,35 @@ function aggBadge(a) {
   const ink = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#0A0D12' : '#FFFFFF';
   return `<span class="badge agg" style="background:${a.color};border-color:${a.color};color:${ink}">${esc(a.name)}</span>`;
 }
+// Wordmark badges for the delivery services and the venue's own site or app, drawn
+// inline so they show with no internet. Chosen by the rule's name.
+const LOGO_INK = { glovo: '#1B1B1B' };
+function logoFor(a) {
+  if (!a) return '';
+  const n = String(a.name).toLowerCase();
+  const key = ['wolt', 'bolt', 'glovo', 'foodora', 'fudy'].find((k) => n.includes(k)) || (/app|сайт|site|web|онлайн|online/.test(n) ? 'app' : null);
+  if (!key) return '';
+  const color = /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : '#4C8DFF';
+  const ink = LOGO_INK[key] ?? '#FFFFFF';
+  const word = { wolt: 'wolt', bolt: 'bolt', glovo: 'glovo', foodora: 'foodora', fudy: 'fudy', app: 'APP' }[key];
+  const w = key === 'foodora' ? 92 : key === 'app' ? 64 : 68;
+  const phone = key === 'app' ? `<rect x="9" y="5" width="11" height="18" rx="2.5" fill="none" stroke="${ink}" stroke-width="2"/><circle cx="14.5" cy="20" r="1.2" fill="${ink}"/>` : '';
+  const x = key === 'app' ? 26 : 8;
+  return `<svg class="logo" viewBox="0 0 ${w} 28" aria-label="${esc(a.name)}"><rect width="${w}" height="28" rx="7" fill="${color}"/>${phone}<text x="${x}" y="20" font-family="system-ui, Arial, sans-serif" font-weight="800" font-size="${key === 'app' ? 15 : 18}" letter-spacing="-.5" fill="${ink}">${word}</text></svg>`;
+}
+// The source strip under the header: logo, service name, the guest, the due time.
+function sourceStrip(tk) {
+  const a = tk.aggregator;
+  if (!a) return '';
+  const due = tk.due_at ? `<span class="due">${esc(t('due', { t: hhmm(tk.due_at) }))}</span>` : '';
+  return `<div class="src" style="--c:${esc(a.color)}">${logoFor(a) || `<span class="badge agg" style="background:${esc(a.color)};border-color:${esc(a.color)}">${esc(a.name)}</span>`}<b>${esc(a.name)}</b>${a.client ? `<span class="client">${esc(a.client)}</span>` : ''}${due}</div>`;
+}
+// A comment that is only the integration's "11:33 Bolt / Name" line is shown as the strip, not twice.
+const SOURCE_LINE = /^\s*(PREORDER\s+)?\d{1,2}:\d{2}\s+[^/]+?\s*\/\s*.+?\s*$/i;
+const commentHtml = (tk) => {
+  if (!tk.comment || (tk.aggregator?.source && SOURCE_LINE.test(tk.comment))) return '';
+  return `<div class="comment${ALERT.test(tk.comment) ? ' alert' : ''}">${ALERT.test(tk.comment) ? '⚠ ' : ''}${esc(tk.comment)}</div>`;
+};
 const orderNo = (t) => String(Number(t.transaction_id) % 1000).padStart(3, '0');
 function ticketTitle(tk) {
   if (state.quickService) return t('order', { n: orderNo(tk) });
@@ -843,7 +873,8 @@ function showDoneCard(tk) {
       <div class="t-row"><span class="table">${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${aggBadge(tk.aggregator)}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}</span>
         <span class="timer">${esc(t('doneIn', { t: fmt(Math.max(0, (new Date(tk.done_at ?? tk.created_at) - new Date(tk.created_at)) / 1000)) }))}</span></div>
       <div class="meta">${meta}</div></div>
-    ${tk.comment ? `<div class="comment${ALERT.test(tk.comment) ? ' alert' : ''}">${ALERT.test(tk.comment) ? '⚠ ' : ''}${esc(tk.comment)}</div>` : ''}
+    ${sourceStrip(tk)}
+    ${commentHtml(tk)}
     <ul class="units"></ul>`;
   const ul = art.querySelector('ul');
   const grouped = new Map();
@@ -943,7 +974,8 @@ function render() {
     const metaBits = [
       state.quickService && tk.table_name ? esc(t('table', { t: tk.table_name })) : null,
       !tk.aggregator && svc && (state.quickService || Number(tk.service_mode) > 1) ? `<span class="badge svc s${tk.service_mode}">${esc(svc)}</span>` : null,
-      tk.waiter_name ? `<span class="waiter">${esc(tk.waiter_name)}</span>` : null,
+      tk.aggregator ? null : tk.waiter_name ? `<span class="waiter">${esc(tk.waiter_name)}</span>` : null,
+      !tk.aggregator && tk.client_name ? esc(tk.client_name) : null,
       !state.quickService && tk.guests ? esc(t('guests', { n: tk.guests })) : null,
       expo ? esc(t('readyOf', { a: readyCnt, b: live.length })) : null,
     ].filter(Boolean);
@@ -951,11 +983,12 @@ function render() {
       !state.quickService && tk.check_status === 2 ? esc(t('paid')) : null].filter(Boolean);
     card.innerHTML = `
       <div class="t-head">
-        <div class="t-row"><span class="table"><span class="idx"></span>${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${aggBadge(tk.aggregator)}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
+        <div class="t-row"><span class="table"><span class="idx"></span>${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
           <span class="timer"></span></div>
         ${metaBits.length ? `<div class="meta">${metaBits.join('<span class="sep">·</span>')}</div>` : ''}
       </div>
-      ${tk.comment ? `<div class="comment${ALERT.test(tk.comment) ? ' alert' : ''}">${ALERT.test(tk.comment) ? '⚠ ' : ''}${esc(tk.comment)}</div>` : ''}
+      ${sourceStrip(tk)}
+      ${commentHtml(tk)}
       <ul class="units"></ul>
       <div class="t-actions"></div>
       <div class="t-foot">${footBits.join(' · ')}</div>`;

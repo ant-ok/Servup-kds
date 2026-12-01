@@ -690,7 +690,7 @@ test('delivery services: badge on the kitchen card and on the pickup TV; rules a
   assert.equal(tv.tags[String(wolt % 1000).padStart(3, '0')].name, 'Wolt');
   assert.equal(Object.keys(tv.tags).length, 2);
 
-  assert.equal((await v.admin('/api/admin/settings')).data.aggregators.length, 3, 'defaults are shown in the admin');
+  assert.equal((await v.admin('/api/admin/settings')).data.aggregators.length, 6, 'defaults are shown in the admin');
   assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { aggregators: [{ name: 'X', match: 'x', color: 'red' }] } })).status, 400);
   assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { aggregators: [{ name: '', match: 'x', color: '#000000' }] } })).status, 400);
   await v.admin('/api/admin/settings', { method: 'PUT', body: { aggregators: [{ name: 'Своя доставка', match: 'bolt', color: '#123456' }] } });
