@@ -251,7 +251,7 @@ const TICKET_FIELDS = `tk.id, tk.round, tk.created_at, tk.served_at, tk.served_b
 async function unitsFor(ticketIds, stationId) {
   if (!ticketIds.length) return [];
   return (await query(
-    `SELECT u.id, u.ticket_id, u.station_id, s.name AS station_name, u.item_key, u.name, u.modifiers, u.qty, u.status,
+    `SELECT u.id, u.ticket_id, u.station_id, s.name AS station_name, u.item_key, u.name, u.modifiers, u.addons, u.note, u.qty, u.status,
             u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.cancel_ack, u.made_then_removed, u.course, u.fired_at, u.guest_number,
             u.taken_by, tb.name AS taken_by_name, u.ready_by, rb.name AS ready_by_name,
             u.poster_product_id AS product_id, COALESCE(pi.norm_seconds, pr.cooking_seconds) AS norm_seconds,

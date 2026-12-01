@@ -250,18 +250,21 @@ export function normalizeRecipe(p) {
 
 // Display name of a check line's modifiers: a product variant id, or a dish's
 // JSON list [{"m": id, "a": count}].
-export function modifierName(product, modKey, fallback) {
-  if (!modKey || modKey === '0') return fallback ?? null;
+// The add-ons of a line, one name each: a product modification by its key, or
+// the dish modifications sent as [{m, a}]; the register's own name as a fallback.
+export function modifierList(product, modKey, fallback) {
+  if (!modKey || modKey === '0') return fallback ? [fallback] : [];
   const mods = product?.modifications ?? {};
-  if (mods[modKey]) return mods[modKey];
+  if (mods[modKey]) return [mods[modKey]];
   if (modKey.startsWith('[')) {
     try {
       const names = JSON.parse(modKey).map(({ m, a }) => {
         const name = mods[`d${m}`] ?? mods[String(m)];
         return name ? (Number(a) > 1 ? `${name} ×${a}` : name) : null;
       }).filter(Boolean);
-      if (names.length) return names.join(', ');
+      if (names.length) return names;
     } catch { /* not JSON */ }
   }
-  return fallback ?? null;
+  return fallback ? [fallback] : [];
 }
+export const modifierName = (product, modKey, fallback) => modifierList(product, modKey, fallback).join(', ') || null;

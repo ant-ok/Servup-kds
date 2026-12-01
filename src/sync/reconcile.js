@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import { config } from '../config.js';
 import { audit } from '../db.js';
-import { modifierName } from '../poster/normalize.js';
+import { modifierList } from '../poster/normalize.js';
 
 // The "send to workshop" count only matters in that release mode; elsewhere it
 // is left out so a check fetched with and without history hashes the same.
@@ -94,7 +94,9 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown, settings 
       productId: line.productId,
       stationId,
       name: product?.name ?? line.name ?? `Товар #${line.productId}`,
-      modifiers: [modifierName(product, line.modJson ?? line.modKey, line.modName), line.comment ?? line.histComment].filter(Boolean).join(' · ') || null,
+      addons: modifierList(product, line.modJson ?? line.modKey, line.modName),
+      note: line.comment ?? line.histComment ?? null,
+      modifiers: [modifierList(product, line.modJson ?? line.modKey, line.modName).join(', '), line.comment ?? line.histComment].filter(Boolean).join(' · ') || null,
       // the course the waiter picked on the register wins over the category map
       course: t.courses?.[line.productId] ?? courseOf(product, settings),
       guestNumber: line.guestNumber ?? null,
@@ -205,7 +207,8 @@ export async function reconcileTransaction(client, accountId, t, opts) {
     // An add-on or a note that reached the history after the line was punched: open portions take it.
     const stale = want ? have.filter((u) => (u.status === 'new' || u.status === 'taken') && (u.modifiers ?? null) !== (want.modifiers ?? null)) : [];
     if (stale.length) {
-      await client.query('UPDATE units SET modifiers = $2 WHERE id = ANY($1)', [stale.map((u) => u.id), want.modifiers]);
+      await client.query('UPDATE units SET modifiers = $2, addons = $3, note = $4 WHERE id = ANY($1)',
+        [stale.map((u) => u.id), want.modifiers, JSON.stringify(want.addons ?? []), want.note ?? null]);
       result.changed = true;
     }
     const diff = (want?.qtys.length ?? 0) - have.length;
@@ -278,9 +281,9 @@ export async function reconcileTransaction(client, accountId, t, opts) {
         u.stationId = Number(d.overflow_to);
       } else if (fire) openCounts.set(u.stationId, (openCounts.get(u.stationId) ?? 0) + 1);
       await client.query(
-        `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, course, fired_at, guest_number)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-        [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now, course, fire ? now : null, u.guestNumber ?? null],
+        `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, course, fired_at, guest_number, addons, note)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+        [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now, course, fire ? now : null, u.guestNumber ?? null, JSON.stringify(u.addons ?? []), u.note ?? null],
       );
     }
     await audit(client, { accountId, actor: 'poster', action: round === 1 && !merged ? 'order_received' : 'order_added', transactionId: t.id,
