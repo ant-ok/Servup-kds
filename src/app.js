@@ -153,6 +153,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const engine = acc && engines.get(acc.id);
     if (!engine || (!verified && strict)) return;
     engine.health.lastWebhookAt = new Date().toISOString();
+    engine.notePush();
     if (what.kind === 'transaction' && what.id) engine.enqueue(what.id);
     if (what.kind === 'catalog') engine.syncCatalog().catch((err) => engine.fail('catalog', err));
   });
@@ -443,6 +444,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     // Poster has not numbered yet: that one cannot be fetched by id, so the open checks are re-read.
     const list = ids((req.body?.ids ?? []).join?.(',') ?? req.body?.ids).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 1e11);
     if (engine) {
+      engine.notePush();
       for (const id of list.slice(0, 20)) engine.enqueue(id);
       if (!list.length) engine.pollOpen().catch((err) => engine.fail('pos event', err));
     }

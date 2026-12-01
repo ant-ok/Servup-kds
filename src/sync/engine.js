@@ -90,10 +90,20 @@ export class SyncEngine extends EventEmitter {
       }
       // A revoked token never heals by polling faster: probe every 10 minutes and say so once.
       const dead = this.health.tokenInvalid;
-      const delay = dead ? 10 * 60000 : (failures ? Math.min(ms * 2 ** failures, Math.max(ms, 60000)) : ms);
+      const delay = dead ? 10 * 60000 : (failures ? Math.min(ms * 2 ** failures, Math.max(ms, 60000)) : this.pace(name, ms));
       if (!this.stopped) this.timers[name] = setTimeout(tick, delay); // one timer per loop, never a growing list
     };
     this.timers[name] = setTimeout(tick, name === 'catalog' ? ms : Math.floor(Math.random() * Math.min(ms, 3000)));
+  }
+
+  // While the register app and the webhooks are delivering (something arrived in the
+  // last few minutes), the open-checks poll is only a backstop and slows down;
+  // a venue nobody pushes for keeps the fast poll.
+  notePush() { this.lastPushAt = Date.now(); }
+  pace(name, ms) {
+    if (name !== 'open') return ms;
+    const quiet = Date.now() - (this.lastPushAt ?? 0);
+    return quiet < config.sync.pushQuietMs ? Math.max(ms, config.sync.pollPushedMs) : ms;
   }
 
   fail(where, err) {

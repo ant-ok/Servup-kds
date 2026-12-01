@@ -75,6 +75,8 @@ export const config = {
 
   sync: {
     pollOpenMs: num('POLL_OPEN_MS', 4000),
+    pollPushedMs: num('POLL_PUSHED_MS', 20000),   // poll pace while the register / webhooks are pushing
+    pushQuietMs: num('PUSH_QUIET_MS', 3 * 60000), // ... for this long after the last push
     pollFullMs: num('POLL_FULL_MS', 60000),
     catalogMs: num('CATALOG_SYNC_MS', 10 * 60000),
     // Units are only created for checks opened within this window, so a first
