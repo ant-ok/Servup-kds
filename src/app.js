@@ -24,6 +24,7 @@ import { savePlatformSettings, describePlatformSettings } from './platformSettin
 import { uploadBundle } from '../pos-app/upload.mjs';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
 import { exchangeOAuthCode, exchangeManageCode } from './poster/client.js';
+import { sendKitchenMessage, clearStopItem, stopList, kitchenFeed } from './messages.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -326,7 +327,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       venueName: req.account?.name ?? (await query('SELECT name FROM accounts WHERE id = $1', [req.device.account_id])).rows[0]?.name ?? null,
       settings: { warnMinutes: Number(s.warn_minutes), criticalMinutes: Number(s.critical_minutes),
         undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
-        accounting: s.accounting === 'off' ? 'off' : 'staff', preorderLeadMin: Number(s.preorder_lead_min ?? 20) },
+        accounting: s.accounting === 'off' ? 'off' : 'staff', preorderLeadMin: Number(s.preorder_lead_min ?? 20), passAlertMin: Number(s.pass_alert_min ?? 5) },
       // Prep stations this screen may hand a portion to.
       stations: (await query(
         `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep' AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) ORDER BY sort, id`,
@@ -403,6 +404,20 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const r = await fireCourse({ accountId: req.device.account_id, transactionId: idOf(req.params.id), course: req.body?.course == null ? null : idOf(req.body.course, 'course'), actor: 'screen', deviceId: req.device.id });
     notify(req.device.account_id);
     res.json(r);
+  });
+  // The kitchen answers the waiter from a card: "+N min", "out of X", "ask the guest".
+  kds.post('/tickets/:id/message', async (req, res) => {
+    const b = req.body ?? {};
+    const r = await sendKitchenMessage({ accountId: req.device.account_id, ticketId: idOf(req.params.id, 'ticket'), kind: String(b.kind ?? ''),
+      minutes: b.minutes, unitId: b.unit_id == null ? null : idOf(b.unit_id, 'unit_id'), byName: b.by ? String(b.by).slice(0, 60) : req.device.name, deviceId: req.device.id });
+    notify(req.device.account_id);
+    res.json(r);
+  });
+  kds.get('/stop', async (req, res) => res.json({ stop: await stopList(req.device.account_id) }));
+  kds.post('/stop/:productId/clear', async (req, res) => {
+    await clearStopItem(req.device.account_id, idOf(req.params.productId, 'product'), req.body?.by ? String(req.body.by).slice(0, 60) : req.device.name);
+    notify(req.device.account_id);
+    res.json({ ok: true });
   });
   kds.post('/transactions/:id/rush', async (req, res) => {
     const r = await setRush({ accountId: req.device.account_id, transactionId: idOf(req.params.id), rush: req.body?.rush !== false, by: req.body?.by ? String(req.body.by).slice(0, 60) : null, deviceId: req.device.id });
@@ -513,7 +528,14 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   pos.get('/ready-events', async (req, res) => {
     const since = new Date(String(req.query.since ?? ''));
     const from = Number.isNaN(since.getTime()) ? new Date(Date.now() - 60000) : since;
-    res.json({ events: await readyEvents(req.device.account_id, { since: from, spotId: req.device.spot_id ?? null }), now: new Date().toISOString() });
+    const spotId = req.device.spot_id ?? null;
+    const feed = await kitchenFeed(req.device.account_id, { since: from, spotId });
+    res.json({ events: await readyEvents(req.device.account_id, { since: from, spotId }), ...feed, now: new Date().toISOString() });
+  });
+  pos.post('/stop/:productId/clear', async (req, res) => {
+    await clearStopItem(req.device.account_id, idOf(req.params.productId, 'product'), 'касса');
+    notify(req.device.account_id);
+    res.json({ ok: true });
   });
   pos.get('/screens', async (req, res) => res.json({ screens: await screensOf(req.device) }));
   pos.put('/screens/:id/workshops', async (req, res) => {
@@ -765,7 +787,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'preorder_lead_min', 'preorder_min_ahead', 'target_minutes'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'preorder_lead_min', 'preorder_min_ahead', 'pass_alert_min', 'target_minutes'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -817,7 +839,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       req.body.course_auto_fire_min = Math.round(n);
     }
     if (req.body?.rush_words !== undefined) req.body.rush_words = String(req.body.rush_words).slice(0, 200);
-    for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['preorder_min_ahead', 1440, 'Предзаказ: срок дальше чем 0–1440 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
+    for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['preorder_min_ahead', 1440, 'Предзаказ: срок дальше чем 0–1440 минут'], ['pass_alert_min', 60, 'Ждёт выдачи: 0–60 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
       if (req.body?.[k] === undefined) continue;
       const n = Number(req.body[k]);
       if (!Number.isFinite(n) || n < 0 || n > max) return res.status(400).json({ error: label });

@@ -27,7 +27,7 @@ const LANGS = {
     tookOther: 'Взял {name}. Отметить готовым от имени «{me}»?', back: 'Вернуть {what} в работу?', ready: 'Готово', allReady: 'Всё готово ({n})',
     served: 'Отдано', cancelledRemove: 'Позиции отменены — убрать', orderCancelled: 'Заказ отменён — убрать', took: 'взял: {name}', readyBy: 'готово: {name}', readyOf: 'готово {a}/{b}',
     cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'В работе', overdue: 'Просрочено',
-    next: 'Следующий', more: 'ещё {n} →', avgWait: 'ждут в среднем', oldest: 'дольше всех', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
+    next: 'Следующий', more: 'ещё {n} →', msgBtn: 'Официанту', msgTitle: 'Что передать официанту по {what}?', msgDelay: 'Будет позже на {n} мин', msgOut: 'Закончилось…', msgAsk: 'Уточнить у гостя', msgOutWhich: 'Что закончилось?', msgSent: 'Передано официанту', tagDelay: '+{n} мин', tagOut: 'нет: {p}', tagAsk: 'вопрос гостю', stop: 'Стоп', stopClearAsk: 'Вернуть «{p}» в продажу?', waitingPass: 'ждёт выдачи {t}', avgWait: 'ждут в среднем', oldest: 'дольше всех', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
     waitingSync: 'Ожидание синхронизации…', unsent: 'не отправлено: {n}', serveWho: 'Кто отдаёт {what}?', notReady: 'Ещё не готово: {list}. Всё равно отметить «отдано»?',
     touchSound: 'Коснитесь экрана, чтобы включить звук', undoLate: 'Время на отмену вышло — обратитесь к администратору', onlyOwner: 'Отметку поставил(а) {name}: вернуть в работу может только он(а)',
     notYours: 'Отметки здесь поставили не те, кто сейчас на смене', backBoard: 'Вернуть заказ {what} в работу?', backPass: 'Вернуть заказ {what} на раздачу?', backPassWho: 'Кто возвращает {what} на раздачу?',
@@ -46,7 +46,7 @@ const LANGS = {
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
     cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'Töös', overdue: 'Hilinenud',
-    next: 'Järgmine', more: 'veel {n} →', avgWait: 'ootavad keskmiselt', oldest: 'kõige kauem', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
+    next: 'Järgmine', more: 'veel {n} →', msgBtn: 'Kelnerile', msgTitle: 'Mida kelnerile {what} kohta öelda?', msgDelay: 'Hilineb {n} min', msgOut: 'Otsas…', msgAsk: 'Küsi külaliselt', msgOutWhich: 'Mis on otsas?', msgSent: 'Kelnerile edastatud', tagDelay: '+{n} min', tagOut: 'otsas: {p}', tagAsk: 'küsimus külalisele', stop: 'Stopp', stopClearAsk: 'Panna «{p}» tagasi müüki?', waitingPass: 'ootab väljastust {t}', avgWait: 'ootavad keskmiselt', oldest: 'kõige kauem', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
     waitingSync: 'Ootan sünkroonimist…', unsent: 'saatmata: {n}', serveWho: 'Kes väljastab {what}?', notReady: 'Pole veel valmis: {list}. Märkida ikkagi väljastatuks?',
     touchSound: 'Puuduta ekraani, et heli sisse lülitada', undoLate: 'Tühistamise aeg on läbi — pöördu administraatori poole', onlyOwner: 'Märke tegi {name}: tagasi saab võtta ainult tema',
     notYours: 'Märked tegid need, kes praegu vahetuses pole', backBoard: 'Panna tellimus {what} tagasi töösse?', backPass: 'Panna tellimus {what} tagasi väljastusse?', backPassWho: 'Kes paneb {what} tagasi väljastusse?',
@@ -65,7 +65,7 @@ const LANGS = {
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
     cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'In progress', overdue: 'Overdue',
-    next: 'Next', more: '{n} more →', avgWait: 'avg wait', oldest: 'longest', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
+    next: 'Next', more: '{n} more →', msgBtn: 'To waiter', msgTitle: 'What to tell the waiter about {what}?', msgDelay: '{n} min late', msgOut: 'Out of…', msgAsk: 'Ask the guest', msgOutWhich: 'What is out?', msgSent: 'Sent to the waiter', tagDelay: '+{n} min', tagOut: 'out: {p}', tagAsk: 'ask guest', stop: 'Stop', stopClearAsk: 'Put «{p}» back on sale?', waitingPass: 'on the pass {t}', avgWait: 'avg wait', oldest: 'longest', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
     waitingSync: 'Waiting for sync…', unsent: 'unsent: {n}', serveWho: 'Who serves {what}?', notReady: 'Not ready yet: {list}. Mark as served anyway?',
     touchSound: 'Touch the screen to enable sound', undoLate: 'Undo window has passed — ask a manager', onlyOwner: 'Marked by {name}: only they can undo it',
     notYours: 'These marks belong to people not on shift here', backBoard: 'Put order {what} back in progress?', backPass: 'Put order {what} back on the pass?', backPassWho: 'Who puts {what} back on the pass?',
@@ -84,7 +84,7 @@ const LANGS = {
     tookOther: '{name} a luat. Marchez gata în numele «{me}»?', back: 'Readuc {what} în lucru?', ready: 'Gata', allReady: 'Totul gata ({n})',
     served: 'Servit', cancelledRemove: 'Poziții anulate — elimină', orderCancelled: 'Comandă anulată — elimină', took: 'a luat: {name}', readyBy: 'gata: {name}', readyOf: 'gata {a}/{b}',
     cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'În lucru', overdue: 'Întârziat',
-    next: 'Următorul', more: 'încă {n} →', avgWait: 'așteaptă în medie', oldest: 'cel mai mult', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
+    next: 'Următorul', more: 'încă {n} →', msgBtn: 'Chelnerului', msgTitle: 'Ce transmitem chelnerului despre {what}?', msgDelay: 'Întârzie {n} min', msgOut: 'S-a terminat…', msgAsk: 'Întreabă oaspetele', msgOutWhich: 'Ce s-a terminat?', msgSent: 'Transmis chelnerului', tagDelay: '+{n} min', tagOut: 'lipsă: {p}', tagAsk: 'întrebare oaspete', stop: 'Stop', stopClearAsk: 'Readuc «{p}» în vânzare?', waitingPass: 'așteaptă servirea {t}', avgWait: 'așteaptă în medie', oldest: 'cel mai mult', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
     waitingSync: 'Se așteaptă sincronizarea…', unsent: 'netrimise: {n}', serveWho: 'Cine servește {what}?', notReady: 'Încă nu e gata: {list}. Marchez oricum «servit»?',
     touchSound: 'Atingeți ecranul pentru a porni sunetul', undoLate: 'Timpul pentru anulare a expirat — adresați-vă administratorului', onlyOwner: 'Marcat de {name}: doar el/ea poate readuce în lucru',
     notYours: 'Marcajele de aici au fost puse de cei care nu sunt acum în tură', backBoard: 'Readuc comanda {what} în lucru?', backPass: 'Readuc comanda {what} la servire?', backPassWho: 'Cine readuce {what} la servire?',
@@ -123,6 +123,8 @@ const state = {
   seen: new Set(),
   flash: new Set(),         // tickets whose change should flash this render
   lastOverdueBeep: 0,
+  lastStaleBeep: 0,
+  stop: [],
   online: false,
   health: null,
   started: false,
@@ -225,6 +227,7 @@ async function loadBoard() {
       state.tickets = data.tickets;
       state.station = data.station;
       state.quickService = data.quickService === true;
+      state.stop = data.stop ?? [];
       // "Summary always open" is the venue's choice, not the device's: follow the flag both ways.
       const forced = data.station?.display?.summary_open === true;
       if (forced !== state.summaryForced) { state.summaryForced = forced; state.summaryOpen = forced || store.get('kds_summary', false); if (!state.summaryOpen) state.filterKey = null; renderSummary(); }
@@ -366,6 +369,37 @@ function pickOption(title, options) {
     $('picker').classList.remove('hidden');
   });
 }
+// A card's answer to the waiter: a delay, an item that ran out, a question for the guest.
+async function onMessage(tk) {
+  const what = ticketTitle(tk);
+  const o = await pickOption(t('msgTitle', { what }), [
+    { kind: 'delay', minutes: 5, name: t('msgDelay', { n: 5 }) }, { kind: 'delay', minutes: 10, name: t('msgDelay', { n: 10 }) }, { kind: 'delay', minutes: 15, name: t('msgDelay', { n: 15 }) },
+    { kind: 'out', name: t('msgOut') }, { kind: 'ask', name: t('msgAsk') }]);
+  if (!o) return;
+  let unitId = null;
+  if (o.kind === 'out') {
+    const seen = new Set();
+    const items = tk.units.filter((u) => u.status !== 'cancelled' && !seen.has(u.product_id) && seen.add(u.product_id)).map((u) => ({ name: u.name, id: u.id }));
+    const pick = items.length === 1 ? items[0] : await pickOption(t('msgOutWhich'), items);
+    if (!pick) return;
+    unitId = pick.id;
+  }
+  try {
+    await api(`/tickets/${tk.id}/message`, { kind: o.kind, minutes: o.minutes ?? null, unit_id: unitId, by: currentStaff()?.name ?? state.station?.name });
+    toast(t('msgSent'), 'info');
+    loadBoard();
+  } catch (e) { toast(e.message); }
+}
+// The stop list in the strip: tap a chip to put the item back on sale.
+async function onStopClear(item) {
+  if (!(await confirmBox(t('stopClearAsk', { p: item.name })))) return;
+  api(`/stop/${item.product_id}/clear`, { by: currentStaff()?.name ?? state.station?.name }).then(loadBoard).catch((e) => toast(e.message));
+}
+const lastMessageTag = (tk) => {
+  const m = tk.last_message; if (!m) return '';
+  const text = m.kind === 'delay' ? t('tagDelay', { n: m.minutes }) : m.kind === 'out' ? t('tagOut', { p: m.product ?? '' }) : t('tagAsk');
+  return `<span class="badge msg">✉ ${esc(text)}</span>`;
+};
 async function onTransfer(group) {
   const u = group[0];
   const others = (state.stations ?? []).filter((s) => s.id !== state.station.id);
@@ -964,7 +998,12 @@ function render() {
     if (tk.aggregator?.color) card.style.setProperty('--stripe', tk.aggregator.color);
     card.dataset.created = tk.created_at;
     if (tk.due_at) card.dataset.due = tk.due_at;
-    if (expo && live.length && readyCnt === live.length) card.classList.add('all-ready');
+    if (expo && live.length && readyCnt === live.length) {
+      card.classList.add('all-ready');
+      // "dying on the pass": everything is ready, nobody takes it
+      const readyAt = live.map((u) => u.ready_at).filter(Boolean).sort().at(-1);
+      if (readyAt) card.dataset.readyAt = readyAt;
+    }
     if (state.flash.has(tk.id)) card.classList.add('flash');
     if (state.filterKey && !tk.units.some((u) => u.item_key === state.filterKey && isOpen(u))) card.classList.add('dim');
     else if (!open.length && !heldUnits.length && !expo) card.classList.add('cancelled');
@@ -983,8 +1022,8 @@ function render() {
       !state.quickService && tk.check_status === 2 ? esc(t('paid')) : null].filter(Boolean);
     card.innerHTML = `
       <div class="t-head">
-        <div class="t-row"><span class="table"><span class="idx"></span>${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
-          <span class="timer"></span></div>
+        <div class="t-row"><span class="table"><span class="idx"></span>${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}${lastMessageTag(tk)}</span>
+          <button class="msg-btn" title="${esc(t('msgBtn'))}" aria-label="${esc(t('msgBtn'))}">✉</button><span class="timer"></span></div>
         ${metaBits.length ? `<div class="meta">${metaBits.join('<span class="sep">·</span>')}</div>` : ''}
       </div>
       ${sourceStrip(tk)}
@@ -1015,6 +1054,8 @@ function render() {
       }
       ul.appendChild(unitRow(g, { expo }));
     }
+    card.querySelector('.msg-btn').onclick = (e) => { e.stopPropagation(); onMessage(tk); };
+    card.querySelector('.msg-btn').onpointerdown = (e) => e.stopPropagation();
     // Classic KDS: the whole header is the "bump" target, like a bump bar key.
     const head = card.querySelector('.t-head');
     if (CLASSIC() && !expo && open.length) head.onclick = () => { if (!head.dataset.held) onAllReady(tk); };
@@ -1090,7 +1131,9 @@ function renderStrip(active) {
   $('strip').innerHTML = `<span><b>${active.length}</b> ${esc(t('inWork'))}</span>` +
     (overdue ? `<span class="late"><b>${overdue}</b> ${esc(t('overdue'))}</span>` : '') +
     (active.length ? `<span class="avg">${esc(t('avgWait'))} <b>${fmt(avg)}</b></span><span>${esc(t('oldest'))} <b>${fmt(oldest)}</b></span>` : '') +
+    ((state.stop ?? []).length ? `<span class="stop">${esc(t('stop'))}: ${state.stop.map((i) => `<button class="stop-chip" data-stop="${i.product_id}">${esc(i.name)} ✕</button>`).join('')}</span>` : '') +
     `<span class="more" id="moreHint"></span>`;
+  $('strip').querySelectorAll('[data-stop]').forEach((b) => { b.onclick = () => onStopClear(state.stop.find((i) => String(i.product_id) === b.dataset.stop)); });
 }
 
 function renderStatus() {
@@ -1108,7 +1151,7 @@ function renderStatus() {
 function tick() {
   const now = Date.now() + state.serverOffset;
   $('clock').textContent = new Date(now).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  let i = 0; let hidden = 0; let anyOverdue = false;
+  let i = 0; let hidden = 0; let anyOverdue = false; let anyStale = false;
   const vh = window.innerHeight; const vw = window.innerWidth;
   for (const card of document.querySelectorAll('#board .ticket, #board .batch')) {
     const sec = (now - new Date(card.dataset.created)) / 1000;
@@ -1126,6 +1169,16 @@ function tick() {
     }
     card.classList.toggle('crit', crit);
     anyOverdue ||= crit;
+    // ready but not served: after pass_alert_min the pass card turns stale and nags
+    const alertMin = Number(state.settings.passAlertMin ?? 5);
+    if (card.dataset.readyAt && alertMin > 0) {
+      const waited = (now - new Date(card.dataset.readyAt)) / 1000;
+      const stale = waited >= alertMin * 60;
+      card.classList.toggle('stale', stale);
+      const tag = card.querySelector('.timer');
+      if (stale && tag) tag.textContent = t('waitingPass', { t: fmt(waited) });
+      if (stale) anyStale = true;
+    }
     const idx = card.querySelector('.idx'); if (idx) idx.textContent = ++i <= 9 ? String(i) : '';
     // Off the bottom, or more than half of it past the right edge (columns beyond the screen).
     const r = card.getBoundingClientRect();
@@ -1138,6 +1191,8 @@ function tick() {
   // Overdue orders keep calling until someone takes them.
   const rep = Number(state.station.display?.alert_repeat_min || 0);
   if (rep && anyOverdue && now - state.lastOverdueBeep > rep * 60e3) { state.lastOverdueBeep = now; play('overdue'); }
+  // the pass hears about dying orders every two minutes until someone takes them
+  if (anyStale && now - state.lastStaleBeep > 2 * 60e3) { state.lastStaleBeep = now; play('overdue'); }
   for (const el of document.querySelectorAll('.start-in')) {
     const left = (new Date(el.dataset.start) - now) / 1000;
     el.textContent = left > 0 ? t('startIn', { t: fmt(left) }) : t('startNow');

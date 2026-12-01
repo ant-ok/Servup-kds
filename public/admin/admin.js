@@ -840,6 +840,8 @@ views.settings = async () => {
         'Заказ с сайта или от курьера на ближайший час должен готовиться сразу. В полосу «Предзаказы» уходит только заказ, срок которого дальше этого порога.')}
       ${field('Предзаказы: старт за, мин', `<input type="number" id="preLead" min="0" max="240" value="${st.preorder_lead_min ?? 20}">`,
         'Предзаказ ждёт в полосе и начинает готовиться сам за столько минут до срока. На полосе есть кнопка «Начать сейчас».')}
+      ${field('Ждёт выдачи дольше, мин', `<input type="number" id="passAlert" min="0" max="60" value="${st.pass_alert_min ?? 5}">`,
+        'Заказ готов, а официант не забрал. Через столько минут карточка на раздаче краснеет и звучит сигнал, а официанту в кассу приходит повторное уведомление. 0 — выключено.')}
       ${field('Позиции одного заказа в одной карточке, сек', `<input type="number" id="merge" min="0" max="600" value="${st.round_merge_sec ?? 90}">`,
         'Позиции, пробитые в течение этого времени, собираются в одну карточку. Добавленное позже становится отдельной карточкой «Дозаказ». 0 — без объединения.')}
     `)}
@@ -882,7 +884,7 @@ views.settings = async () => {
       round_merge_sec: Number(c.querySelector('#merge').value),
       courses: Object.fromEntries([...c.querySelectorAll('[data-course]')].map((el) => [el.dataset.course, Number(el.value)])),
       course_auto_fire_min: Number(c.querySelector('#autoFire').value), rush_words: c.querySelector('#rushWords').value.trim(),
-      preorder_lead_min: Number(c.querySelector('#preLead').value), preorder_min_ahead: Number(c.querySelector('#preAhead').value), target_minutes: Number(c.querySelector('#target').value),
+      preorder_lead_min: Number(c.querySelector('#preLead').value), preorder_min_ahead: Number(c.querySelector('#preAhead').value), pass_alert_min: Number(c.querySelector('#passAlert').value), target_minutes: Number(c.querySelector('#target').value),
     } });
     const pwd = c.querySelector('#pwd').value;
     await api('/account', { method: 'PATCH', body: { name: c.querySelector('#accName').value.trim(), ...(pwd ? { password: pwd } : {}) } });

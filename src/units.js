@@ -244,6 +244,8 @@ const CLIENT_NAME = `NULLIF(trim(concat_ws(' ', t.raw->>'client_firstname', t.ra
 const TICKET_FIELDS = `tk.id, tk.round, tk.created_at, tk.served_at, tk.served_by, sb.name AS served_by_name,
   t.poster_transaction_id AS transaction_id, t.id AS tx_id, t.table_name, t.hall_name, t.waiter_name, t.guests, t.comment,
   t.status AS check_status, t.tablet_id, t.rush, t.rush_by, t.due_at,
+  (SELECT jsonb_build_object('kind', m.kind, 'minutes', m.minutes, 'product', m.product_name, 'at', m.at) FROM kitchen_messages m
+     WHERE m.ticket_id = tk.id AND m.at > now() - interval '2 hours' ORDER BY m.at DESC LIMIT 1) AS last_message,
   CASE WHEN t.raw->>'service_mode' ~ '^[0-9]+$' THEN (t.raw->>'service_mode')::int END AS service_mode, ${CLIENT_NAME}`;
 
 async function unitsFor(ticketIds, stationId) {
@@ -482,5 +484,7 @@ export async function getBoard(device) {
   for (const t of tickets) t.aggregator = aggregatorOf(t, aggregatorRules(settings));
   const st = station ?? { id: null, name: 'Все станции', kind: 'prep', group_items: false, display: {} };
   st.display = { ...STATION_DISPLAY, ...st.display };
-  return { station: st, tickets, quickService };
+  // The stop list rides along so every screen shows what the kitchen has run out of.
+  const stop = (await query('SELECT poster_product_id AS product_id, name, since FROM stop_items WHERE account_id = $1 ORDER BY since DESC', [device.account_id])).rows;
+  return { station: st, tickets, quickService, stop };
 }

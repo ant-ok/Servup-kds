@@ -615,3 +615,34 @@ test('Romanian tablet: the screen follows the device language, keeps diacritics 
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test('screen: «to waiter» picker sends a delay and an out-of item; the stop chip clears; the pass flags an order dying on it', async () => {
+  const v = await s.venue({ preset: 'restaurant', accounting: 'off' });
+  const page = await openScreen(v, 'Кухня');
+  const id = v.fake.open({ table: '6', waiter: 1 }); v.fake.add(id, 20, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket .msg-btn');
+  await page.click('.ticket .msg-btn');
+  await page.waitForSelector('#picker:not(.hidden)');
+  await page.click('#pickGrid button:has-text("10 мин")');
+  await page.waitForSelector('.ticket .badge.msg');
+  assert.match(await page.textContent('.ticket .badge.msg'), /\+10 мин/);
+  // out of the burger: one item on the card, so no second question; the strip shows the stop chip
+  await page.click('.ticket .msg-btn');
+  await page.click('#pickGrid button:has-text("Закончилось")');
+  await page.waitForSelector('.strip .stop-chip');
+  assert.match(await page.textContent('.strip .stop-chip'), /Бургер/);
+  assert.match(await page.textContent('.ticket .badge.msg'), /нет: Бургер/);
+  await page.click('.strip .stop-chip');
+  await page.click('#confirmYes');
+  await page.waitForSelector('.strip .stop-chip', { state: 'detached' });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+  // the pass: everything ready six minutes ago and nobody took it
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() - interval '6 minutes' WHERE account_id = $1`, [v.acc.id]);
+  const pass = await openScreen(v, 'Раздача');
+  await pass.waitForSelector('.ticket.stale', { timeout: 5000 });
+  assert.match(await pass.textContent('.ticket.stale .timer'), /ждёт выдачи 6:0/);
+  assert.deepEqual(pass.errors, []);
+  await pass.close();
+});
