@@ -1,6 +1,7 @@
 // HTTP + WebSocket server around the app. Used by server.js in production and
 // by the browser tests, which run the real server in-process.
 import http from 'node:http';
+import { expireStopItems } from './messages.js';
 import { Server } from 'socket.io';
 import { query } from './db.js';
 import { autoFireCourses } from './units.js';
@@ -75,6 +76,7 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
     query(`DELETE FROM kds_sessions WHERE expires_at < now()`).catch(() => {});
     query(`DELETE FROM webhook_log WHERE received_at < now() - interval '14 days'`).catch(() => {});
     query(`DELETE FROM sync_log WHERE at < now() - interval '14 days'`).catch(() => {});
+    expireStopItems().catch(() => {});
     // A portion nobody marked for a day is not being cooked: close it so counts and
     // summaries stop carrying it (the screens already stopped showing it).
     query(`UPDATE units SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'expired', cancel_ack = true, made_then_removed = false

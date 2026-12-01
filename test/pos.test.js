@@ -443,3 +443,46 @@ test('the bundle asks to pair again when its device was disconnected', { skip: !
     await b.close();
   }
 });
+
+test('kitchen answers the waiter: delay, out-of (stop list), ask; a ready order left on the pass is flagged', async () => {
+  const v = await s.venue({ preset: 'restaurant', accounting: 'off' });
+  const pos = await pairedRegister(v);
+  const screen = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня', station_id: v.stations.find((x) => x.name === 'Кухня').id } })).data.token);
+  const id = v.fake.open({ table: '4', waiter: 1 }); v.fake.add(id, 20, 1); await v.engine.pollOpen();
+  const tk = (await screen('/api/kds/board')).data.tickets[0];
+  const since = encodeURIComponent(new Date(Date.now() - 60000).toISOString());
+  // +10 min
+  assert.equal((await screen(`/api/kds/tickets/${tk.id}/message`, { method: 'POST', body: { kind: 'delay', minutes: 10, by: 'Повар' } })).data.minutes, 10);
+  assert.equal((await screen(`/api/kds/tickets/${tk.id}/message`, { method: 'POST', body: { kind: 'nope' } })).status, 400);
+  assert.equal((await screen(`/api/kds/tickets/999999/message`, { method: 'POST', body: { kind: 'ask' } })).status, 404);
+  // out of the burger: the stop list grows; the message names the product
+  const out = (await screen(`/api/kds/tickets/${tk.id}/message`, { method: 'POST', body: { kind: 'out', unit_id: tk.units[0].id } })).data;
+  assert.equal(out.product, 'Бургер');
+  await screen(`/api/kds/tickets/${tk.id}/message`, { method: 'POST', body: { kind: 'ask' } });
+  const feed = (await pos(`/api/pos/ready-events?since=${since}`)).data;
+  assert.deepEqual(feed.messages.map((m) => m.kind), ['delay', 'out', 'ask']);
+  assert.deepEqual([feed.messages[0].table_name, feed.messages[0].minutes, feed.messages[0].by_name, feed.messages[1].product_name], ['4', 10, 'Повар', 'Бургер']);
+  assert.deepEqual(feed.stop.map((i) => i.name), ['Бургер']);
+  assert.equal(feed.passAlertMin, 5);
+  // the board carries the stop list and the card's last answer
+  const b = (await screen('/api/kds/board')).data;
+  assert.deepEqual(b.stop.map((i) => i.name), ['Бургер']);
+  assert.equal(b.tickets[0].last_message.kind, 'ask');
+  // the register puts the burger back on sale
+  await pos(`/api/pos/stop/20/clear`, { method: 'POST', body: {} });
+  assert.deepEqual((await screen('/api/kds/stop')).data.stop, []);
+  // dying on the pass: ready for 6 minutes and not served
+  assert.deepEqual(feed.stale, [], 'nothing ready yet');
+  await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() - interval '6 minutes' WHERE ticket_id = $1`, [tk.id]);
+  const feed2 = (await pos(`/api/pos/ready-events?since=${since}`)).data;
+  assert.deepEqual(feed2.stale.map((x) => [x.table_name, x.waiting_min]), [['4', 6]]);
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { pass_alert_min: 10 } });
+  assert.deepEqual((await pos(`/api/pos/ready-events?since=${since}`)).data.stale, [], 'threshold 10: six minutes is fine');
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { pass_alert_min: 99 } })).status, 400);
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { pass_alert_min: 0 } });
+  assert.deepEqual((await pos(`/api/pos/ready-events?since=${since}`)).data.stale, [], 'off');
+  // served: gone from the stale list even with the alert on
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { pass_alert_min: 5 } });
+  await s.db.query(`UPDATE tickets SET served_at = now() WHERE id = $1`, [tk.id]);
+  assert.deepEqual((await pos(`/api/pos/ready-events?since=${since}`)).data.stale, []);
+});

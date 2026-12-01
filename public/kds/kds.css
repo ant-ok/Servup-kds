@@ -114,6 +114,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .badge.agg { font-size: 11px; padding: 3px 7px; }
 .badge.chg { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); opacity: 1; }
 .badge.svc { font-weight: 600; }
+/* message to the waiter: a small envelope in the header, the last answer as a tag */
+.msg-btn { flex: none; width: 40px; height: 40px; border-radius: 8px; font-size: 18px; color: inherit; opacity: .6; border: 1px solid rgba(255, 255, 255, .15); margin-right: 6px; }
+.msg-btn:active { opacity: 1; }
+.badge.msg { border-style: dashed; text-transform: none; letter-spacing: 0; font-weight: 600; }
+/* dying on the pass: ready for too long, nobody takes it */
+.ticket.stale { border-color: var(--crit); animation: stale 1.2s ease-in-out infinite; }
+.ticket.stale .t-head { background: var(--crit); color: var(--crit-ink); }
+.ticket.stale .t-head .meta, .ticket.stale .t-head .meta .waiter, .ticket.stale .idx { color: var(--crit-ink); }
+.ticket.stale .timer { color: var(--crit-ink); background: rgba(0, 0, 0, .25); font-size: calc(16px * var(--scale)); }
+@keyframes stale { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--crit) 45%, transparent); } }
+/* the stop list in the strip: tap a chip to clear it */
+.strip .stop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--crit); font-weight: 600; }
+.stop-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--crit); color: #FFB3B3; font-size: 13px; font-weight: 600; min-height: 32px; }
 /* where the order came from: Wolt, Bolt, the site; the courier and the cook see it from afar */
 .src { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--c, var(--accent)) 24%, var(--surface)); font-weight: 650; }

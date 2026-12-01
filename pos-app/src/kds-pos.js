@@ -40,7 +40,7 @@
       ping: 'Проверить связь', testCard: 'Пробная карточка', screens: 'Экраны', backStation: '← Экран станции', screensHint: 'Каждый планшет показывает цеха, которые у него включены. Цех идёт на один планшет: включите его у другого — у первого он выключится. Два планшета с одинаковыми цехами показывают одно и то же.',
       noScreens: 'Экранов ещё нет. Подключите планшет кодом из админки.', saving: 'Сохраняю…', saved: 'Сохранено, планшет перерисуется сам', pinging: 'Спрашиваю планшет… до 5 секунд', pingOk: '✓ Планшет ответил: связь есть', pingFail: '✗ Планшет не отвечает. Проверьте Wi-Fi и что приложение открыто',
       sendingTest: 'Отправляю пробную карточку…', testDone: '✓ Карточка дошла и отмечена готовой', testTimeout: 'Карточку не отметили за 3 минуты. Она останется на экране, отметьте её позже', testWait: 'Карточка «ТЕСТ» на экране: отметьте её готовым ({s} с)',
-      screensTitle: 'Экраны KDS', unpairAsk: 'Отключить эту кассу от KDS?', iconOrder: 'Готовность', iconFunctions: 'KDS', orderN: 'Заказ {n}', isReady: '{what} готов', allReadyMsg: 'Все позиции готовы, можно забирать', locale: 'ru-RU' },
+      screensTitle: 'Экраны KDS', unpairAsk: 'Отключить эту кассу от KDS?', iconOrder: 'Готовность', iconFunctions: 'KDS', orderN: 'Заказ {n}', isReady: '{what} готов', kitchenTitle: 'Кухня: {what}', kDelay: 'будет позже на {n} мин', kOut: 'закончилось: {p}', kAsk: 'кухня просит уточнить у гостя', staleTitle: '{what} ждёт выдачи', staleMsg: 'Готово уже {n} мин, заберите', stopHead: 'Закончилось сегодня', stopClear: 'вернуть', stopNone: 'Всё в наличии', allReadyMsg: 'Все позиции готовы, можно забирать', locale: 'ru-RU' },
     ro: { ready: 'gata', taken: 'se pregătește', waiting: 'așteaptă', connectTitle: 'Conectare la KDS', connectHint: 'În panoul KDS deschideți «Ecrane și case» → «+ Casă Poster» și introduceți codul:', kdsAddr: 'Adresa KDS', connect: 'Conectează',
       badUrl: 'Indicați adresa KDS, de ex. https://kds.example.com sau http://192.168.1.10', notYet: 'Comanda nu e încă în bucătărie', notYetHint: 'KDS nu vede încă acest bon. De obicei apare la câteva secunde după deschidere (sau după «Trimite în secție», dacă e configurat așa).',
       served: 'Servit', allReady: 'Totul e gata — se poate ridica', readyOf: 'Gata {a} din {b}', dueAt: 'La {t}', rushOff: '★ Urgent — anulează', rush: 'Urgent', fireCourse: 'Servește felul {n} ({total})', cooking: 'se pregătesc {n}', waitN: 'așteaptă {n}',
@@ -50,7 +50,7 @@
       ping: 'Verifică conexiunea', testCard: 'Card de probă', screens: 'Ecrane', backStation: '← Ecranul stației', screensHint: 'Fiecare tabletă arată secțiile care sunt pornite pe ea. O secție merge pe o singură tabletă: porniți-o pe alta și pe prima se va opri. Două tablete cu aceleași secții arată același lucru.',
       noScreens: 'Nu există încă ecrane. Conectați o tabletă cu codul din panoul de administrare.', saving: 'Se salvează…', saved: 'Salvat, tableta se va redesena singură', pinging: 'Întreb tableta… până la 5 secunde', pingOk: '✓ Tableta a răspuns: conexiunea există', pingFail: '✗ Tableta nu răspunde. Verificați Wi-Fi și că aplicația e deschisă',
       sendingTest: 'Trimit cardul de probă…', testDone: '✓ Cardul a ajuns și a fost marcat gata', testTimeout: 'Cardul nu a fost marcat în 3 minute. Rămâne pe ecran, marcați-l mai târziu', testWait: 'Cardul «TEST» e pe ecran: marcați-l gata ({s} s)',
-      screensTitle: 'Ecrane KDS', unpairAsk: 'Deconectez această casă de la KDS?', iconOrder: 'Stare', iconFunctions: 'KDS', orderN: 'Comanda {n}', isReady: '{what} e gata', allReadyMsg: 'Toate pozițiile sunt gata, se poate ridica', locale: 'ro-RO' },
+      screensTitle: 'Ecrane KDS', unpairAsk: 'Deconectez această casă de la KDS?', iconOrder: 'Stare', iconFunctions: 'KDS', orderN: 'Comanda {n}', isReady: '{what} e gata', kitchenTitle: 'Bucătăria: {what}', kDelay: 'întârzie {n} min', kOut: 's-a terminat: {p}', kAsk: 'bucătăria cere să întrebați oaspetele', staleTitle: '{what} așteaptă servirea', staleMsg: 'Gata de {n} min, ridicați', stopHead: 'S-a terminat azi', stopClear: 'readu', stopNone: 'Totul e disponibil', allReadyMsg: 'Toate pozițiile sunt gata, se poate ridica', locale: 'ro-RO' },
     en: { ready: 'ready', taken: 'cooking', waiting: 'waiting', connectTitle: 'Connect to KDS', connectHint: 'In the KDS admin open «Screens and registers» → «+ Poster register» and enter the code:', kdsAddr: 'KDS address', connect: 'Connect',
       badUrl: 'Enter the KDS address, e.g. https://kds.example.com or http://192.168.1.10', notYet: 'Order not in the kitchen yet', notYetHint: 'KDS does not see this check yet. It usually appears a few seconds after ringing up (or after «Send to kitchen», if set up that way).',
       served: 'Served', allReady: 'All ready — can be picked up', readyOf: 'Ready {a} of {b}', dueAt: 'Due {t}', rushOff: '★ Rush — remove', rush: 'Rush', fireCourse: 'Fire course {n} ({total})', cooking: 'cooking {n}', waitN: 'waiting {n}',
@@ -60,7 +60,7 @@
       ping: 'Check link', testCard: 'Test card', screens: 'Screens', backStation: '← Station screen', screensHint: 'Each tablet shows the workshops enabled on it. A workshop goes to one tablet: enable it on another and the first one drops it. Two tablets with the same workshops show the same thing.',
       noScreens: 'No screens yet. Pair a tablet with a code from the admin panel.', saving: 'Saving…', saved: 'Saved, the tablet redraws itself', pinging: 'Asking the tablet… up to 5 seconds', pingOk: '✓ Tablet answered: link is fine', pingFail: '✗ Tablet does not answer. Check Wi-Fi and that the app is open',
       sendingTest: 'Sending a test card…', testDone: '✓ Card arrived and was marked ready', testTimeout: 'Card not marked within 3 minutes. It stays on the screen, mark it later', testWait: 'Card «TEST» is on the screen: mark it ready ({s} s)',
-      screensTitle: 'KDS screens', unpairAsk: 'Disconnect this register from KDS?', iconOrder: 'Status', iconFunctions: 'KDS', orderN: 'Order {n}', isReady: '{what} ready', allReadyMsg: 'All items are ready, can be picked up', locale: 'en-GB' }
+      screensTitle: 'KDS screens', unpairAsk: 'Disconnect this register from KDS?', iconOrder: 'Status', iconFunctions: 'KDS', orderN: 'Order {n}', isReady: '{what} ready', kitchenTitle: 'Kitchen: {what}', kDelay: '{n} min late', kOut: 'out of: {p}', kAsk: 'the kitchen asks you to check with the guest', staleTitle: '{what} is waiting on the pass', staleMsg: 'Ready for {n} min, please collect', stopHead: 'Out today', stopClear: 'put back', stopNone: 'Everything available', allReadyMsg: 'All items are ready, can be picked up', locale: 'en-GB' }
   };
   var lang = String(settings.lang || 'ru').toLowerCase().slice(0, 2);
   var L = LANGS[lang] || LANGS.ru;
@@ -119,6 +119,8 @@
     '.kdsp .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.kdsp button.light{background:#e8eefc;color:#2563eb;padding:8px 12px}',
     '.kdsp .res{font-size:13px;min-height:18px;margin-top:6px}',
     '.kdsp button.rushon{background:#dc2626}.kdsp button.fire{background:#b45309}.kdsp .rushtag{color:#dc2626;font-size:14px;letter-spacing:.08em}',
+    '.kdsp .stop{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:14px;line-height:1.7}',
+    '.kdsp .stop .chip{display:inline-block;background:#fff;border:1px solid #fecaca;border-radius:999px;padding:1px 8px;margin:2px 4px 2px 0}.kdsp .stop button.link{display:inline;width:auto;padding:0 2px;margin:0;color:#2563eb;font-size:13px}',
   ].join('');
 
   function root() {
@@ -226,12 +228,13 @@
       return '<li><span>' + esc(u.name) + (u.modifiers ? ' <small>' + esc(u.modifiers) + '</small>' : '') + (u.guest ? ' <small>' + t('guest', { n: u.guest }) + '</small>' : '') + '</span>'
         + '<span class="' + (u.held ? 'muted' : 's-' + u.status) + '">' + st + (who ? ' · ' + esc(who) : '') + '</span></li>';
     }).join('');
-    el.innerHTML = '<div class="kdsp">'
+    el.innerHTML = '<div class="kdsp"><div id="kdsp-stop"></div>'
       + '<div class="row"><h2>' + (check.rush ? '<span class="rushtag">' + t('rushTag') + '</span> ' : '') + (check.table ? t('table', { t: esc(check.table) }) : t('check', { n: esc(check.id) })) + '</h2>'
       + '<span class="muted">' + t('sinceOrder', { t: mmss(data.waitingSec) }) + '</span></div>'
       + due + head + stations + '<ul>' + units + '</ul>'
       + '<div class="acts">' + rushBtn + ' ' + courses + '</div>'
       + '<p class="muted">' + t('autoRefresh') + '</p></div>';
+    renderStopBanner();
     var hints = orderHints(order);
     var body = { ids: hints.ids, table: hints.table, tablet: settings.spotTabletId };
     var rb = document.getElementById('kdsp-rush');
@@ -329,10 +332,11 @@
         + '<div class="acts"><button class="light" data-ping="' + d.id + '">' + t('ping') + '</button><button class="light" data-test="' + d.id + '">' + t('testCard') + '</button></div>'
         + '<div class="res" id="kdsp-res-' + d.id + '"></div></div>';
     }).join('');
-    el.innerHTML = '<div class="kdsp"><div class="row"><h2>' + t('screens') + '</h2><button class="link" id="kdsp-back">' + t('backStation') + '</button></div>'
+    el.innerHTML = '<div class="kdsp"><div id="kdsp-stop"></div><div class="row"><h2>' + t('screens') + '</h2><button class="link" id="kdsp-back">' + t('backStation') + '</button></div>'
       + '<p class="muted">' + t('screensHint') + '</p>'
       + (list || '<p class="muted">' + t('noScreens') + '</p>') + '</div>';
     document.getElementById('kdsp-back').onclick = showBoard;
+    renderStopBanner();
     var inputs = el.querySelectorAll('input[data-dev]');
     for (var i = 0; i < inputs.length; i++) {
       inputs[i].onchange = function (e) {
@@ -423,6 +427,14 @@
   // becomes a Poster notification on this register, addressed to the waiter.
   var readySince = new Date(Date.now() - 60000).toISOString();
   var notified = {};
+  var notifiedMsg = {};
+  var staleAt = {};
+  var stopList = [];
+  var whatOf = function (ev) { return ev.table_name ? t('table', { t: ev.table_name }) : t('orderN', { n: String(ev.transaction_id).slice(-3) }); };
+  function show(opts, ev) {
+    if (ev && ev.waiter_poster_id) opts.waiter = ev.waiter_poster_id;
+    try { P.interface.showNotification(opts); } catch (e) { /* older register */ }
+  }
   function pollReady() {
     if (!conn.token || !kdsUrl() || !(P.interface && P.interface.showNotification)) return;
     request('GET', '/api/pos/ready-events?since=' + encodeURIComponent(readySince)).then(function (r) {
@@ -430,12 +442,43 @@
       (r.events || []).forEach(function (ev) {
         if (notified[ev.ticket_id]) return;
         notified[ev.ticket_id] = true;
-        var title = t('isReady', { what: ev.table_name ? t('table', { t: ev.table_name }) : t('orderN', { n: String(ev.transaction_id).slice(-3) }) });
-        var opts = { title: title, message: t('allReadyMsg') + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') };
-        if (ev.waiter_poster_id) opts.waiter = ev.waiter_poster_id;
-        try { P.interface.showNotification(opts); } catch (e) { /* older register */ }
+        show({ title: t('isReady', { what: whatOf(ev) }), message: t('allReadyMsg') + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') }, ev);
       });
+      // the kitchen's answers: a delay, an item that ran out, a question for the guest
+      (r.messages || []).forEach(function (m) {
+        if (notifiedMsg[m.id]) return;
+        notifiedMsg[m.id] = true;
+        var text = m.kind === 'delay' ? t('kDelay', { n: m.minutes }) : m.kind === 'out' ? t('kOut', { p: m.product_name || '' }) : t('kAsk');
+        show({ title: t('kitchenTitle', { what: whatOf(m) }), message: text + (m.by_name ? ' (' + m.by_name + ')' : '') }, m);
+      });
+      // dying on the pass: nag again every pass_alert_min until the order is taken
+      var every = Math.max(1, Number(r.passAlertMin) || 5) * 60000;
+      (r.stale || []).forEach(function (ev) {
+        var last = staleAt[ev.ticket_id] || 0;
+        if (Date.now() - last < every) return;
+        staleAt[ev.ticket_id] = Date.now();
+        show({ title: t('staleTitle', { what: whatOf(ev) }), message: t('staleMsg', { n: ev.waiting_min }) }, ev);
+      });
+      stopList = r.stop || [];
+      renderStopBanner();
     }).catch(function () {});
+  }
+  // "Out today" at the top of our windows, with a button to put an item back on sale.
+  function renderStopBanner() {
+    var el = document.getElementById('kdsp-stop');
+    if (!el) return;
+    el.innerHTML = stopList.length
+      ? '<div class="stop"><b>' + t('stopHead') + ':</b> ' + stopList.map(function (i) {
+        return '<span class="chip">' + esc(i.name) + ' <button class="link" data-unstop="' + i.product_id + '">' + t('stopClear') + '</button></span>';
+      }).join(' ') + '</div>' : '';
+    Array.prototype.forEach.call(el.querySelectorAll('[data-unstop]'), function (b) {
+      b.onclick = function () {
+        request('POST', '/api/pos/stop/' + b.getAttribute('data-unstop') + '/clear', {}).then(function () {
+          stopList = stopList.filter(function (i) { return String(i.product_id) !== b.getAttribute('data-unstop'); });
+          renderStopBanner();
+        }).catch(function () {});
+      };
+    });
   }
   setInterval(pollReady, 10000);
 
