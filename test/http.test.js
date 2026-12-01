@@ -193,3 +193,29 @@ test('application webhook: a signed token update is applied, an unsigned one ign
   await settle();
   assert.equal(await token(), null);
 });
+
+test('a venue that signs up through a dealer link belongs to that dealer', async () => {
+  const p = client();
+  await p('/api/platform/login', { method: 'POST', body: { password: 'platform' } });
+  const partner = (await p('/api/platform/partners', { method: 'POST', body: { name: 'Dealer', code: 'dl', password: 'dealer-pass-1' } })).data;
+  fakes.set('tok-viadealer', new FakePoster());
+  const c = client();
+  // /start with ?partner= puts the code into the signed state cookie
+  const saved = config.poster.appId; config.poster.appId = '77';
+  const start = await fetch(`${base}/auth/poster/start?preset=bar&partner=dl`, { redirect: 'manual' });
+  config.poster.appId = saved;
+  assert.equal(start.status, 302);
+  const state = decodeURIComponent((start.headers.get('set-cookie') ?? '').match(/kds_oauth=([^;]+)/)?.[1] ?? '');
+  assert.ok(state.startsWith('bar~dl.'), `state carries preset and dealer: ${state}`);
+  const r = await c(`/auth/poster/callback?code=abc&account=viadealer`, { headers: { cookie: `kds_oauth=${encodeURIComponent(state)}` } });
+  assert.equal(r.status, 302);
+  const id = (await c('/api/admin/account')).data.id;
+  const acc = (await db.query('SELECT partner_id FROM accounts WHERE id = $1', [id])).rows[0];
+  assert.equal(acc.partner_id, partner.id);
+  // an unknown dealer code is ignored, the venue still connects
+  fakes.set('tok-nodealer', new FakePoster());
+  const c2 = client();
+  const st2 = oauthState('bar~nobody');
+  assert.equal((await c2(`/auth/poster/callback?code=abc&account=nodealer`, { headers: { cookie: `kds_oauth=${encodeURIComponent(st2)}` } })).status, 302);
+  assert.equal((await db.query('SELECT partner_id FROM accounts WHERE id = $1', [(await c2('/api/admin/account')).data.id])).rows[0].partner_id, null);
+});

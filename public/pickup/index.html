@@ -66,6 +66,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch { return 
 const L = {
   et: { title: 'Tellimuste väljastus', prep: 'Valmimisel', ready: 'Valmis — palun võtke', none: 'Tellimusi pole', nothing: 'Hetkel pole midagi võtta', tap: 'Puudutage ekraani, et lülitada sisse heli ja täisekraan', enable: 'Lülita sisse', say: 'Tellimus {n} on valmis', voice: 'et-EE' },
   en: { title: 'Order pickup', prep: 'Preparing', ready: 'Ready — please collect', none: 'No orders in progress', nothing: 'Nothing to collect yet', tap: 'Tap the screen to enable sound and full screen', enable: 'Enable', say: 'Order {n} is ready', voice: 'en-GB' },
+  ro: { title: 'Ridicarea comenzilor', prep: 'Se pregătește', ready: 'Gata — vă rugăm să ridicați', none: 'Nu sunt comenzi în lucru', nothing: 'Deocamdată nimic de ridicat', tap: 'Atingeți ecranul pentru a porni sunetul și ecranul complet', enable: 'Pornește', say: 'Comanda {n} este gata', voice: 'ro-RO' },
   ru: { title: 'Выдача заказов', prep: 'Готовится', ready: 'Готово — заберите', none: 'Нет заказов в работе', nothing: 'Пока нечего забирать', tap: 'Коснитесь экрана, чтобы включить звук и полный экран', enable: 'Включить', say: 'Заказ {n} готов', voice: 'ru-RU' },
 };
 const langParam = new URLSearchParams(location.hash.slice(1)).get('lang');

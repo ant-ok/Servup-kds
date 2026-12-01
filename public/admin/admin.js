@@ -409,6 +409,18 @@ views.setup = async () => {
   });
 };
 $('setupBtn').onclick = () => { setupStep = 0; goTab('setup'); };
+// "Report a problem": the text goes to support together with a snapshot of the venue's state, so nobody has to ask what was on the screens.
+$('feedbackBtn').onclick = run(async () => {
+  const v = await askForm({ title: 'Сообщить о проблеме', lead: 'Опишите, что случилось и на каком экране. Состояние заведения (экраны в сети, связь с Poster, последние ошибки) приложится само.',
+    fields: [
+      { key: 'kind', label: 'Что это', type: 'select', value: 'problem', options: [['problem', 'Проблема: что-то не работает'], ['idea', 'Идея: чего не хватает']] },
+      { key: 'message', label: 'Что случилось', type: 'textarea', placeholder: 'Например: на экране бара не появился чек №1234, пробит в 14:05' },
+      { key: 'contact', label: 'Как с вами связаться', placeholder: 'Телефон или e-mail (не обязательно)' },
+    ], okText: 'Отправить' });
+  if (!v) return;
+  await api('/feedback', { method: 'POST', body: { ...v, page: tab, version: document.querySelector('meta[name=kds-version]')?.content ?? '' } });
+  toast('Отправлено. Спасибо, мы посмотрим.');
+});
 
 // ---- reports -----------------------------------------------------------------
 views.reports = async () => {
@@ -762,6 +774,7 @@ async function pickupCard() {
       <p class="muted">Телевизор у стойки: слева номера, которые готовятся, справа — готовые к выдаче. Номер — последние три цифры чека Poster. После касания экрана телевизор ещё и озвучивает готовые номера.
         ${st.quick_service ? '' : 'Включите «Фастфуд» в настройках, чтобы номера заказов были и на экранах кухни.'}</p>
       <p><code>${esc(link)}</code></p>
+      <p class="muted">Язык надписей и голоса на телевизоре: добавьте к ссылке <code>&amp;lang=ro</code> (румынский), <code>&amp;lang=ru</code>, <code>&amp;lang=et</code> или <code>&amp;lang=en</code>. Без этого эстонский; клавиша L переключает язык по кругу.</p>
       <p><button class="light small" id="pkCopy">Копировать ссылку</button> <a href="${esc(link)}" target="_blank" rel="noopener"><button class="light small">Открыть</button></a>
         <button class="danger small" id="pkRenew">Сменить ссылку</button></p></div>`);
     c.querySelector('#pkCopy').onclick = () => navigator.clipboard?.writeText(link).then(() => toast('Скопировано'));
@@ -834,7 +847,7 @@ views.settings = async () => {
       ${field('Авто-огонь, мин', `<input type="number" id="autoFire" min="0" max="180" value="${st.course_auto_fire_min ?? 0}">`, 'Следующая подача загорается сама через столько минут после готовности предыдущей. 0 — только вручную.')}
     `)}
     ${section('Срочные заказы', 'Срочный заказ встаёт первым на всех станциях с красной меткой.', `
-      ${field('Слова в комментарии к чеку', `<input id="rushWords" value="${esc(st.rush_words ?? 'срочно, rush, vip, kiire')}">`, 'Через запятую. Официант пишет слово в комментарий к чеку, и заказ становится срочным. Ещё срочность ставится кнопкой в кассе (окно «Готовность») и удержанием шапки карточки на экране.')}
+      ${field('Слова в комментарии к чеку', `<input id="rushWords" value="${esc(st.rush_words ?? 'срочно, rush, vip, kiire, urgent')}">`, 'Через запятую. Официант пишет слово в комментарий к чеку, и заказ становится срочным. Ещё срочность ставится кнопкой в кассе (окно «Готовность») и удержанием шапки карточки на экране.')}
     `)}
     ${section('Время и цвета карточек', 'Сколько ждёт гость от первой позиции в чеке.', `
       ${field('Жёлтая через, мин', `<input type="number" id="warn" min="1" value="${st.warn_minutes}">`, 'Карточка желтеет: заказ ждёт дольше обычного.')}

@@ -27,7 +27,7 @@ export async function verifyPassword(password, stored) {
 }
 
 // --- signed cookies: venue admin and platform owner -------------------------
-const COOKIE = { admin: 'kds_admin', platform: 'kds_platform' };
+const COOKIE = { admin: 'kds_admin', platform: 'kds_platform', partner: 'kds_partner' };
 const TTL = 12 * 3600e3;
 
 // The signature also covers a per-subject "salt" (the venue's password hash,
@@ -77,6 +77,25 @@ export function requirePlatform(req, res, next) {
 }
 export const platformLogin = (password) =>
   (safeEqual(hmac(password ?? ''), hmac(config.platformPassword)) ? signSession('platform', 'owner', platformSalt()) : null);
+
+// --- dealers (partners): sign in with their code and password, see only their venues ---
+export const partnerSalt = (p) => hmac(`partner-salt.${p?.password ?? ''}`).slice(0, 16);
+export const PARTNER_CODE = /^[a-z0-9][a-z0-9-]{1,23}$/;
+export async function partnerLogin(code, password) {
+  const c = String(code ?? '').trim().toLowerCase();
+  if (!PARTNER_CODE.test(c)) return null;
+  const p = (await query('SELECT id, password, active FROM partners WHERE code = $1', [c])).rows[0];
+  if (!p?.active || !(await verifyPassword(password, p.password))) return null;
+  return signSession('partner', p.id, partnerSalt(p));
+}
+export async function requirePartner(req, res, next) {
+  const s = parseSession(req, 'partner');
+  if (s && /^\d{1,9}$/.test(s.subject)) {
+    const p = (await query('SELECT id, name, code, password, active FROM partners WHERE id = $1', [Number(s.subject)])).rows[0];
+    if (p?.active && sessionValid(s, 'partner', partnerSalt(p))) { req.partner = { id: p.id, name: p.name, code: p.code }; return next(); }
+  }
+  res.status(401).json({ error: 'Требуется вход партнёра' });
+}
 
 // --- KDS devices: a token issued from the admin panel; it also names the venue ----
 export async function deviceByToken(token) {

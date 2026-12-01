@@ -45,7 +45,7 @@ async function load() {
   const bad = active.filter((a) => !a.connected || !a.health.ok);
   $('summary').textContent = `Подключено: ${active.length}. С ошибками сейчас: ${bad.length}. Экранов онлайн: ${active.reduce((n, a) => n + a.devices_online, 0)} из ${active.reduce((n, a) => n + a.devices, 0)}.`;
   $('list').innerHTML = `<div class="table-wrap"><table><thead><tr><th>#</th><th>Заведение</th><th>Poster</th><th>Синхронизация</th>
-    <th>Последняя ошибка</th><th class="num">Ошибок за сутки</th><th class="num">Экраны онлайн</th><th>Последний заказ</th><th class="num">Порций за сутки</th><th class="num">Вебхуков</th><th class="num">PIN</th><th></th></tr></thead><tbody>
+    <th>Последняя ошибка</th><th class="num">Ошибок за сутки</th><th class="num">Экраны онлайн</th><th>Последний заказ</th><th class="num">Порций за сутки</th><th class="num">Вебхуков</th><th class="num">PIN</th><th>Партнёр</th><th></th></tr></thead><tbody>
     ${list.map((a) => `<tr class="${a.active && (!a.connected || !a.health.ok || a.errors_24h) ? 'warn' : ''}"><td>${a.id}</td><td>${esc(a.name)}</td><td>${esc(a.poster_account ?? '—')}<br><small class="muted">${esc(a.pos_kind)}</small></td>
       <td>${status(a)}<br><small class="muted">опрос: ${ago(a.health.lastPollOkAt)}</small></td>
       <td class="err" title="${esc(a.health.lastError ?? '')}">${a.health.lastError ? `${esc(String(a.health.lastError).slice(0, 60))}<br><small class="muted">${ago(a.health.lastErrorAt)}</small>` : '—'}</td>
@@ -53,6 +53,7 @@ async function load() {
       <td class="num">${a.devices_online} / ${a.devices}${a.devices && !a.devices_online ? ' <span class="pill bad">все офлайн</span>' : ''}<br><small class="muted">${ago(a.last_screen_at)}</small></td>
       <td>${ago(a.last_order_at)}${a.open_tickets ? `<br><small class="muted">открыто: ${a.open_tickets}</small>` : ''}</td>
       <td class="num">${a.portions_24h}</td><td class="num">${a.webhooks_24h}</td><td class="num">${a.staff_with_pin}</td>
+      <td>${esc(a.partner_name ?? '—')}${a.feedback_new ? ` <span class="pill bad" title="новых сообщений">✉ ${a.feedback_new}</span>` : ''}<br><button class="ghost small" data-partner="${a.id}" data-current="${a.partner_id ?? ''}">Партнёр</button></td>
       <td><button class="light small" data-check="${a.id}">Проверить</button>
           <button class="light small" data-log="${a.id}" data-name="${esc(a.name)}">Ошибки</button>
           <button class="light small" data-open="${a.id}">Админка</button>
@@ -62,6 +63,14 @@ async function load() {
   document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = async () => { await api(`/accounts/${b.dataset.open}/impersonate`, { method: 'POST' }); window.open('/admin/', '_blank'); }; });
   document.querySelectorAll('[data-token]').forEach((b) => {
     b.onclick = async () => { const token = prompt('Новый токен API Poster'); if (token) { await api(`/accounts/${b.dataset.token}`, { method: 'PATCH', body: { token } }); load(); } };
+  });
+  document.querySelectorAll('[data-partner]').forEach((b) => {
+    b.onclick = async () => {
+      const list = partnersCache.length ? partnersCache : await api('/partners');
+      const choice = prompt(`Номер партнёра для этого заведения (пусто — без партнёра):\n${list.map((p) => `${p.id} — ${p.name} (${p.code})`).join('\n')}`, b.dataset.current);
+      if (choice === null) return;
+      try { await api(`/accounts/${b.dataset.partner}`, { method: 'PATCH', body: { partner_id: choice.trim() === '' ? null : Number(choice) } }); load(); } catch (err) { toast(err.message); }
+    };
   });
   document.querySelectorAll('[data-toggle]').forEach((b) => {
     b.onclick = async () => { await api(`/accounts/${b.dataset.toggle}`, { method: 'PATCH', body: { active: b.dataset.active !== 'true' } }); load(); };
@@ -81,7 +90,50 @@ async function load() {
   });
   loadLog().catch(() => {});
   loadSettings().catch(() => {});
+  loadPartners().catch(() => {});
+  loadFeedback().catch(() => {});
 }
+let partnersCache = [];
+async function loadPartners() {
+  partnersCache = await api('/partners');
+  $('partners').innerHTML = partnersCache.length ? `<div class="table-wrap"><table><thead><tr><th>#</th><th>Партнёр</th><th>Код</th><th>Контакт</th><th class="num">Заведений</th><th>Ссылка для подключения клиентов</th><th></th></tr></thead><tbody>
+    ${partnersCache.map((p) => `<tr class="${p.active ? '' : 'warn'}"><td>${p.id}</td><td>${esc(p.name)}${p.active ? '' : ' <span class="pill bad">отключён</span>'}</td><td><code>${esc(p.code)}</code></td><td>${esc(p.contact ?? '—')}</td><td class="num">${p.venues}</td>
+      <td><code>${esc(p.signup_url)}</code></td>
+      <td><button class="light small" data-ppass="${p.id}">Пароль</button> <button class="${p.active ? 'danger' : 'light'} small" data-ptoggle="${p.id}" data-active="${p.active}">${p.active ? 'Отключить' : 'Включить'}</button></td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="muted">Партнёров пока нет.</p>';
+  document.querySelectorAll('[data-ppass]').forEach((b) => {
+    b.onclick = async () => { const password = prompt('Новый пароль партнёра (от 8 знаков)'); if (!password) return; try { await api(`/partners/${b.dataset.ppass}`, { method: 'PATCH', body: { password } }); toast('Пароль изменён'); } catch (err) { toast(err.message); } };
+  });
+  document.querySelectorAll('[data-ptoggle]').forEach((b) => {
+    b.onclick = async () => { await api(`/partners/${b.dataset.ptoggle}`, { method: 'PATCH', body: { active: b.dataset.active !== 'true' } }); loadPartners(); };
+  });
+}
+$('partnerForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const body = Object.fromEntries(new FormData(e.target));
+  try { await api('/partners', { method: 'POST', body }); e.target.reset(); toast('Партнёр создан'); loadPartners(); } catch (err) { toast(err.message); }
+};
+let fbOnlyNew = true;
+async function loadFeedback() {
+  const rows = await api(`/feedback${fbOnlyNew ? '?status=new' : ''}`);
+  $('fbTitle').textContent = fbOnlyNew ? 'новые' : 'все';
+  $('feedback').innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>Когда</th><th>Заведение</th><th>Сообщение</th><th>Состояние на момент отправки</th><th></th></tr></thead><tbody>
+    ${rows.map((f) => {
+      const sn = f.snapshot ?? {}; const devs = sn.devices ?? [];
+      const state = `экраны в сети: ${devs.filter((d) => d.online).length}/${devs.length}; Poster: ${sn.health?.ok ? 'ok' : esc(sn.health?.lastError ?? 'нет связи')}${(sn.errors ?? []).length ? `; ошибки: ${esc(sn.errors.map((e) => e.message).join(' | ').slice(0, 200))}` : ''}${sn.page ? `; раздел: ${esc(sn.page)}` : ''}`;
+      return `<tr class="${f.status === 'new' ? 'warn' : ''}"><td>${dt(f.at)}</td><td>${esc(f.account_name)}</td><td>${f.kind === 'idea' ? '💡 ' : ''}${esc(f.message)}${f.contact ? `<br><small class="muted">контакт: ${esc(f.contact)}</small>` : ''}${f.note ? `<br><small class="muted">заметка: ${esc(f.note)}</small>` : ''}</td>
+        <td><small class="muted">${state}</small></td>
+        <td>${f.status === 'new' ? `<button class="light small" data-fbdone="${f.id}">Сделано</button>` : `<span class="pill ok">сделано</span> <button class="ghost small" data-fbreopen="${f.id}">Вернуть</button>`}</td></tr>`;
+    }).join('')}</tbody></table></div>` : '<p class="muted">Сообщений нет.</p>';
+  document.querySelectorAll('[data-fbdone]').forEach((b) => {
+    b.onclick = async () => { const note = prompt('Что сделали (необязательно)') ?? ''; await api(`/feedback/${b.dataset.fbdone}`, { method: 'PATCH', body: { status: 'done', note } }); loadFeedback(); load(); };
+  });
+  document.querySelectorAll('[data-fbreopen]').forEach((b) => {
+    b.onclick = async () => { await api(`/feedback/${b.dataset.fbreopen}`, { method: 'PATCH', body: { status: 'new' } }); loadFeedback(); };
+  });
+}
+$('fbNew').onclick = () => { fbOnlyNew = true; loadFeedback(); };
+$('fbAll').onclick = () => { fbOnlyNew = false; loadFeedback(); };
 async function loadLog() {
   const rows = await api(`/accounts/${logFor}/log`);
   $('log').innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>Когда</th><th>Заведение</th><th>Где</th><th>Что</th></tr></thead><tbody>
