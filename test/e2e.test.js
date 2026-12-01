@@ -238,13 +238,20 @@ test('fast food: order number and takeaway badge instead of a table', async () =
   await page.close();
 });
 
-test('a Wolt order carries a Wolt badge on the card', async () => {
+test('a Wolt order carries a Wolt strip with the logo; an integration comment gives the guest and folds away', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар');
   v.fake.add(v.fake.open({ comment: 'Wolt #K7' }), 10, 1);
+  v.fake.add(v.fake.open({ comment: '11:33 Bolt / Freddie T. Bolt integration' }), 11, 1);
   await v.engine.pollOpen();
-  await page.waitForSelector('.ticket .badge.agg');
-  assert.equal(await page.textContent('.ticket .badge.agg'), 'Wolt');
+  await page.waitForSelector('.ticket .src');
+  const wolt = page.locator('.ticket', { hasText: 'Wolt' });
+  assert.equal(await wolt.locator('.src b').textContent(), 'Wolt');
+  assert.equal(await wolt.locator('.src svg.logo').count(), 1, 'the wordmark is drawn');
+  assert.match(await wolt.locator('.comment').textContent(), /Wolt #K7/, 'a free-text comment stays visible');
+  const bolt = page.locator('.ticket', { hasText: 'Bolt Food' });
+  assert.equal(await bolt.locator('.src .client').textContent(), 'Freddie T.');
+  assert.equal(await bolt.locator('.comment').count(), 0, 'the integration line is not repeated as a comment');
   assert.deepEqual(page.errors, []);
   await page.close();
 });

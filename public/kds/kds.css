@@ -114,6 +114,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .badge.agg { font-size: 11px; padding: 3px 7px; }
 .badge.chg { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); opacity: 1; }
 .badge.svc { font-weight: 600; }
+/* where the order came from: Wolt, Bolt, the site; the courier and the cook see it from afar */
+.src { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--c, var(--accent)) 24%, var(--surface)); font-weight: 650; }
+.src .logo { height: 26px; width: auto; flex: none; }
+.src b { font-weight: 750; }
+.src .client { color: var(--text); font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src .due { margin-left: auto; font: 700 .95em var(--mono); color: var(--text); white-space: nowrap; }
+.pre-row .logo { height: 20px; vertical-align: middle; margin-right: 4px; }
 /* the guest's words are the loudest thing on the card */
 .comment { margin: 0; padding: 8px 12px; font-weight: 650; background: var(--warn); color: var(--warn-ink); border-bottom: 1px solid rgba(0, 0, 0, .15); }
 .comment::before { content: "✎ "; opacity: .7; }
