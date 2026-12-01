@@ -57,7 +57,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   const cors = (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', 'content-type, x-device-token');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
     // Private Network Access preflight: lets a register reach a KDS on the venue's LAN
     // in browsers that ask the server (newer ones ask the user instead).
@@ -265,6 +265,11 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ token, device: { id: d.id, name: d.name, kind: d.kind, station_id: d.station_id, spot_id: d.spot_id }, kdsUrl: config.publicUrl });
   });
   function intOrNull(v) { return v != null && v !== '' && Number.isInteger(Number(v)) ? Number(v) : null; }
+  // An id from a URL or body: digits only, else 400 (pg would turn NaN / 1e30 into a 500).
+  const idOf = (v, label = 'id') => {
+    if (!/^\d{1,15}$/.test(String(v ?? ''))) throw new ActionError(`${label}: нужен номер`, 400);
+    return Number(v);
+  };
 
   // ---- KDS screens ------------------------------------------------------------
   const kds = express.Router();
@@ -288,7 +293,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     });
   });
   kds.post('/units/:id/transfer', async (req, res) => {
-    const r = await transferUnit({ accountId: req.device.account_id, unitId: Number(req.params.id), stationId: Number(req.body?.station_id), deviceId: req.device.id });
+    const r = await transferUnit({ accountId: req.device.account_id, unitId: idOf(req.params.id), stationId: idOf(req.body?.station_id, 'station_id'), deviceId: req.device.id });
     notify(req.device.account_id);
     res.json(r);
   });
@@ -341,24 +346,24 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   kds.post('/tickets/:id/serve', async (req, res) => {
     const b = req.body ?? {};
-    const result = await serveTicket({ opId: b.op_id, token: b.token, ticketId: Number(req.params.id), undo: !!b.undo, device: req.device });
+    const result = await serveTicket({ opId: b.op_id, token: b.token, ticketId: idOf(req.params.id), undo: !!b.undo, device: req.device });
     notify(req.device.account_id);
     res.json(result);
   });
 
   kds.post('/tickets/:id/dismiss', async (req, res) => {
-    await dismissTicket(Number(req.params.id), req.device);
+    await dismissTicket(idOf(req.params.id), req.device);
     notify(req.device.account_id);
     res.json({ ok: true });
   });
   // Courses and rush from a screen or the pass (by our transaction id).
   kds.post('/transactions/:id/fire', async (req, res) => {
-    const r = await fireCourse({ accountId: req.device.account_id, transactionId: Number(req.params.id), course: req.body?.course == null ? null : Number(req.body.course), actor: 'screen', deviceId: req.device.id });
+    const r = await fireCourse({ accountId: req.device.account_id, transactionId: idOf(req.params.id), course: req.body?.course == null ? null : idOf(req.body.course, 'course'), actor: 'screen', deviceId: req.device.id });
     notify(req.device.account_id);
     res.json(r);
   });
   kds.post('/transactions/:id/rush', async (req, res) => {
-    const r = await setRush({ accountId: req.device.account_id, transactionId: Number(req.params.id), rush: req.body?.rush !== false, by: req.body?.by ? String(req.body.by).slice(0, 60) : null, deviceId: req.device.id });
+    const r = await setRush({ accountId: req.device.account_id, transactionId: idOf(req.params.id), rush: req.body?.rush !== false, by: req.body?.by ? String(req.body.by).slice(0, 60) : null, deviceId: req.device.id });
     notify(req.device.account_id);
     res.json(r);
   });
@@ -459,7 +464,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
   pos.post('/fire', async (req, res) => {
     const t = await checkFromHints(req);
-    const r = await fireCourse({ accountId: req.device.account_id, transactionId: t.id, course: req.body?.course == null ? null : Number(req.body.course), actor: 'pos', deviceId: req.device.id });
+    const r = await fireCourse({ accountId: req.device.account_id, transactionId: t.id, course: req.body?.course == null ? null : idOf(req.body.course, 'course'), actor: 'pos', deviceId: req.device.id });
     notify(req.device.account_id);
     res.json(r);
   });
@@ -471,18 +476,21 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   pos.get('/screens', async (req, res) => res.json({ screens: await screensOf(req.device) }));
   pos.put('/screens/:id/workshops', async (req, res) => {
     if (!Array.isArray(req.body?.workshop_ids)) throw new ActionError('workshop_ids: список цехов', 400);
-    await setScreenWorkshops(req.device, Number(req.params.id), req.body.workshop_ids);
+    await setScreenWorkshops(req.device, idOf(req.params.id), req.body.workshop_ids);
     res.json({ screens: await screensOf(req.device) });
   });
   pos.post('/screens/:id/ping', async (req, res) => {
-    const d = (await query('SELECT id, last_seen_at FROM devices WHERE id = $1 AND account_id = $2 AND active', [Number(req.params.id), req.device.account_id])).rows[0];
+    const d = (await query('SELECT id, last_seen_at FROM devices WHERE id = $1 AND account_id = $2 AND active', [idOf(req.params.id), req.device.account_id])).rows[0];
     if (!d) throw new ActionError('Экран не найден', 404);
     res.json({ answered: await pingDevice(d.id), last_seen_at: d.last_seen_at });
   });
   pos.post('/screens/:id/test', async (req, res) => {
-    const d = (await query('SELECT id, station_id, spot_id FROM devices WHERE id = $1 AND account_id = $2 AND active', [Number(req.params.id), req.device.account_id])).rows[0];
+    const d = (await query(
+      `SELECT d.id, d.station_id, d.spot_id, s.spot_id AS station_spot FROM devices d LEFT JOIN stations s ON s.id = d.station_id
+       WHERE d.id = $1 AND d.account_id = $2 AND d.active`, [idOf(req.params.id), req.device.account_id])).rows[0];
     if (!d) throw new ActionError('Экран не найден', 404);
-    res.json(await createTestOrder(req.device.account_id, { spotId: d.spot_id ?? req.device.spot_id ?? null, stationIds: d.station_id ? [d.station_id] : null }));
+    // The card must land where that screen looks: the station's spot first, then the device's.
+    res.json(await createTestOrder(req.device.account_id, { spotId: d.station_spot ?? d.spot_id ?? req.device.spot_id ?? null, stationIds: d.station_id ? [d.station_id] : null }));
   });
   pos.get('/test-order/:id', async (req, res) => {
     const r = await testOrderStatus(req.device.account_id, req.params.id);
@@ -520,7 +528,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   admin.get('/status', async (req, res) => {
     const a = A(req);
     const counts = (await query(
-      `SELECT (SELECT count(*) FROM units WHERE account_id = $1 AND status IN ('new','taken')) AS open_units,
+      `SELECT (SELECT count(*) FROM units WHERE account_id = $1 AND status IN ('new','taken') AND fired_at IS NOT NULL AND created_at > now() - interval '24 hours') AS open_units,
               (SELECT count(*) FROM products WHERE account_id = $1) AS products,
               (SELECT count(*) FROM employees WHERE account_id = $1 AND kds_access AND active AND device_id IS NULL) AS kds_staff,
               (SELECT count(*) FROM employees WHERE account_id = $1 AND kds_access AND active AND device_id IS NULL AND pin_lookup IS NULL) AS kds_staff_without_pin,
@@ -547,8 +555,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // QR codes only for links to this server: a pairing link or the downloads page.
   admin.get('/qr.svg', async (req, res) => {
     const text = String(req.query.text ?? '');
-    const own = [config.publicUrl, `${req.protocol}://${req.get('host')}`];
-    if (!own.some((o) => o && text.startsWith(o))) return res.status(400).json({ error: 'Только ссылки на этот сервер' });
+    let ok = false;
+    try { const u = new URL(text); ok = ['http:', 'https:'].includes(u.protocol) && (u.origin === new URL(config.publicUrl).origin || u.host === req.get('host')); } catch { ok = false; }
+    if (!ok) return res.status(400).json({ error: 'Только ссылки на этот сервер' });
     res.type('image/svg+xml').set('Cache-Control', 'no-store').send(await QRCode.toString(text, { type: 'svg', margin: 1, width: 240 }));
   });
 
@@ -589,7 +598,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     // Per station: the portion's state and whether any screen of that station has been seen lately.
     const { rows } = await query(
       `SELECT u.name, u.status, s.name AS station,
-              EXISTS (SELECT 1 FROM devices d WHERE d.account_id = t.account_id AND d.active AND d.last_seen_at > now() - interval '3 minutes'
+              EXISTS (SELECT 1 FROM devices d WHERE d.account_id = t.account_id AND d.active AND d.kind = 'screen' AND d.last_seen_at > now() - interval '3 minutes'
                         AND (d.station_id = u.station_id OR d.station_id IS NULL)) AS online
        FROM units u JOIN transactions t ON t.id = u.transaction_id
        LEFT JOIN stations s ON s.id = u.station_id
@@ -606,10 +615,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
          ready_at = NULL, ready_by = NULL, taken_at = NULL, taken_by = NULL, rate = NULL
        FROM transactions t WHERE t.id = u.transaction_id AND t.id = $1 AND t.account_id = $2 AND t.poster_transaction_id < 0`,
       [Number(id), a]);
+    // Closed as "deleted": the sellers report lists only paid (status 2) checks.
+    await query(`UPDATE transactions SET status = 3 WHERE id = $1 AND account_id = $2 AND poster_transaction_id < 0`, [Number(id), a]);
     notify(a);
   }
   admin.post('/test-order', async (req, res) => {
-    const spotId = req.body?.spot_id != null && req.body.spot_id !== '' ? Number(req.body.spot_id) : null;
+    const spotId = req.body?.spot_id != null && req.body.spot_id !== '' ? idOf(req.body.spot_id, 'spot_id') : null;
     res.json(await createTestOrder(A(req), { spotId }));
   });
   admin.get('/test-order/:id', async (req, res) => {
@@ -736,6 +747,17 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.body?.accounting === 'staff') {
       await query('DELETE FROM kds_sessions WHERE employee_id IN (SELECT id FROM employees WHERE account_id = $1 AND device_id IS NOT NULL)', [A(req)]);
     }
+    for (const [k, min, max, label] of [['warn_minutes', 1, 120, 'Жёлтая через: 1–120 минут'], ['critical_minutes', 1, 240, 'Красная через: 1–240 минут'],
+      ['ready_visible_seconds', 5, 600, 'Готовые видны: 5–600 секунд'], ['day_start_hour', 0, 12, 'Начало дня: 0–12'], ['pickup_minutes', 1, 240, 'Экран выдачи: 1–240 минут']]) {
+      if (req.body?.[k] === undefined) continue;
+      const n = Number(req.body[k]);
+      if (!Number.isFinite(n) || n < min || n > max) return res.status(400).json({ error: label });
+      req.body[k] = Math.round(n);
+    }
+    if (req.body?.warn_minutes !== undefined && req.body?.critical_minutes !== undefined && req.body.critical_minutes < req.body.warn_minutes) return res.status(400).json({ error: 'Красная не раньше жёлтой' });
+    if (req.body?.release_mode !== undefined && !['on_add', 'on_send'].includes(req.body.release_mode)) return res.status(400).json({ error: 'release_mode: on_add или on_send' });
+    if (req.body?.maker_title !== undefined) { req.body.maker_title = String(req.body.maker_title).trim().slice(0, 40) || 'Сотрудник'; }
+    for (const k of ['quick_service', 'credit_made_then_removed', 'setup_done']) if (req.body?.[k] !== undefined) req.body[k] = req.body[k] === true || req.body[k] === 'true';
     if (req.body?.courses !== undefined) {
       const c = req.body.courses;
       if (typeof c !== 'object' || c === null || Array.isArray(c)) return res.status(400).json({ error: 'courses: объект «категория → номер подачи»' });
@@ -805,6 +827,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (!name) throw new ActionError('Укажите название станции', 400);
     const spot = b.spot_id == null || b.spot_id === '' ? null : Number(b.spot_id);
     if (spot !== null && !Number.isInteger(spot)) throw new ActionError('spot_id: номер точки Poster', 400);
+    if (b.workshop_ids !== undefined && !(Array.isArray(b.workshop_ids) && b.workshop_ids.every((x) => Number.isInteger(Number(x))))) throw new ActionError('workshop_ids: список номеров цехов', 400);
     const { rows } = await query(
       `INSERT INTO stations (account_id, name, kind, workshop_ids, group_items, sort, spot_id)
        VALUES ($1,$2,$3,$4,$5,(SELECT COALESCE(max(sort),0)+1 FROM stations WHERE account_id = $1), $6) RETURNING *`,
@@ -814,7 +837,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
   admin.patch('/stations/:id', async (req, res) => {
     const b = req.body ?? {};
-    const id = Number(req.params.id);
+    const id = idOf(req.params.id);
     // Check everything first: nothing is written when any part of the request is wrong.
     if (b.name !== undefined && !String(b.name).trim()) throw new ActionError('Укажите название станции', 400);
     let display = null;
@@ -844,8 +867,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true });
   });
   admin.delete('/stations/:id', async (req, res) => {
-    await query('UPDATE stations SET active = false WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req)]);
-    await query('UPDATE devices SET station_id = NULL WHERE station_id = $1 AND account_id = $2', [Number(req.params.id), A(req)]);
+    await query('UPDATE stations SET active = false WHERE id = $1 AND account_id = $2', [idOf(req.params.id), A(req)]);
+    await query('UPDATE devices SET station_id = NULL WHERE station_id = $1 AND account_id = $2', [idOf(req.params.id), A(req)]);
     await stationChanged(A(req));
     res.json({ ok: true });
   });
@@ -880,7 +903,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json(rows[0]);
   });
   admin.patch('/employees/:id', async (req, res) => {
-    const id = Number(req.params.id);
+    const id = idOf(req.params.id);
     const a = A(req);
     const b = req.body ?? {};
     await tx(async (c) => {
@@ -1014,7 +1037,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   admin.post('/devices/:id/code', async (req, res) => {
     const { rowCount, code } = await withFreshCode((c) => query(
       `UPDATE devices SET pair_code = $3, pair_exp = now() + interval '15 minutes' WHERE id = $1 AND account_id = $2 AND active`,
-      [Number(req.params.id), A(req), c]));
+      [idOf(req.params.id), A(req), c]));
     if (!rowCount) throw new ActionError('Экран не найден', 404);
     res.json({ pair_code: code });
   });
@@ -1032,19 +1055,19 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const b = req.body ?? {};
     if (b.station_id !== undefined) {
       const stationId = await ownStation(A(req), b.station_id);
-      await query('UPDATE devices SET station_id = $3 WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req), stationId]);
+      await query('UPDATE devices SET station_id = $3 WHERE id = $1 AND account_id = $2', [idOf(req.params.id), A(req), stationId]);
     }
     // Which Poster venue this tablet stands in: its board shows that venue only.
     if (b.spot_id !== undefined) {
       if (b.spot_id !== null && b.spot_id !== '' && !Number.isInteger(Number(b.spot_id))) throw new ActionError('spot_id: номер точки Poster', 400);
-      await query('UPDATE devices SET spot_id = $3 WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req), intOrNull(b.spot_id)]);
+      await query('UPDATE devices SET spot_id = $3 WHERE id = $1 AND account_id = $2', [idOf(req.params.id), A(req), intOrNull(b.spot_id)]);
     }
     notify(A(req));
     res.json({ ok: true });
   });
   admin.delete('/devices/:id', async (req, res) => {
-    await query('UPDATE devices SET active = false WHERE id = $1 AND account_id = $2', [Number(req.params.id), A(req)]);
-    await query('DELETE FROM kds_sessions WHERE device_id IN (SELECT id FROM devices WHERE id = $1 AND account_id = $2)', [Number(req.params.id), A(req)]);
+    await query('UPDATE devices SET active = false WHERE id = $1 AND account_id = $2', [idOf(req.params.id), A(req)]);
+    await query('DELETE FROM kds_sessions WHERE device_id IN (SELECT id FROM devices WHERE id = $1 AND account_id = $2)', [idOf(req.params.id), A(req)]);
     res.json({ ok: true });
   });
 
@@ -1084,7 +1107,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   // Manual correction, e.g. "Ivan made it but Petr tapped by mistake". Always audited.
   admin.post('/units/:id/reassign', async (req, res) => {
-    const id = Number(req.params.id);
+    const id = idOf(req.params.id);
     const a = A(req);
     const employeeId = Number(req.body?.employee_id);
     const reason = String(req.body?.reason ?? '').trim();
@@ -1170,12 +1193,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const { rows } = await query(
       `SELECT l.id, l.account_id, a.name AS account_name, l.at, l.level, l.source, l.message
        FROM sync_log l JOIN accounts a ON a.id = l.account_id
-       WHERE ($1::int IS NULL OR l.account_id = $1) ORDER BY l.at DESC LIMIT 200`, [all ? null : Number(req.params.id)]);
+       WHERE ($1::int IS NULL OR l.account_id = $1) ORDER BY l.at DESC LIMIT 200`, [all ? null : idOf(req.params.id)]);
     res.json(rows);
   });
   // Ask the venue's POS right now: proves the token and shows what it sees.
   platform.post('/accounts/:id/check', async (req, res) => {
-    const id = Number(req.params.id);
+    const id = idOf(req.params.id);
     const engine = engines.get(id);
     if (!engine) return res.json({ ok: false, error: 'Касса не подключена: нет токена или заведение отключено' });
     const started = Date.now();
@@ -1205,7 +1228,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json(acc);
   });
   platform.patch('/accounts/:id', async (req, res) => {
-    const id = Number(req.params.id);
+    const id = idOf(req.params.id);
     const b = req.body ?? {};
     if (b.active !== undefined) await query('UPDATE accounts SET active = $2, updated_at = now() WHERE id = $1', [id, !!b.active]);
     if (b.token) await query('UPDATE accounts SET poster_token = $2, updated_at = now() WHERE id = $1', [id, String(b.token)]);
@@ -1232,7 +1255,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
   // Open a venue's admin panel to help them set it up.
   platform.post('/accounts/:id/impersonate', async (req, res) => {
-    setSessionCookie(res, 'admin', signSession('admin', Number(req.params.id)));
+    setSessionCookie(res, 'admin', signSession('admin', idOf(req.params.id)));
     res.json({ ok: true });
   });
   app.use('/api/platform', platform);

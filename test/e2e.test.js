@@ -492,7 +492,7 @@ test('screen: preorders lane with «start now», guest headers, split mode, hold
   // a delivery due in 2 hours
   const pre = v.fake.open({ table: '40' }); v.fake.add(pre, 10, 1);
   const raw = v.fake.transactions.get(String(pre)); raw.service_mode = '3';
-  raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now()), value_text: { deliveryTime: String(Date.now() + 120 * 60000) } });
+  raw.history.push({ history_id: '7', type_history: 'changedeliveryinfo', spot_tablet_id: '1', time: String(Date.now() + 10000), value_text: { deliveryTime: String(Date.now() + 120 * 60000) } });
   // a table with numbered guests
   const g = v.fake.open({ table: '41' }); v.fake.add(g, 10, 1); v.fake.add(g, 11, 1);
   await v.engine.pollOpen();
@@ -506,6 +506,8 @@ test('screen: preorders lane with «start now», guest headers, split mode, hold
   await page.click('#preLane [data-start]'); await page.click('#confirmYes');
   await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2, null, { timeout: 5000 });
   // hold a row: the station picker offers the kitchen; the portion moves there
+  // (a hold is dropped if the board redraws under the finger, so let the redraws after the fire settle)
+  await page.waitForTimeout(600);
   await page.locator('.ticket .unit').first().dispatchEvent('pointerdown');
   await page.waitForSelector('#picker:not(.hidden)', { timeout: 3000 });
   assert.match(await page.textContent('#pickGrid'), /Кухня/);

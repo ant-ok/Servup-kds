@@ -134,7 +134,7 @@ export class AlertMonitor {
       // 3. Orders waiting too long.
       const stuck = (await query(
         `SELECT count(*)::int AS n, min(t.table_name) AS table_name FROM units u JOIN transactions t ON t.id = u.transaction_id
-         WHERE u.account_id = $1 AND u.status IN ('new','taken')
+         WHERE u.account_id = $1 AND u.status IN ('new','taken') AND u.fired_at IS NOT NULL
            AND u.created_at BETWEEN $2::timestamptz - interval '12 hours' AND $2::timestamptz - make_interval(mins => $3)`,
         [acc.id, now, this.limits.stuckOrderMin])).rows[0];
       await this.transition(acc, `stuck:${acc.id}`, stuck.n > 0,
