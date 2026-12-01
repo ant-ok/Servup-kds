@@ -24,6 +24,9 @@
   .box b { color: #0f1b3d; }
   .steps { counter-reset: s; list-style: none; padding: 0; }
   .steps li { counter-increment: s; position: relative; padding-left: 30pt; margin-bottom: 9pt; }
+  .steps li ul { margin: 4pt 0 4pt 0; padding-left: 14pt; list-style: disc; }
+  .steps li ul li { counter-increment: none; padding-left: 0; margin-bottom: 3pt; }
+  .steps li ul li::before { content: none; }
   .steps li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 20pt; height: 20pt; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10.5pt; }
   .steps li b { display: block; font-size: 11.5pt; }
   figure { margin: 8pt 0 12pt; break-inside: avoid; }
@@ -35,6 +38,7 @@
   th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #e3e6eb; }
   th { background: #f3f6fb; font-weight: 700; color: #0f1b3d; }
   td:first-child { font-weight: 700; white-space: nowrap; width: 34%; }
+  .kbd.url { white-space: nowrap; font-size: 9.5pt; }
   .kbd { font-family: "DejaVu Sans Mono", monospace; background: #eef0f3; padding: 1pt 5pt; border-radius: 3px; font-size: 10pt; }
   .muted { color: #6b7280; }
   .toc li { margin-bottom: 4pt; }
@@ -74,7 +78,7 @@
   </ol>
   <h3>Что нужно</h3>
   <ul>
-    <li>Аккаунт Poster с кассой.</li>
+    <li>Аккаунт Poster с кассой. Приложение ставится из Poster:<br><span class="kbd url">название-аккаунта.joinposter.com/manage/applications/info/kds-pro</span></li>
     <li>На каждую станцию планшет на Android, ТВ-приставка или компьютер с Windows. Подойдёт и обычный браузер.</li>
     <li>Wi-Fi в заведении и интернет.</li>
   </ul>
@@ -83,13 +87,18 @@
 <section class="page">
   <h2>2. Подключение за десять минут</h2>
   <ol class="steps">
-    <li><b>Войдите через Poster.</b> Откройте <span class="kbd">kds.posterpos.ee</span> и нажмите «Подключить через Poster». Или откройте приложение Paprika KDS в маркетплейсе Poster: админка откроется прямо внутри Poster. Вход по той же учётной записи, что и в Poster.</li>
+    <li><b>Подключите через Poster.</b> Есть два пути, результат один:
+      <ul>
+        <li><b>Из Poster.</b> Откройте в браузере <span class="kbd url">https://<i>название-аккаунта</i>.joinposter.com/manage/applications/info/kds-pro</span> (вместо <i>название-аккаунта</i> — ваш аккаунт Poster) и нажмите «Установить». Админка KDS откроется прямо внутри Poster в разделе «Приложения».</li>
+        <li><b>С сайта.</b> Откройте <span class="kbd">kds.posterpos.ee</span> и нажмите «Подключить через Poster». Poster попросит подтвердить доступ.</li>
+      </ul>
+      Вход по той же учётной записи, что и в Poster, отдельный пароль не нужен.</li>
     <li><b>Заведение.</b> Мастер спросит тип заведения (бар, ресторан, фастфуд) и как отмечать готовность: классический KDS (одно касание, без PIN, подходит большинству) или с учётом сотрудников (каждый входит по PIN, видно, кто что приготовил).</li>
     <li><b>Экраны.</b> У каждой станции нажмите «Получить код». Появится шестизначный код и QR. На планшете откройте приложение Paprika KDS и введите код, или отсканируйте QR камерой: откроется страница экрана, и код подставится сам. Как только планшет подключился, мастер покажет «Подключён».</li>
     <li><b>Проверка.</b> Нажмите «Отправить пробный заказ». На каждом экране появится карточка «ТЕСТ». Отметьте её готовой на планшете, и мастер напишет «Всё работает». Можно проверять по одному планшету, остальные позже.</li>
     <li><b>Касса (по желанию).</b> На шаге «Экраны» есть кнопка «Код для кассы». В кассе Poster откройте приложение KDS и введите код: у официанта появятся кнопка «Готовность» в заказе и экран станции в «Функциях».</li>
   </ol>
-  <figure><img src="wiz-2.png" alt=""><figcaption>Шаг «Экраны»: код, QR и живой статус подключения для каждой станции.</figcaption></figure>
+  <figure class="small"><img src="wiz-2.png" alt=""><figcaption>Шаг «Экраны»: код, QR и живой статус подключения для каждой станции.</figcaption></figure>
 </section>
 
 <section class="page">
@@ -214,6 +223,7 @@
   <p><b>Позиция попадает не на ту станцию.</b> В «Станциях» отметьте цех Poster у нужной станции. Если цеха не отмечены, станция подбирается по названию.</p>
   <p><b>Хочу проверить, что всё работает, не трогая кассу.</b> «Мастер настройки» → «Проверка» → «Отправить пробный заказ». То же можно сделать из кассы для одного планшета.</p>
   <p><b>Как сменить язык планшета.</b> Кнопка ⚙ в шапке экрана, первая строка «Язык».</p>
+  <p><b>Где найти приложение в Poster.</b> Админка Poster → «Приложения» → Paprika KDS, или прямая ссылка<br><span class="kbd url">название-аккаунта.joinposter.com/manage/applications/info/kds-pro</span>. Там же приложение можно отключить.</p>
   <div class="footer-note">Поддержка: сообщите название заведения и что произошло. В админке в разделе «Связь с Poster» есть журнал, который помогает разобраться быстрее.</div>
 </section>
 
