@@ -26,8 +26,8 @@ const LANGS = {
   ru: { takeWho: 'Кто берёт {what}?', madeWho: 'Кто приготовил {what}?', madeRest: 'Кто приготовил остальные ({n})?', made: 'Кто приготовил?',
     tookOther: 'Взял {name}. Отметить готовым от имени «{me}»?', back: 'Вернуть {what} в работу?', ready: 'Готово', allReady: 'Всё готово ({n})',
     served: 'Отдано', cancelledRemove: 'Позиции отменены — убрать', orderCancelled: 'Заказ отменён — убрать', took: 'взял: {name}', readyBy: 'готово: {name}', readyOf: 'готово {a}/{b}',
-    cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'В работе', overdue: 'Просрочено',
-    next: 'Следующий', more: 'ещё {n} ↓', belowNew: 'Новый заказ ниже: {what} ↓', belowMany: 'Новых заказов ниже: {n} ↓', reportBtn: 'Сообщить о проблеме', reportTitle: 'Что не так?', rep_noOrder: 'Заказ не пришёл на экран', rep_cantMark: 'Не могу отметить готовое', rep_slow: 'Экран тормозит или виснет', rep_other: 'Другое', reportSent: 'Отправлено. Мы посмотрим.', msgBtn: 'Официанту', msgTitle: 'Что передать официанту по {what}?', msgDelay: 'Будет позже на {n} мин', msgOut: 'Закончилось…', msgAsk: 'Уточнить у гостя', msgOutWhich: 'Что закончилось?', msgSent: 'Передано официанту', tagDelay: '+{n} мин', tagOut: 'нет: {p}', tagAsk: 'вопрос гостю', stop: 'Стоп', stopClearAsk: 'Вернуть «{p}» в продажу?', waitingPass: 'ждёт выдачи {t}', avgWait: 'ждут в среднем', oldest: 'дольше всех', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
+    cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'в работе', overdue: 'просрочено',
+    next: 'Следующий', more: 'ещё {n} ↓', belowNew: 'Новый заказ ниже: {what} ↓', belowMany: 'Новых заказов ниже: {n} ↓', reportBtn: 'Сообщить о проблеме', reportTitle: 'Что не так?', rep_noOrder: 'Заказ не пришёл на экран', rep_cantMark: 'Не могу отметить готовое', rep_slow: 'Экран тормозит или виснет', rep_other: 'Другое', reportSent: 'Отправлено. Мы посмотрим.', msgBtn: 'Официанту', msgTitle: '{what}: что передать официанту?', msgDelay: 'Будет позже на {n} мин', msgOut: 'Закончилось…', msgAsk: 'Уточнить у гостя', msgOutWhich: 'Что закончилось?', msgSent: 'Передано официанту', tagDelay: '+{n} мин', tagOut: 'нет: {p}', tagAsk: 'вопрос гостю', stop: 'Стоп', stopClearAsk: 'Вернуть «{p}» в продажу?', waitingPass: 'ждёт выдачи {t}', avgWait: 'ждут в среднем', oldest: 'дольше всех', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
     waitingSync: 'Ожидание синхронизации…', unsent: 'не отправлено: {n}', serveWho: 'Кто отдаёт {what}?', notReady: 'Ещё не готово: {list}. Всё равно отметить «отдано»?',
     touchSound: 'Коснитесь экрана, чтобы включить звук', undoLate: 'Время на отмену вышло — обратитесь к администратору', onlyOwner: 'Отметку поставил(а) {name}: вернуть в работу может только он(а)',
     notYours: 'Отметки здесь поставили не те, кто сейчас на смене', backBoard: 'Вернуть заказ {what} в работу?', backPass: 'Вернуть заказ {what} на раздачу?', backPassWho: 'Кто возвращает {what} на раздачу?',
@@ -45,8 +45,8 @@ const LANGS = {
   et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
-    cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'Töös', overdue: 'Hilinenud',
-    next: 'Järgmine', more: 'veel {n} ↓', belowNew: 'Uus tellimus allpool: {what} ↓', belowMany: 'Uusi tellimusi allpool: {n} ↓', reportBtn: 'Teata probleemist', reportTitle: 'Mis on valesti?', rep_noOrder: 'Tellimus ei jõudnud ekraanile', rep_cantMark: 'Ei saa valmis märkida', rep_slow: 'Ekraan on aeglane või hangub', rep_other: 'Muu', reportSent: 'Saadetud. Vaatame üle.', msgBtn: 'Kelnerile', msgTitle: 'Mida kelnerile {what} kohta öelda?', msgDelay: 'Hilineb {n} min', msgOut: 'Otsas…', msgAsk: 'Küsi külaliselt', msgOutWhich: 'Mis on otsas?', msgSent: 'Kelnerile edastatud', tagDelay: '+{n} min', tagOut: 'otsas: {p}', tagAsk: 'küsimus külalisele', stop: 'Stopp', stopClearAsk: 'Panna «{p}» tagasi müüki?', waitingPass: 'ootab väljastust {t}', avgWait: 'ootavad keskmiselt', oldest: 'kõige kauem', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
+    cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'töös', overdue: 'hilinenud',
+    next: 'Järgmine', more: 'veel {n} ↓', belowNew: 'Uus tellimus allpool: {what} ↓', belowMany: 'Uusi tellimusi allpool: {n} ↓', reportBtn: 'Teata probleemist', reportTitle: 'Mis on valesti?', rep_noOrder: 'Tellimus ei jõudnud ekraanile', rep_cantMark: 'Ei saa valmis märkida', rep_slow: 'Ekraan on aeglane või hangub', rep_other: 'Muu', reportSent: 'Saadetud. Vaatame üle.', msgBtn: 'Kelnerile', msgTitle: '{what}: mida kelnerile öelda?', msgDelay: 'Hilineb {n} min', msgOut: 'Otsas…', msgAsk: 'Küsi külaliselt', msgOutWhich: 'Mis on otsas?', msgSent: 'Kelnerile edastatud', tagDelay: '+{n} min', tagOut: 'otsas: {p}', tagAsk: 'küsimus külalisele', stop: 'Stopp', stopClearAsk: 'Panna «{p}» tagasi müüki?', waitingPass: 'ootab väljastust {t}', avgWait: 'ootavad keskmiselt', oldest: 'kõige kauem', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
     waitingSync: 'Ootan sünkroonimist…', unsent: 'saatmata: {n}', serveWho: 'Kes väljastab {what}?', notReady: 'Pole veel valmis: {list}. Märkida ikkagi väljastatuks?',
     touchSound: 'Puuduta ekraani, et heli sisse lülitada', undoLate: 'Tühistamise aeg on läbi — pöördu administraatori poole', onlyOwner: 'Märke tegi {name}: tagasi saab võtta ainult tema',
     notYours: 'Märked tegid need, kes praegu vahetuses pole', backBoard: 'Panna tellimus {what} tagasi töösse?', backPass: 'Panna tellimus {what} tagasi väljastusse?', backPassWho: 'Kes paneb {what} tagasi väljastusse?',
@@ -64,8 +64,8 @@ const LANGS = {
   en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
-    cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'In progress', overdue: 'Overdue',
-    next: 'Next', more: '{n} more ↓', belowNew: 'New order below: {what} ↓', belowMany: 'New orders below: {n} ↓', reportBtn: 'Report a problem', reportTitle: 'What is wrong?', rep_noOrder: 'An order did not reach the screen', rep_cantMark: 'Cannot mark as ready', rep_slow: 'The screen is slow or freezes', rep_other: 'Something else', reportSent: 'Sent. We will look into it.', msgBtn: 'To waiter', msgTitle: 'What to tell the waiter about {what}?', msgDelay: '{n} min late', msgOut: 'Out of…', msgAsk: 'Ask the guest', msgOutWhich: 'What is out?', msgSent: 'Sent to the waiter', tagDelay: '+{n} min', tagOut: 'out: {p}', tagAsk: 'ask guest', stop: 'Stop', stopClearAsk: 'Put «{p}» back on sale?', waitingPass: 'on the pass {t}', avgWait: 'avg wait', oldest: 'longest', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
+    cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'in progress', overdue: 'overdue',
+    next: 'Next', more: '{n} more ↓', belowNew: 'New order below: {what} ↓', belowMany: 'New orders below: {n} ↓', reportBtn: 'Report a problem', reportTitle: 'What is wrong?', rep_noOrder: 'An order did not reach the screen', rep_cantMark: 'Cannot mark as ready', rep_slow: 'The screen is slow or freezes', rep_other: 'Something else', reportSent: 'Sent. We will look into it.', msgBtn: 'To waiter', msgTitle: '{what}: what to tell the waiter?', msgDelay: '{n} min late', msgOut: 'Out of…', msgAsk: 'Ask the guest', msgOutWhich: 'What is out?', msgSent: 'Sent to the waiter', tagDelay: '+{n} min', tagOut: 'out: {p}', tagAsk: 'ask guest', stop: 'Stop', stopClearAsk: 'Put «{p}» back on sale?', waitingPass: 'on the pass {t}', avgWait: 'avg wait', oldest: 'longest', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
     waitingSync: 'Waiting for sync…', unsent: 'unsent: {n}', serveWho: 'Who serves {what}?', notReady: 'Not ready yet: {list}. Mark as served anyway?',
     touchSound: 'Touch the screen to enable sound', undoLate: 'Undo window has passed — ask a manager', onlyOwner: 'Marked by {name}: only they can undo it',
     notYours: 'These marks belong to people not on shift here', backBoard: 'Put order {what} back in progress?', backPass: 'Put order {what} back on the pass?', backPassWho: 'Who puts {what} back on the pass?',
@@ -83,8 +83,8 @@ const LANGS = {
   ro: { takeWho: 'Cine ia {what}?', madeWho: 'Cine a pregătit {what}?', madeRest: 'Cine a pregătit restul ({n})?', made: 'Cine a pregătit?',
     tookOther: '{name} a luat. Marchez gata în numele «{me}»?', back: 'Readuc {what} în lucru?', ready: 'Gata', allReady: 'Totul gata ({n})',
     served: 'Servit', cancelledRemove: 'Poziții anulate — elimină', orderCancelled: 'Comandă anulată — elimină', took: 'a luat: {name}', readyBy: 'gata: {name}', readyOf: 'gata {a}/{b}',
-    cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'În lucru', overdue: 'Întârziat',
-    next: 'Următorul', more: 'încă {n} ↓', belowNew: 'Comandă nouă mai jos: {what} ↓', belowMany: 'Comenzi noi mai jos: {n} ↓', reportBtn: 'Raportează o problemă', reportTitle: 'Ce nu merge?', rep_noOrder: 'Comanda nu a ajuns pe ecran', rep_cantMark: 'Nu pot marca gata', rep_slow: 'Ecranul e lent sau se blochează', rep_other: 'Altceva', reportSent: 'Trimis. Ne uităm.', msgBtn: 'Chelnerului', msgTitle: 'Ce transmitem chelnerului despre {what}?', msgDelay: 'Întârzie {n} min', msgOut: 'S-a terminat…', msgAsk: 'Întreabă oaspetele', msgOutWhich: 'Ce s-a terminat?', msgSent: 'Transmis chelnerului', tagDelay: '+{n} min', tagOut: 'lipsă: {p}', tagAsk: 'întrebare oaspete', stop: 'Stop', stopClearAsk: 'Readuc «{p}» în vânzare?', waitingPass: 'așteaptă servirea {t}', avgWait: 'așteaptă în medie', oldest: 'cel mai mult', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
+    cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'în lucru', overdue: 'întârziat',
+    next: 'Următorul', more: 'încă {n} ↓', belowNew: 'Comandă nouă mai jos: {what} ↓', belowMany: 'Comenzi noi mai jos: {n} ↓', reportBtn: 'Raportează o problemă', reportTitle: 'Ce nu merge?', rep_noOrder: 'Comanda nu a ajuns pe ecran', rep_cantMark: 'Nu pot marca gata', rep_slow: 'Ecranul e lent sau se blochează', rep_other: 'Altceva', reportSent: 'Trimis. Ne uităm.', msgBtn: 'Chelnerului', msgTitle: '{what}: ce transmitem chelnerului?', msgDelay: 'Întârzie {n} min', msgOut: 'S-a terminat…', msgAsk: 'Întreabă oaspetele', msgOutWhich: 'Ce s-a terminat?', msgSent: 'Transmis chelnerului', tagDelay: '+{n} min', tagOut: 'lipsă: {p}', tagAsk: 'întrebare oaspete', stop: 'Stop', stopClearAsk: 'Readuc «{p}» în vânzare?', waitingPass: 'așteaptă servirea {t}', avgWait: 'așteaptă în medie', oldest: 'cel mai mult', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
     waitingSync: 'Se așteaptă sincronizarea…', unsent: 'netrimise: {n}', serveWho: 'Cine servește {what}?', notReady: 'Încă nu e gata: {list}. Marchez oricum «servit»?',
     touchSound: 'Atingeți ecranul pentru a porni sunetul', undoLate: 'Timpul pentru anulare a expirat — adresați-vă administratorului', onlyOwner: 'Marcat de {name}: doar el/ea poate readuce în lucru',
     notYours: 'Marcajele de aici au fost puse de cei care nu sunt acum în tură', backBoard: 'Readuc comanda {what} în lucru?', backPass: 'Readuc comanda {what} la servire?', backPassWho: 'Cine readuce {what} la servire?',
@@ -368,7 +368,7 @@ function pickOption(title, options) {
     const done = (v) => { $('picker').classList.add('hidden'); $('pickOther').classList.remove('hidden'); resolve(v); };
     for (const o of options) {
       const b = document.createElement('button');
-      b.innerHTML = `<span class="av">→</span>${esc(o.name)}`;
+      b.className = 'opt'; b.textContent = o.name;
       b.onclick = () => done(o);
       grid.appendChild(b);
     }
@@ -620,7 +620,7 @@ function renderPreLane(pre) {
   const lead = Number(state.settings.preorderLeadMin ?? 20) * 60000;
   lane.innerHTML = `<h3>${esc(t('preorders'))} · ${pre.length}</h3>` + [...pre].sort((a, b) => new Date(a.due_at) - new Date(b.due_at)).map((tk) => {
     const n = tk.units.filter(isHeld).length;
-    const who = tk.aggregator ? `${logoFor(tk.aggregator)} ${tk.aggregator.client ? esc(tk.aggregator.client) + ' · ' : ''}` : '';
+    const who = tk.aggregator ? `${logoFor(tk.aggregator)} ` : '';
     return `<div class="pre-row" data-id="${tk.id}"><b>${esc(t('due', { t: hhmm(tk.due_at) }))}</b><span>${who}${esc(ticketTitle(tk))}${tk.rush ? ` <span class="badge rush">${t('rush')}</span>` : ''} · ${esc(t('itemsN', { n }))}</span>
       <span class="muted">${esc(t('startsAt', { t: hhmm(new Date(new Date(tk.due_at) - lead).toISOString()) }))}</span><button data-start="${tk.id}">${esc(t('startNowBtn'))}</button></div>`;
   }).join('');
@@ -800,8 +800,9 @@ function logoFor(a) {
 function sourceStrip(tk) {
   const a = tk.aggregator;
   if (!a) return '';
-  const due = tk.due_at ? `<span class="due">${esc(t('due', { t: hhmm(tk.due_at) }))}</span>` : '';
-  return `<div class="src" style="--c:${esc(a.color)}">${logoFor(a) || `<span class="badge agg" style="background:${esc(a.color)};border-color:${esc(a.color)}">${esc(a.name)}</span>`}<b>${esc(a.name)}</b>${a.client ? `<span class="client">${esc(a.client)}</span>` : ''}${due}</div>`;
+  // the title already names the guest, so the strip is the service only: wordmark, or the name when there is no wordmark
+  const logo = logoFor(a);
+  return `<div class="src" style="--c:${esc(a.color)}">${logo || aggBadge(a) || `<b>${esc(a.name)}</b>`}</div>`;
 }
 // A comment that is only the integration's "11:33 Bolt / Name" line is shown as the strip, not twice.
 const SOURCE_LINE = /^\s*(PREORDER\s+)?\d{1,2}:\d{2}\s+[^/]+?\s*\/\s*.+?\s*$/i;
@@ -815,12 +816,13 @@ const commentHtml = (tk) => {
     if (!extra) return '';
     const note = extra.replace(/^\((.+?):\s*(.+)\)$/s, '$2');
     if ((tk.units ?? []).some((u) => u.modifiers && (u.modifiers.includes(note) || note.includes(u.modifiers)))) return '';
-    text = extra;
+    text = extra.replace(/^\((.+)\)$/s, '$1');
   }
   return `<div class="comment${ALERT.test(text) ? ' alert' : ''}">${ALERT.test(text) ? '⚠ ' : ''}${esc(text)}</div>`;
 };
 const orderNo = (t) => String(Number(t.transaction_id) % 1000).padStart(3, '0');
 function ticketTitle(tk) {
+  if (tk.aggregator && !tk.table_name) return tk.aggregator.client || tk.aggregator.name;
   if (state.quickService) return t('order', { n: orderNo(tk) });
   return tk.table_name ? t('table', { t: tk.table_name }) : t('check', { n: tk.transaction_id });
 }
@@ -923,7 +925,7 @@ function showDoneCard(tk) {
   ].filter(Boolean).map(esc).join(' · ');
   const art = $('doneTicket');
   art.innerHTML = `<div class="t-head">
-      <div class="t-row"><span class="table">${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${aggBadge(tk.aggregator)}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}</span>
+      <div class="t-row"><span class="table">${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}</span>
         <span class="timer">${esc(t('doneIn', { t: fmt(Math.max(0, (new Date(tk.done_at ?? tk.created_at) - new Date(tk.created_at)) / 1000)) }))}</span></div>
       <div class="meta">${meta}</div></div>
     ${sourceStrip(tk)}
@@ -1033,7 +1035,10 @@ function render() {
     // hall go to a quiet footer; the waiter, service type and guests stay up top.
     const svc = SERVICE()[tk.service_mode];
     const metaBits = [
+      tk.due_at ? `<b class="due">${esc(t('due', { t: hhmm(tk.due_at) }))}</b>` : null,
+      lastMessageTag(tk),
       state.quickService && tk.table_name ? esc(t('table', { t: tk.table_name })) : null,
+      tk.aggregator && !tk.table_name && tk.aggregator.client ? esc(tk.aggregator.name) : null,
       !tk.aggregator && svc && (state.quickService || Number(tk.service_mode) > 1) ? `<span class="badge svc s${tk.service_mode}">${esc(svc)}</span>` : null,
       tk.aggregator ? null : tk.waiter_name ? `<span class="waiter">${esc(tk.waiter_name)}</span>` : null,
       !tk.aggregator && tk.client_name ? esc(tk.client_name) : null,
@@ -1044,7 +1049,7 @@ function render() {
       !state.quickService && tk.check_status === 2 ? esc(t('paid')) : null].filter(Boolean);
     card.innerHTML = `
       <div class="t-head">
-        <div class="t-row"><span class="table"><span class="idx"></span>${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}${lastMessageTag(tk)}</span>
+        <div class="t-row"><span class="table"><span class="idx"></span>${esc(ticketTitle(tk))}${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
           <button class="msg-btn" title="${esc(t('msgBtn'))}" aria-label="${esc(t('msgBtn'))}">✉</button><span class="timer"></span></div>
         ${metaBits.length ? `<div class="meta">${metaBits.join('<span class="sep">·</span>')}</div>` : ''}
       </div>
@@ -1183,7 +1188,7 @@ function tick() {
     if (card.dataset.due) {
       // A due time: count down to it; late is critical, close is a warning.
       const left = (new Date(card.dataset.due) - now) / 1000;
-      card.querySelector('.timer').textContent = left >= 0 ? `${t('due', { t: hhmm(card.dataset.due) })} · ${fmt(left)}` : t('dueLate', { t: fmt(-left) });
+      card.querySelector('.timer').textContent = left >= 0 ? fmt(left) : t('dueLate', { t: fmt(-left) });
       crit = left < 0;
       card.classList.toggle('warn', !crit && left < state.settings.criticalMinutes * 60);
     } else {
@@ -1200,7 +1205,7 @@ function tick() {
       const stale = waited >= alertMin * 60;
       card.classList.toggle('stale', stale);
       const tag = card.querySelector('.timer');
-      if (stale && tag) tag.textContent = t('waitingPass', { t: fmt(waited) });
+      if (stale && tag) { tag.textContent = fmt(waited); tag.dataset.label = t('waitingPass', { t: '' }).trim(); }
       if (stale) anyStale = true;
     }
     const idx = card.querySelector('.idx'); if (idx) idx.textContent = ++i <= 9 ? String(i) : '';
