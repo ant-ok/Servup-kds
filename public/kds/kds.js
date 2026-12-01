@@ -718,6 +718,15 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 
 // Comments that must not be missed.
 const ALERT = /аллерг|allerg|непереносим|без глютен|без лактоз|орех/i;
+// A line's add-ons as chips, one each, "without" in red; the guest's note on its own
+// line, red when it is about an allergy. Older rows carry only the joined text.
+const MINUS = /^\s*(без|-|no |without|ilma|fără)/i;
+function modChips(u) {
+  const addons = Array.isArray(u.addons) ? u.addons : u.modifiers && !u.note ? [u.modifiers] : [];
+  const chips = addons.map((m) => `<span class="mod${MINUS.test(m) ? ' minus' : ''}">${esc(m)}</span>`).join('');
+  const note = u.note ? `<span class="note${ALERT.test(u.note) ? ' alert' : ''}">${esc(u.note)}</span>` : '';
+  return chips || note ? `<span class="mods">${chips}${note}</span>` : '';
+}
 
 function groupUnits(list) {
   // Bars: beer (40 s) above cocktails (3 min), so the waiter can carry the quick ones at once.
@@ -743,7 +752,7 @@ function unitRow(group, { expo }) {
   const qty = '';
   const count = n > 1 ? `<span class="count">${n}×</span>` : '';
   const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
-  const mod = u.modifiers ? `<span class="mod${/^\s*(без|-)/i.test(u.modifiers) ? ' minus' : ''}">${esc(u.modifiers)}</span>` : '';
+  const mod = modChips(u);
   // "norm" mode shows the per-portion timer against the norm; "guest" mode keeps one number on the card.
   const timer = u.status === 'taken' && u.taken_at && state.station.display?.wait_display === 'norm'
     ? `<span class="rtimer" data-taken="${esc(u.taken_at)}" data-norm="${u.norm_seconds ?? ''}"></span>` : '';
