@@ -49,6 +49,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${config.frameAncestors}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // Served over TLS (the proxy terminates it): browsers must not fall back to http.
+    if (config.publicUrl.startsWith('https://')) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
     next();
   });
 
