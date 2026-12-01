@@ -11,7 +11,7 @@ import { modifierName } from '../poster/normalize.js';
 // is left out so a check fetched with and without history hashes the same.
 const hashProducts = (t, withSent) =>
   crypto.createHash('sha1')
-    .update(JSON.stringify([t.status, withSent ? t.sentCount ?? null : null, t.products.map((p) => [p.key, p.num]).sort(),
+    .update(JSON.stringify([t.status, withSent ? t.sentCount ?? null : null, t.products.map((p) => [p.key, p.num, p.modJson, p.histComment]).sort(),
       // courses the waiter chose on a runner: a new runner with courses must reach the units
       Object.entries(t.courses ?? {}).sort()]))
     .digest('hex');
@@ -94,7 +94,7 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown, settings 
       productId: line.productId,
       stationId,
       name: product?.name ?? line.name ?? `Товар #${line.productId}`,
-      modifiers: [modifierName(product, line.modKey, line.modName), line.comment].filter(Boolean).join(' · ') || null,
+      modifiers: [modifierName(product, line.modJson ?? line.modKey, line.modName), line.comment ?? line.histComment].filter(Boolean).join(' · ') || null,
       // the course the waiter picked on the register wins over the category map
       course: t.courses?.[line.productId] ?? courseOf(product, settings),
       guestNumber: line.guestNumber ?? null,
@@ -162,7 +162,7 @@ export async function reconcileTransaction(client, accountId, t, opts) {
   result.unknown = unknown;
 
   const existing = (await client.query(
-    `SELECT id, ticket_id, item_key, status, course, fired_at, poster_product_id FROM units
+    `SELECT id, ticket_id, item_key, status, course, fired_at, poster_product_id, modifiers FROM units
      WHERE transaction_id = $1 AND status <> 'cancelled' ORDER BY id FOR UPDATE`, [txId],
   )).rows;
   const byKey = new Map();
@@ -202,6 +202,12 @@ export async function reconcileTransaction(client, accountId, t, opts) {
   for (const key of new Set([...wanted.keys(), ...byKey.keys()])) {
     const want = wanted.get(key);
     const have = byKey.get(key) ?? [];
+    // An add-on or a note that reached the history after the line was punched: open portions take it.
+    const stale = want ? have.filter((u) => (u.status === 'new' || u.status === 'taken') && (u.modifiers ?? null) !== (want.modifiers ?? null)) : [];
+    if (stale.length) {
+      await client.query('UPDATE units SET modifiers = $2 WHERE id = ANY($1)', [stale.map((u) => u.id), want.modifiers]);
+      result.changed = true;
+    }
     const diff = (want?.qtys.length ?? 0) - have.length;
     if (diff > 0 && mayCreate) {
       for (const qty of want.qtys.slice(have.length)) toCreate.push({ key, ...want, qty });

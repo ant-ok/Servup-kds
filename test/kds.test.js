@@ -801,3 +801,26 @@ test('courses from Poster: the feedPriority on the runner beats the category map
     assert.equal((await unitsOf(v, id2)).find((u) => u.name === 'Бургер').course, 3);
   } finally { await setSetting('courses', {}); await db.query(`UPDATE stations SET active = false WHERE account_id = $1 AND name = 'Кухня'`, [v.accountId]); await v.engine.loadStations(); }
 });
+
+test('a Bolt dish keeps its add-ons and the line note (from the history); a note that arrives later updates the open portion', async () => {
+  await db.query(`INSERT INTO stations (account_id, name, kind) VALUES ($1, 'Кухня', 'prep')`, [v.accountId]);
+  await v.engine.loadStations();
+  try {
+    const id = v.fake.open({ table: '', comment: '21:35 Bolt / Kristina K. Bolt integration / (Бургер: без помидоров)' });
+    v.fake.add(id, 21, 1, '9326', { mods: [{ a: 1, m: 313 }, { a: 1, m: 421 }] });
+    v.fake.add(id, 20, 1, '0', { comment: '(Бургер: без помидоров)' });
+    await poll();
+    let byName = Object.fromEntries((await unitsOf(v, id)).map((u) => [u.name, u]));
+    assert.equal(byName['Комбо Red Bull'].modifiers, 'Red Bull Sugar free 0,25, Cheddar juustukaste', 'add-ons named from the catalog');
+    assert.equal(byName['Бургер'].modifiers, 'без помидоров', 'the note on the line, without the "(Dish: " wrapper');
+    assert.equal(byName['Бургер'].item_key, '20:0', 'the note is not in the key');
+    // the note comes a poll later: the same portion is updated, nothing cancelled or recreated
+    const id2 = v.fake.open({ table: '' }); v.fake.add(id2, 20, 1); await poll();
+    const before = (await unitsOf(v, id2))[0];
+    assert.equal(before.modifiers, null);
+    v.fake.add(id2, 20, 0, '0', { comment: 'без лука' }); await poll();
+    const after = await unitsOf(v, id2);
+    assert.equal(after.length, 1, 'still one portion');
+    assert.deepEqual([after[0].id, after[0].modifiers, after[0].status], [before.id, 'без лука', 'new']);
+  } finally { await db.query(`UPDATE stations SET active = false WHERE account_id = $1 AND name = 'Кухня'`, [v.accountId]); await v.engine.loadStations(); }
+});

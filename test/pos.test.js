@@ -499,7 +499,8 @@ test('screen telemetry: quiet snapshots are just acknowledged, bad ones are logg
   assert.deepEqual((await scr('/api/kds/telemetry', { method: 'POST', body: { cards: 3, hidden: 0 } })).data, { ok: true, noted: 0 });
   const r = (await scr('/api/kds/telemetry', { method: 'POST', body: { cards: 9, hidden: 3, hiddenSec: 120, scale: 150, viewport: '1280x800', errors: ['TypeError: x is undefined @ kds.js:10'] } })).data;
   assert.equal(r.noted, 2);
-  const log = (await s.db.query(`SELECT level, source, message FROM sync_log WHERE account_id = $1 AND source LIKE 'screen:%' ORDER BY id DESC LIMIT 1`, [v.acc.id])).rows[0];
+  // the log line is written in the background: wait for it
+  const log = await pollUntil(async () => (await s.db.query(`SELECT level, source, message FROM sync_log WHERE account_id = $1 AND source LIKE 'screen:%' ORDER BY id DESC LIMIT 1`, [v.acc.id])).rows[0]);
   assert.equal(log.level, 'warn'); assert.equal(log.source, 'screen:Кухня-1');
   assert.match(log.message, /3 карточек не видно уже 2 мин/); assert.match(log.message, /TypeError/);
   assert.equal((await s.client()('/api/kds/telemetry', { method: 'POST', body: {} })).status, 401, 'devices only');

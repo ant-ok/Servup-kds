@@ -226,7 +226,7 @@ export const aggregatorRules = (settings) => (Array.isArray(settings.aggregators
 export function aggregatorOf(t, rules) {
   const src = orderSource(t.comment);
   const hay = [t.comment, t.waiter_name, t.table_name, t.hall_name, t.client_name].filter(Boolean).join(' ').toLowerCase();
-  const extra = src ? { client: src.client ?? t.client_name ?? null, source: src.source } : null;
+  const extra = src ? { client: src.client ?? t.client_name ?? null, source: src.source, extra: src.extra ?? null } : null;
   if (!hay) return null;
   // a parsed source word is matched on its own first, so "App_mobile" is not caught by a wider word later
   const words = (r) => String(r.match ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
