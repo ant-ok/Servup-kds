@@ -99,7 +99,7 @@ test('one-tap station: a single tap marks the portion ready, no "taken" step', a
   v.fake.add(v.fake.open({ table: '5' }), 11, 1);
   await v.engine.pollOpen();
   await page.waitForSelector('.ticket .unit');
-  assert.match(await page.textContent('#strip'), /1 В работе/);
+  assert.match(await page.textContent('#strip'), /1 в работе/);
   await page.click('.ticket .unit');
   await page.waitForSelector('.done-strip .done', { timeout: 5000 });
   assert.match(await page.textContent('.done-strip'), /Стол 5 · Иван/);
@@ -242,15 +242,16 @@ test('a Wolt order carries a Wolt strip with the logo; an integration comment gi
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар');
   v.fake.add(v.fake.open({ comment: 'Wolt #K7' }), 10, 1);
-  v.fake.add(v.fake.open({ comment: '11:33 Bolt / Freddie T. Bolt integration' }), 11, 1);
+  v.fake.add(v.fake.open({ table: '', comment: '11:33 Bolt / Freddie T. Bolt integration' }), 11, 1);
   await v.engine.pollOpen();
   await page.waitForSelector('.ticket .src');
   const wolt = page.locator('.ticket', { hasText: 'Wolt' });
-  assert.equal(await wolt.locator('.src b').textContent(), 'Wolt');
   assert.equal(await wolt.locator('.src svg.logo').count(), 1, 'the wordmark is drawn');
+  assert.equal(await wolt.locator('.src b, .src .badge').count(), 0, 'the strip is the wordmark alone, no name next to it');
   assert.match(await wolt.locator('.comment').textContent(), /Wolt #K7/, 'a free-text comment stays visible');
-  const bolt = page.locator('.ticket', { hasText: 'Bolt Food' });
-  assert.equal(await bolt.locator('.src .client').textContent(), 'Freddie T.');
+  const bolt = page.locator('.ticket', { hasText: 'Freddie T.' });
+  assert.match(await bolt.locator('.table').textContent(), /^\d?Freddie T\.$/, 'a delivery order without a table is titled by the guest');
+  assert.match(await bolt.locator('.meta').textContent(), /Bolt Food/, 'the service is named under the title');
   assert.equal(await bolt.locator('.comment').count(), 0, 'the integration line is not repeated as a comment');
   assert.deepEqual(page.errors, []);
   await page.close();
@@ -459,7 +460,7 @@ test('screen: a held course is dimmed with a fire button, rush goes first with a
   await v.engine.pollOpen();
   await page.waitForSelector('.ticket.rush');
   const titles = await page.locator('.ticket .table').allTextContents();
-  assert.match(titles[0], /СРОЧНО.*Стол 2/s, 'rush first');
+  assert.match(titles[0], /Стол 2.*СРОЧНО/s, 'rush first');
   const held = page.locator('.ticket:not(.rush) .unit.held');
   assert.equal(await held.count(), 1);
   assert.match(await held.textContent(), /Латте.*Подача 2.*ждёт огня/s);
@@ -642,7 +643,7 @@ test('screen: «to waiter» picker sends a delay and an out-of item; the stop ch
   await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() - interval '6 minutes' WHERE account_id = $1`, [v.acc.id]);
   const pass = await openScreen(v, 'Раздача');
   await pass.waitForSelector('.ticket.stale', { timeout: 5000 });
-  assert.match(await pass.textContent('.ticket.stale .timer'), /ждёт выдачи 6:0/);
+  assert.match(await pass.textContent('.ticket.stale .timer'), /^6:0/);
   assert.deepEqual(pass.errors, []);
   await pass.close();
 });
