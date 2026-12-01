@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = {
   courses: {},                    // Poster category name -> course number (1..9); unmapped = 1
   course_auto_fire_min: 0,        // 0 = off; otherwise the next course fires N min after the previous ones are ready
   rush_words: 'срочно, rush, vip, kiire, urgent', // words in the check comment that flag a rush order
+  hide_modifiers: 'обычная порция, стандарт, без изменений, standard, regular, tavaline, obișnuit', // default options the screen does not show
   preorder_lead_min: 20,          // a check due later than this many minutes ahead waits in the "preorders" lane and starts by itself
   pass_alert_min: 5,              // an order ready but not served for this long is "dying on the pass": the screen and the register nag; 0 = off
   preorder_min_ahead: 90,         // a check due further ahead than this is a preorder; closer ones are cooked at once

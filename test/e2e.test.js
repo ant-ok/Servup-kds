@@ -255,7 +255,7 @@ test('a Wolt order carries a Wolt strip with the logo; an integration comment gi
   assert.match(await bolt.locator('.meta').textContent(), /Bolt Food/, 'the service is named under the title');
   assert.equal(await bolt.locator('.comment').count(), 0, 'the integration line is not repeated as a comment');
   const latte = bolt.locator('.unit', { hasText: 'Латте' });
-  assert.equal(await latte.locator('.mod').textContent(), 'Овсяное молоко', 'the add-on is its own chip');
+  assert.equal(await latte.locator('.mod').textContent(), '+Овсяное молоко', 'the add-on is its own line with a sign');
   assert.equal(await latte.locator('.note').textContent(), 'без сахара', 'the note is its own line');
   assert.deepEqual(page.errors, []);
   await page.close();
