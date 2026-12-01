@@ -150,6 +150,12 @@ test('event from the register: the check is fetched right away', async () => {
     'SELECT count(*)::int AS n FROM units u JOIN transactions t ON t.id = u.transaction_id WHERE t.account_id = $1 AND t.poster_transaction_id = $2',
     [v.acc.id, id])).rows[0].n === 2);
   assert.equal((await pos('/api/pos/event', { method: 'POST', body: { type: 'closed' } })).data.queued, 0, 'no ids: a poll instead');
+  // an open order changed on the register: only its local millisecond id is known yet → the open checks are re-read
+  const id2 = v.fake.open({ table: '7' }); v.fake.add(id2, 13, 1);
+  assert.equal((await pos('/api/pos/event', { method: 'POST', body: { type: 'changed', ids: [1764600000000], table: '7' } })).data.queued, 0, 'a local id is not fetched by id');
+  await pollUntil(async () => (await s.db.query(
+    'SELECT count(*)::int AS n FROM units u JOIN transactions t ON t.id = u.transaction_id WHERE t.account_id = $1 AND t.poster_transaction_id = $2',
+    [v.acc.id, id2])).rows[0].n === 1);
 });
 
 test('screens from the register: switches per workshop move workshops between tablets, mirror on equal sets', async () => {
