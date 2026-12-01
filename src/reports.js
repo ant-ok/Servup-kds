@@ -11,6 +11,7 @@ async function period({ accountId, from, to }) {
     throw Object.assign(new Error('Укажите период: from и to в формате ГГГГ-ММ-ДД'), { status: 400 });
   }
   if (from > to) throw Object.assign(new Error('Начало периода позже конца'), { status: 400 });
+  if ((new Date(to) - new Date(from)) / 86400e3 > 370) throw Object.assign(new Error('Период не больше года'), { status: 400 });
   const s = await getSettings(accountId);
   const h = Number(s.day_start_hour ?? 6);
   const { rows } = await query(

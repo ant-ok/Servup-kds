@@ -402,6 +402,37 @@ test('ids and settings are validated instead of turning into 500s; test orders s
   assert.equal((await v.admin('/api/admin/qr.svg?text=https://kds.posterpos.ee.evil.tld/x')).status, 400);
 });
 
+test('sessions die with the password; the webhook log never keeps a token; platform sign-out works', async () => {
+  const v = await s.venue();
+  assert.equal((await v.admin('/api/admin/account')).status, 200);
+  await v.admin('/api/admin/account', { method: 'PATCH', body: { password: 'another-pass-9' } });
+  assert.equal((await v.admin('/api/admin/account')).status, 401, 'the old cookie is refused once the password changed');
+  const again = s.client();
+  assert.equal((await again('/api/admin/login', { method: 'POST', body: { account: String(v.acc.id), password: 'another-pass-9' } })).status, 200);
+  // a signed application webhook with a string data payload: the stored log hides the token
+  const crypto = await import('node:crypto');
+  const p = await s.platform();
+  const acc = (await p('/api/platform/accounts', { method: 'POST', body: { name: 'Log', poster_account: 'logv', token: 'old' } })).data;
+  const body = { account: 'logv', object: 'application', object_id: 1, action: 'changed', time: '5', data: JSON.stringify({ access_token: 'SECRET-XYZ' }) };
+  const verify = crypto.createHash('md5').update([body.account, body.object, body.object_id, body.action, body.data, body.time, 'poster-secret'].join(';')).digest('hex');
+  await s.client()('/webhooks/poster', { method: 'POST', body: { ...body, verify } });
+  await new Promise((r) => setTimeout(r, 150));
+  const log = (await s.db.query('SELECT payload::text AS t FROM webhook_log WHERE account_id = $1 ORDER BY id DESC LIMIT 1', [acc.id])).rows[0];
+  assert.ok(log && !log.t.includes('SECRET-XYZ'), 'token not in the log');
+  assert.equal((await s.db.query('SELECT poster_token FROM accounts WHERE id = $1', [acc.id])).rows[0].poster_token, 'SECRET-XYZ', 'but applied');
+  // nothing is stored for an unknown, unsigned sender
+  const before = (await s.db.query('SELECT count(*)::int AS n FROM webhook_log')).rows[0].n;
+  await s.client()('/webhooks/poster', { method: 'POST', body: { account: 'nobody', object: 'product', object_id: 1, action: 'changed', time: '6' } });
+  assert.equal((await s.db.query('SELECT count(*)::int AS n FROM webhook_log')).rows[0].n, before);
+  // platform: impersonation checks the venue and is audited; sign-out invalidates the cookie
+  assert.equal((await p(`/api/platform/accounts/999999/impersonate`, { method: 'POST' })).status, 404);
+  await p(`/api/platform/accounts/${v.acc.id}/impersonate`, { method: 'POST' }); // the test client keeps only the last cookie: admin from here on
+  assert.equal((await s.db.query(`SELECT count(*)::int AS n FROM audit_log WHERE account_id = $1 AND action = 'impersonate'`, [v.acc.id])).rows[0].n, 1);
+  const p2 = await s.platform();
+  await p2('/api/platform/logout', { method: 'POST', body: {} });
+  assert.equal((await p2('/api/platform/accounts')).status, 401);
+});
+
 test('/health answers cross-origin (the tablet and PC apps check it from their own origin)', async () => {
   const res = await fetch(`${s.base}/health`, { headers: { origin: 'https://localhost' } });
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
@@ -881,20 +912,26 @@ test('platform: "upload the register app" builds the bundle with this server add
 });
 const p_close = (srv) => new Promise((r) => srv.close(r));
 
-test('webhooks for unknown venues are logged and answered 200', async () => {
+test('webhooks for unknown venues are answered 200; unsigned ones are not stored, signed ones leave a short trace', async () => {
   const c = s.client();
-  const r = await c('/webhooks/poster', { method: 'POST', body: { account: 'ghost', object: 'transaction', object_id: 1, action: 'changed', time: '1' } });
+  const body = { account: 'ghost', object: 'transaction', object_id: 1, action: 'changed', time: '1' };
+  const r = await c('/webhooks/poster', { method: 'POST', body });
   assert.equal(r.status, 200);
-  const { rows } = await s.db.query(`SELECT error FROM webhook_log WHERE payload->>'account' = 'ghost'`);
-  assert.equal(rows[0].error, 'unknown account');
+  assert.equal((await s.db.query(`SELECT count(*)::int AS n FROM webhook_log WHERE payload->>'account' = 'ghost'`)).rows[0].n, 0, 'anyone can post here: nothing stored');
+  const crypto = await import('node:crypto');
+  const verify = crypto.createHash('md5').update([body.account, body.object, body.object_id, body.action, body.time, 'poster-secret'].join(';')).digest('hex');
+  await c('/webhooks/poster', { method: 'POST', body: { ...body, verify } });
+  const { rows } = await s.db.query(`SELECT error, payload FROM webhook_log WHERE error = 'unknown account' ORDER BY id DESC LIMIT 1`);
+  assert.equal(rows[0]?.error, 'unknown account');
+  assert.deepEqual(Object.keys(rows[0].payload).sort(), ['action', 'object'], 'only the shape is kept');
 });
 
-test('health: OK with version and venue counts', async () => {
+test('health: OK with version only (no venue counts for anonymous callers)', async () => {
   const r = await s.client()('/health');
   assert.equal(r.status, 200);
   assert.equal(r.data.ok, true);
   assert.ok(r.data.version.length >= 8);
-  assert.ok(r.data.venues >= 1);
+  assert.equal(r.data.venues, undefined);
 });
 
 test('static pages are served', async () => {

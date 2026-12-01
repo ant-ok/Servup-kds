@@ -21,6 +21,13 @@ app.whenReady().then(() => {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
   win.webContents.setUserAgent(`${win.webContents.getUserAgent()} PaprikaKDS/windows`);
+  // The kiosk shows one server and the launcher, nothing else: no popups, no drifting to other sites.
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e, url) => {
+    const allowed = readCfg().server;
+    if (url.startsWith('file:') || (allowed && url.startsWith(`${allowed}/`))) return;
+    e.preventDefault();
+  });
   powerSaveBlocker.start('prevent-display-sleep');
   app.setLoginItemSettings({ openAtLogin: true });
   const { server } = readCfg();
@@ -34,8 +41,11 @@ app.whenReady().then(() => {
 });
 ipcMain.handle('kds:save-server', (e, value) => {
   const [server, code] = String(value).split('#code='); // the code is used once, the server is kept
-  writeCfg({ ...readCfg(), server });
-  win.loadURL(`${server}/kds/?app=windows${code ? `#code=${code}` : ''}`);
+  let origin;
+  try { const u = new URL(server); if (!['http:', 'https:'].includes(u.protocol)) throw new Error('scheme'); origin = u.origin; } catch { return false; }
+  writeCfg({ ...readCfg(), server: origin });
+  win.loadURL(`${origin}/kds/?app=windows${code && /^\d{6}$/.test(code) ? `#code=${code}` : ''}`);
+  return true;
 });
 ipcMain.handle('kds:get-server', () => readCfg().server ?? '');
 ipcMain.handle('kds:change-server', () => openLauncher());

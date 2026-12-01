@@ -37,10 +37,16 @@ jobs:
           PW="$(openssl rand -base64 18 | tr -d '/+=')"
           keytool -genkeypair -v -keystore kds.keystore -alias kds -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass "$PW" -keypass "$PW" -dname "CN=Paprika KDS, O=Paprika, C=EE" >/dev/null 2>&1
-          echo "Add these two repository secrets (Settings → Secrets and variables → Actions), then delete this run's log:"
-          echo "ANDROID_KEYSTORE_PASSWORD=$PW"
-          echo "ANDROID_KEYSTORE_B64 (one line):"
-          base64 -w0 kds.keystore; echo
+          B64="$(base64 -w0 kds.keystore)"
+          # Masked in the log (this repository is public): download the artifact instead.
+          echo "::add-mask::$PW"; echo "::add-mask::$B64"
+          printf 'ANDROID_KEYSTORE_PASSWORD=%s\nANDROID_KEYSTORE_B64=%s\n' "$PW" "$B64" > keystore-secrets.txt
+          echo "Secrets are in the artifact 'keystore-secrets' (kept 1 day): add both as repository secrets, then delete the artifact."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keystore-secrets
+          path: keystore-secrets.txt
+          retention-days: 1
 
   android:
     if: inputs.make_keystore != true
@@ -120,6 +126,8 @@ jobs:
           GH_TOKEN: "${{ github.token }}"
           TAG: ${{ inputs.release != '' && format('apps-v{0}', inputs.release) || github.ref_name }}
         run: |
+          # The tag must be a plain version: the build steps validated inputs.release the same way.
+          case "$TAG" in apps-v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::bad release tag $TAG"; exit 1 ;; esac
           ls -la out
           gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Приложения ${TAG#apps-v}" \
             --notes "Android: установите APK на планшет кухни. Windows: Setup ставит и запускает с Windows; Portable работает без установки. Адрес сервера спрашивается при первом запуске." \

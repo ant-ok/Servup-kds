@@ -54,10 +54,16 @@
   for (const id of ['host1', 'host2', 'host3']) document.getElementById(id).textContent = location.host;
   fetch('/api/apps/latest').then((r) => r.json()).then((d) => {
     const a = document.getElementById('androidLink'); const w = document.getElementById('windowsLink');
-    if (!d.ok) { a.innerHTML = w.innerHTML = `<span class="err">${d.error ?? 'Сборка ещё не опубликована'}</span>`; return; }
-    a.innerHTML = d.apk ? `<a class="btn" href="${d.apk}">Скачать APK ${d.version}</a>` : '<span class="muted">APK для этой версии нет</span>';
-    w.innerHTML = (d.setup ? `<a class="btn" href="${d.setup}">Скачать Setup ${d.version}</a>` : '') + (d.portable ? `<a class="btn light" href="${d.portable}">Portable ${d.version}</a>` : '') || '<span class="muted">Сборки для Windows нет</span>';
-    document.getElementById('ver').textContent = `Версия ${d.version}, опубликована ${new Date(d.published_at).toLocaleDateString('ru-RU')}.`;
+    const link = (href, text, cls) => { const el = document.createElement('a'); el.className = cls; el.href = /^https:\/\/github\.com\//.test(href) ? href : '#'; el.textContent = text; return el; };
+    const note = (text, cls) => { const el = document.createElement('span'); el.className = cls; el.textContent = text; return el; };
+    const ver = /^[\w.+-]{1,40}$/.test(String(d.version ?? '')) ? d.version : '';
+    a.replaceChildren(); w.replaceChildren();
+    if (!d.ok) { a.append(note('Сборка ещё не опубликована', 'err')); w.append(note('Сборка ещё не опубликована', 'err')); return; }
+    a.append(d.apk ? link(d.apk, `Скачать APK ${ver}`, 'btn') : note('APK для этой версии нет', 'muted'));
+    if (d.setup) w.append(link(d.setup, `Скачать Setup ${ver}`, 'btn'));
+    if (d.portable) w.append(link(d.portable, `Portable ${ver}`, 'btn light'));
+    if (!d.setup && !d.portable) w.append(note('Сборки для Windows нет', 'muted'));
+    document.getElementById('ver').textContent = `Версия ${ver}, опубликована ${new Date(d.published_at).toLocaleDateString('ru-RU')}.`;
   }).catch(() => {});
 </script>
 </body>

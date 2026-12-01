@@ -46,10 +46,15 @@ case "$TASK" in
     ;;
   sql)
     q="${ARGS[*]:1}"; [ -n "$q" ] || { echo "sql: нужен запрос"; exit 2; }
-    # A role that can only read: the query cannot switch itself to read-write.
+    # Read-only for real: one SELECT, no psql meta-commands (\! runs a shell), no second
+    # statement (RESET ROLE would hand the superuser back), executed by a login role that
+    # can only read, inside a read-only transaction.
+    case "$q" in *\\*|*\;*) echo "sql: без ; и \\"; exit 2 ;; esac
+    case "$(printf '%s' "$q" | tr '[:upper:]' '[:lower:]' | sed 's/^[[:space:]]*//')" in select*|with*) ;; *) echo "sql: только SELECT"; exit 2 ;; esac
     docker compose exec -T db psql -U kds -d kds -q -c "DO \$\$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'kds_ro') THEN CREATE ROLE kds_ro NOLOGIN; END IF; END \$\$;" \
+      -c "ALTER ROLE kds_ro SET default_transaction_read_only = on; ALTER ROLE kds_ro SET statement_timeout = '20s';" \
       -c "GRANT USAGE ON SCHEMA public TO kds_ro; GRANT SELECT ON ALL TABLES IN SCHEMA public TO kds_ro;" >/dev/null
-    docker compose exec -T db psql -U kds -d kds -c "SET ROLE kds_ro;" -c "SET statement_timeout = '20s';" -c "$q"
+    printf '%s\n' "$q" | docker compose exec -T db psql -U kds -d kds -v ON_ERROR_STOP=1 --single-transaction -c "SET ROLE kds_ro;" -c "SET default_transaction_read_only = on;" -f -
     ;;
   update)
     ref="${ARGS[1]:-}"

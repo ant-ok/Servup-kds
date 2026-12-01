@@ -22,7 +22,8 @@ export async function getSummary(device, engine) {
      FROM units u WHERE ${open}
      GROUP BY 1, 2, 3, 4 ORDER BY portions DESC, u.name`, [a, stationId])).rows;
 
-  if (engine && items.length) await engine.ensureRecipes([...new Set(items.map((i) => i.product_id))]);
+  // Missing recipes are fetched in the background; a screen waits at most 3 s for them.
+  if (engine && items.length) await Promise.race([engine.ensureRecipes([...new Set(items.map((i) => i.product_id))]), new Promise((r) => setTimeout(r, 3000))]);
   const ingredients = items.length ? (await query(
     `SELECT ing->>'name' AS name, ing->>'unit' AS unit, round(sum((ing->>'netto')::numeric * u.qty), 2) AS amount
      FROM units u JOIN products p ON p.account_id = u.account_id AND p.poster_product_id = u.poster_product_id
@@ -42,7 +43,7 @@ const photoUrl = (photo, posterAccount) => {
 };
 
 export async function getRecipe(accountId, productId, engine) {
-  if (engine) await engine.ensureRecipes([productId]);
+  if (engine) await Promise.race([engine.ensureRecipes([productId]), new Promise((r) => setTimeout(r, 5000))]);
   const row = (await query(
     `SELECT p.poster_product_id AS id, p.name, p.category_name, p.recipe, p.photo, a.poster_account,
             COALESCE(i.norm_seconds, p.cooking_seconds) AS norm_seconds, i.recipe_note, p.description

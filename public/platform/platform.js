@@ -18,6 +18,8 @@ $('loginForm').onsubmit = async (e) => {
   catch { $('loginError').textContent = 'Неверный пароль'; }
 };
 
+$('platformLogout').onclick = async () => { await api('/logout', { method: 'POST', body: {} }).catch(() => {}); location.reload(); };
+
 $('createForm').onsubmit = async (e) => {
   e.preventDefault();
   const body = Object.fromEntries(new FormData(e.target));

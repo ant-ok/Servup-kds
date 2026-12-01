@@ -8,7 +8,7 @@ import { pool, query, tx, audit, getSettings } from './db.js';
 import {
   requireAdmin, requireDevice, requirePlatform, signSession, setSessionCookie, platformLogin, verifyPassword,
   hashPassword, pinAttemptAllowed, pinFailed, pinLookup, newToken, hmac, oauthState, checkOauthState,
-  newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed,
+  newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed, adminSession, manageAllowed, manageHit, pairFailuresLastHour,
 } from './auth.js';
 import { orderStatus, findCheck } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
@@ -49,6 +49,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${config.frameAncestors}`);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    // Served over TLS (the proxy terminates it): browsers must not fall back to http.
+    if (config.publicUrl.startsWith('https://')) res.setHeader('Strict-Transport-Security', 'max-age=15552000');
     next();
   });
 
@@ -86,9 +89,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       if (!Array.isArray(list)) throw new Error(list?.message ?? `HTTP ${r.status}`);
       const rel = list.find((x) => /^apps-v/.test(x.tag_name) && !x.draft);
       if (!rel) { appsCache = { at: Date.now() - 540e3, data: { ok: false, error: 'Сборка ещё не опубликована' } }; return res.json(appsCache.data); }
-      const asset = (re) => rel.assets.find((a) => re.test(a.name))?.browser_download_url ?? null;
-      appsCache = { at: Date.now(), data: { ok: true, version: rel.tag_name.replace(/^apps-v/, ''), published_at: rel.published_at,
-        apk: asset(/\.apk$/i), setup: asset(/Setup.*\.exe$/i), portable: asset(/Portable.*\.exe$/i), page: rel.html_url } };
+      const safeUrl = (u) => (typeof u === 'string' && /^https:\/\/github\.com\//.test(u) ? u : null);
+      const asset = (re) => safeUrl(rel.assets.find((a) => re.test(a.name))?.browser_download_url);
+      const version = rel.tag_name.replace(/^apps-v/, '');
+      if (!/^[\w.+-]{1,40}$/.test(version)) throw new Error('странный тег релиза');
+      appsCache = { at: Date.now(), data: { ok: true, version, published_at: rel.published_at,
+        apk: asset(/\.apk$/i), setup: asset(/Setup.*\.exe$/i), portable: asset(/Portable.*\.exe$/i), page: safeUrl(rel.html_url) } };
       res.json(appsCache.data);
     } catch (err) {
       appsCache = { at: Date.now() - 540e3, data: { ok: false, error: `GitHub не ответил: ${err.message}` } }; // retried after a minute
@@ -99,8 +105,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   app.get('/health', async (req, res) => {
     try {
       await query('SELECT 1');
-      const venues = [...engines.engines.values()];
-      res.json({ ok: true, version: CLIENT_VERSION, venues: venues.length, venuesSyncing: venues.filter((e) => e.getHealth().ok).length });
+      res.json({ ok: true, version: CLIENT_VERSION });
     } catch (err) {
       res.status(503).json({ ok: false, error: 'database unavailable' });
     }
@@ -110,16 +115,20 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   app.post('/webhooks/poster', async (req, res) => {
     const body = req.body ?? {};
     const verified = verifyWebhook(body);
+    const strict = config.poster.webhookStrict || (!!config.poster.appSecret && process.env.POSTER_WEBHOOK_STRICT !== 'false');
     const acc = body.account || body.account_number
       ? (await query(
         `SELECT id FROM accounts WHERE active AND (poster_account = $1 OR poster_account_number = $2)
          ORDER BY (poster_account = $1) DESC LIMIT 1`,
         [String(body.account ?? ''), String(body.account_number ?? '')])).rows[0]
       : null;
-    // An application webhook carries the venue's new token: keep it out of the log.
-    const logged = JSON.parse(JSON.stringify(body).replace(/("?access_token"?\s*[:=]\s*"?)[^",}&]+/g, '$1[скрыто]'));
-    await query('INSERT INTO webhook_log (account_id, payload, verified, error) VALUES ($1, $2, $3, $4)',
-      [acc?.id ?? null, logged, verified, acc ? null : 'unknown account']).catch(() => {});
+    // An application webhook carries the venue's new token: the log keeps the structure, never the secret.
+    const dataObj = webhookData(body);
+    const logged = { ...body, data: { ...dataObj, ...(dataObj.access_token !== undefined ? { access_token: '[скрыто]' } : {}) } };
+    const compact = JSON.stringify(logged).length > 4000 ? { object: body.object, action: body.action, object_id: body.object_id, truncated: true } : logged;
+    // Unknown venues are counted, not stored: anyone may post here.
+    if (acc) await query('INSERT INTO webhook_log (account_id, payload, verified, error) VALUES ($1, $2, $3, $4)', [acc.id, compact, verified, null]).catch(() => {});
+    else if (verified) await query('INSERT INTO webhook_log (account_id, payload, verified, error) VALUES (NULL, $1, true, $2)', [{ object: body.object, action: body.action }, 'unknown account']).catch(() => {});
     // Answer immediately; the payload is only a hint, data is always re-fetched from the API.
     res.json({ ok: true });
     const what = classifyWebhook(body);
@@ -137,7 +146,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       return;
     }
     const engine = acc && engines.get(acc.id);
-    if (!engine || (!verified && config.poster.webhookStrict)) return;
+    if (!engine || (!verified && strict)) return;
     engine.health.lastWebhookAt = new Date().toISOString();
     if (what.kind === 'transaction' && what.id) engine.enqueue(what.id);
     if (what.kind === 'catalog') engine.syncCatalog().catch((err) => engine.fail('catalog', err));
@@ -164,7 +173,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const fromCookie = (req.headers.cookie ?? '').match(/(?:^|;\s*)kds_oauth=([^;]+)/)?.[1];
     let cookieState = '';
     try { cookieState = fromCookie ? decodeURIComponent(fromCookie) : ''; } catch { cookieState = ''; }
-    const preset = checkOauthState(req.query.state ?? cookieState);
+    // The state lives in the cookie set at /start, so the return lands in the browser that began it;
+    // a ?state= in the URL is accepted only when it matches that cookie.
+    const preset = cookieState && (!req.query.state || req.query.state === cookieState) ? checkOauthState(cookieState) : null;
     res.append('Set-Cookie', 'kds_oauth=; Max-Age=0; Path=/auth/poster');
     if (!code || !account || preset === null) return res.status(400).send('Неверный ответ от Poster. Попробуйте подключиться ещё раз с главной страницы.');
     let data;
@@ -172,11 +183,14 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       data = await exchangeCode({ account: String(account), code: String(code) });
     } catch (err) {
       console.error('[oauth]', err.message);
-      return res.status(502).send(`Poster не выдал доступ: ${err.message}`);
+      return res.status(502).type('text').send(`Poster не выдал доступ: ${err.message}`);
     }
-    const acc = await upsertPosterAccount({ posterAccount: String(data.account ?? account), data, preset });
+    // Which venue this is comes from Poster's answer (account number), never from ?account= in the URL:
+    // that string only labels a venue we see for the first time.
+    if (data.account_number == null) { console.error('[oauth] no account_number in the token answer'); return res.status(502).type('text').send('Poster не сообщил номер аккаунта. Попробуйте ещё раз.'); }
+    const acc = await upsertPosterAccount({ posterAccount: String(account), data, preset, matchByName: false });
     if (acc.tokenChanged) await engines.restart(acc.id);
-    setSessionCookie(res, 'admin', signSession('admin', acc.id));
+    setSessionCookie(res, 'admin', await adminSession(acc.id));
     res.redirect('/admin/');
   });
 
@@ -186,14 +200,16 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // (".../manage/<code>"); the query form is accepted as well.
   app.get(['/auth/poster/manage', '/auth/poster/manage/:code'], async (req, res) => {
     const code = req.params.code || req.query.code;
-    if (!config.poster.appId || !code) return res.status(400).send('Нет кода от Poster');
+    if (!config.poster.appId || !code) return res.status(400).type('text').send('Нет кода от Poster');
+    if (!manageAllowed(req.ip)) return res.status(429).type('text').send('Слишком много попыток входа. Подождите 15 минут.');
+    manageHit(req.ip);
     const t0 = Date.now();
     let data;
     try {
       data = await exchangeManage({ code: String(code) });
     } catch (err) {
       console.error('[manage]', err.message);
-      return res.status(502).send(`Poster не выдал доступ: ${err.message}`);
+      return res.status(502).type('text').send(`Poster не выдал доступ: ${err.message}`);
     }
     const t1 = Date.now();
     // The account comes only from Poster's answer: `?account=` in the URL is
@@ -203,16 +219,24 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     // Poster opens this page on every visit to the app: the sync engine is only
     // restarted when the token actually changed, never on a plain sign-in.
     if (acc.tokenChanged) await engines.restart(acc.id);
-    setSessionCookie(res, 'admin', signSession('admin', acc.id));
+    setSessionCookie(res, 'admin', await adminSession(acc.id));
     res.redirect('/admin/?in=poster');
     console.log(`[manage] venue ${acc.id}: poster ${t1 - t0} ms, db ${Date.now() - t1} ms${acc.tokenChanged ? ', engine restarted' : ''}`);
   });
 
-  async function upsertPosterAccount({ posterAccount, data, preset }) {
+  async function upsertPosterAccount({ posterAccount, data, preset, matchByName = false }) {
     const number = data.account_number != null ? String(data.account_number) : null;
+    // The account number is Poster's own answer and wins; a name match is only for
+    // venues created before numbers were stored (platform-created rows).
     let acc = (await query(
-      'SELECT id FROM accounts WHERE ($1::text IS NOT NULL AND poster_account = $1) OR ($2::text IS NOT NULL AND poster_account_number = $2) LIMIT 1',
-      [posterAccount, number])).rows[0];
+      `SELECT id FROM accounts WHERE ($2::text IS NOT NULL AND poster_account_number = $2)
+          OR ($3::boolean AND $1::text IS NOT NULL AND poster_account = $1 AND poster_account_number IS NULL)
+       ORDER BY (poster_account_number = $2) DESC NULLS LAST LIMIT 1`,
+      [posterAccount, number, matchByName])).rows[0];
+    if (!acc && number && posterAccount) {
+      // First sign-in of a venue that the platform created by name (no number yet): adopt it by name.
+      acc = (await query('SELECT id FROM accounts WHERE poster_account = $1 AND poster_account_number IS NULL LIMIT 1', [posterAccount])).rows[0];
+    }
     if (acc) {
       const cur = (await query('SELECT active, poster_token FROM accounts WHERE id = $1', [acc.id])).rows[0];
       if (cur?.active === false) {
@@ -309,7 +333,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   kds.get('/done', async (req, res) => res.json({ ...(await getDoneList(req.device, Number(req.query.limit) || 200)), serverTime: new Date().toISOString() }));
 
   kds.get('/recipe/:productId', async (req, res) => {
-    const r = await getRecipe(req.device.account_id, Number(req.params.productId), engines.get(req.device.account_id));
+    const r = await getRecipe(req.device.account_id, idOf(req.params.productId, 'product'), engines.get(req.device.account_id));
     if (!r) return res.status(404).json({ error: 'Позиция не найдена' });
     res.json(r);
   });
@@ -504,7 +528,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // Sign in by Poster account name (or venue id) and password; or via Poster OAuth.
   app.post('/api/admin/login', async (req, res) => {
     const login = String(req.body?.account ?? '').trim().toLowerCase();
-    const keys = [`ip:${req.ip}`, `acc:${login}`];
+    const keys = [`ip:${req.ip}`, `acc:${login}:${req.ip}`];
     if (!loginAllowed(...keys)) return res.status(429).json({ error: 'Слишком много попыток. Подождите 15 минут.' });
     const acc = (await query(
       `SELECT id, admin_password FROM accounts WHERE active AND (lower(poster_account) = $1 OR id::text = $1)`, [login])).rows[0];
@@ -512,7 +536,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       loginFailed(...keys);
       return res.status(401).json({ error: 'Неверное заведение или пароль' });
     }
-    setSessionCookie(res, 'admin', signSession('admin', acc.id));
+    setSessionCookie(res, 'admin', await adminSession(acc.id));
     res.json({ ok: true });
   });
   app.post('/api/admin/logout', (req, res) => {
@@ -682,7 +706,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
         let pin = null;
         if (!e.pin_lookup) {
           for (let i = 0; i < 50 && !pin; i++) {
-            const candidate = String(1000 + Math.floor(Math.random() * 9000));
+            const candidate = String(crypto.randomInt(1000, 10000));
             const lookup = pinLookup(a, candidate);
             if (!taken.has(lookup)) { taken.add(lookup); pin = candidate; await c.query('UPDATE employees SET pin_lookup = $2 WHERE id = $1', [e.id, lookup]); }
           }
@@ -799,7 +823,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
            ON CONFLICT (account_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
           [A(req), k, JSON.stringify(req.body[k])]);
       }
-      await audit(c, { accountId: A(req), actor: 'admin', action: 'settings_changed', details: req.body });
+      await audit(c, { accountId: A(req), actor: 'admin', action: 'settings_changed', details: Object.fromEntries(EDITABLE.filter((k) => req.body?.[k] !== undefined).map((k) => [k, req.body[k]])) });
     });
     notify(A(req));
     res.json(withVenue(await getSettings(A(req))));
@@ -957,8 +981,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       await c.query(
         `INSERT INTO product_rates (account_id, poster_product_id, rate) VALUES ($1, $2, $3)
          ON CONFLICT (account_id, poster_product_id) DO UPDATE SET rate = EXCLUDED.rate, updated_at = now()`,
-        [A(req), Number(req.params.productId), rate]);
-      await audit(c, { accountId: A(req), actor: 'admin', action: 'rate_changed', details: { productId: Number(req.params.productId), rate } });
+        [A(req), idOf(req.params.productId, 'product'), rate]);
+      await audit(c, { accountId: A(req), actor: 'admin', action: 'rate_changed', details: { productId: idOf(req.params.productId, 'product'), rate } });
     });
     res.json({ ok: true });
   });
@@ -973,7 +997,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
        ON CONFLICT (account_id, poster_product_id) DO UPDATE SET
          norm_seconds = CASE WHEN $5 THEN EXCLUDED.norm_seconds ELSE product_info.norm_seconds END,
          recipe_note = CASE WHEN $6 THEN EXCLUDED.recipe_note ELSE product_info.recipe_note END, updated_at = now()`,
-      [A(req), Number(req.params.productId), norm ?? null, b.recipe_note ?? null, b.norm_seconds !== undefined, b.recipe_note !== undefined]);
+      [A(req), idOf(req.params.productId, 'product'), norm ?? null, b.recipe_note ?? null, b.norm_seconds !== undefined, b.recipe_note !== undefined]);
     notify(A(req));
     res.json({ ok: true });
   });
@@ -981,7 +1005,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true, updated: await suggestNorms(A(req), { overwrite: !!req.body?.overwrite }) });
   });
   admin.get('/products/:productId/recipe', async (req, res) => {
-    const r = await getRecipe(A(req), Number(req.params.productId), engines.get(A(req)));
+    const r = await getRecipe(A(req), idOf(req.params.productId, 'product'), engines.get(A(req)));
     if (!r) return res.status(404).json({ error: 'Позиция не найдена' });
     res.json(r);
   });
@@ -1154,7 +1178,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
        FROM audit_log a LEFT JOIN employees e ON e.id = a.employee_id
        LEFT JOIN devices d ON d.id = a.device_id LEFT JOIN units u ON u.id = a.unit_id
        WHERE a.account_id = $1 AND (($2::bigint IS NULL AND $3::bigint IS NULL) OR a.unit_id = $2 OR a.transaction_id = $3)
-       ORDER BY a.id DESC LIMIT 300`, [A(req), req.query.unit_id ?? null, req.query.check_id ?? null])).rows);
+       ORDER BY a.id DESC LIMIT 300`, [A(req), req.query.unit_id ? idOf(req.query.unit_id, 'unit_id') : null, req.query.check_id ? idOf(req.query.check_id, 'check_id') : null])).rows);
   });
 
   app.use('/api/admin', admin);
@@ -1255,9 +1279,14 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
   // Open a venue's admin panel to help them set it up.
   platform.post('/accounts/:id/impersonate', async (req, res) => {
-    setSessionCookie(res, 'admin', signSession('admin', idOf(req.params.id)));
+    const id = idOf(req.params.id);
+    const acc = (await query('SELECT id FROM accounts WHERE id = $1', [id])).rows[0];
+    if (!acc) return res.status(404).json({ error: 'Заведение не найдено' });
+    await audit(pool, { accountId: id, actor: 'platform', action: 'impersonate', details: { ip: req.ip } });
+    setSessionCookie(res, 'admin', await adminSession(id), 3600);
     res.json({ ok: true });
   });
+  platform.post('/logout', (req, res) => { setSessionCookie(res, 'platform', 'x', 0); res.json({ ok: true }); });
   app.use('/api/platform', platform);
 
   // eslint-disable-next-line no-unused-vars
