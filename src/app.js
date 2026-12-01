@@ -439,7 +439,9 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // of waiting for the webhook or the next poll.
   pos.post('/event', async (req, res) => {
     const engine = engines.get(req.device.account_id);
-    const list = ids((req.body?.ids ?? []).join?.(',') ?? req.body?.ids).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    // The register also sends its local order id (a millisecond timestamp) for a check
+    // Poster has not numbered yet: that one cannot be fetched by id, so the open checks are re-read.
+    const list = ids((req.body?.ids ?? []).join?.(',') ?? req.body?.ids).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n < 1e11);
     if (engine) {
       for (const id of list.slice(0, 20)) engine.enqueue(id);
       if (!list.length) engine.pollOpen().catch((err) => engine.fail('pos event', err));
