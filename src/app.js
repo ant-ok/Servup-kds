@@ -406,6 +406,52 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     notify(req.device.account_id);
     res.json(r);
   });
+  // What a tablet sees of itself: script errors, cards hidden off the visible board for a minute,
+  // overdue orders with nobody touching the screen. Logged per venue; bad news goes to Telegram, throttled per screen.
+  const screenAlertAt = new Map();
+  const venueName = async (id) => (await query('SELECT name FROM accounts WHERE id = $1', [id])).rows[0]?.name ?? String(id);
+  const snapshotOf = (b) => ({
+    version: String(b?.version ?? '').slice(0, 40), scale: Number(b?.scale) || null, lang: String(b?.lang ?? '').slice(0, 5), viewport: String(b?.viewport ?? '').slice(0, 20),
+    agent: String(b?.agent ?? '').slice(0, 120), cards: Number(b?.cards) || 0, hidden: Number(b?.hidden) || 0, hiddenSec: Number(b?.hiddenSec) || 0,
+    idleSec: Number(b?.idleSec) || 0, overdue: Number(b?.overdue) || 0, queue: Number(b?.queue) || 0, online: b?.online !== false,
+    errors: (Array.isArray(b?.errors) ? b.errors : []).slice(0, 20).map((e) => String(e).slice(0, 300)),
+  });
+  kds.post('/telemetry', async (req, res) => {
+    const a = req.device.account_id;
+    const snap = snapshotOf(req.body);
+    const bad = [];
+    if (snap.errors.length) bad.push(`ошибки на экране: ${snap.errors.slice(0, 3).join(' | ')}`);
+    if (snap.hiddenSec >= 60) bad.push(`${snap.hidden} карточек не видно уже ${Math.round(snap.hiddenSec / 60)} мин (шрифт ${snap.scale}%, экран ${snap.viewport})`);
+    if (snap.overdue && snap.idleSec >= 300) bad.push(`просрочено ${snap.overdue}, экран не трогали ${Math.round(snap.idleSec / 60)} мин`);
+    if (snap.queue >= 5) bad.push(`не отправлено касаний: ${snap.queue}`);
+    if (bad.length) {
+      logEvent(a, 'warn', `screen:${req.device.name}`, bad.join('; '));
+      const key = `${req.device.id}`;
+      if (telegram && config.telegram.platformChatId && Date.now() - (screenAlertAt.get(key) ?? 0) > 10 * 60000) {
+        screenAlertAt.set(key, Date.now());
+        telegram.send(config.telegram.platformChatId, `🖥 ${await venueName(a)} · ${req.device.name}: ${bad.join('; ')}`).catch((err) => console.error('[telemetry] telegram:', err.message));
+      }
+    }
+    res.json({ ok: true, noted: bad.length });
+  });
+  // "Report a problem" from the tablet itself: one tap, the state of the screen rides along.
+  kds.post('/report', async (req, res) => {
+    const a = req.device.account_id;
+    const kind = ['noOrder', 'cantMark', 'slow', 'other'].includes(req.body?.kind) ? req.body.kind : 'other';
+    const text = String(req.body?.text ?? kind).slice(0, 200);
+    const snap = snapshotOf(req.body?.snapshot);
+    const recent = (await query(`SELECT count(*)::int AS n FROM feedback WHERE account_id = $1 AND at > now() - interval '1 hour'`, [a])).rows[0].n;
+    if (recent >= 20) throw new ActionError('Слишком много сообщений за час', 429);
+    const row = (await query(`INSERT INTO feedback (account_id, kind, message, contact, snapshot) VALUES ($1, 'screen', $2, $3, $4) RETURNING id, at`,
+      [a, `${text} (экран «${req.device.name}»)`, null, { ...snap, device: req.device.name, health: engines.health(a) }])).rows[0];
+    await audit(pool, { accountId: a, actor: 'device', deviceId: req.device.id, action: 'screen_report', details: { id: row.id, kind } });
+    if (telegram && config.telegram.platformChatId) {
+      telegram.send(config.telegram.platformChatId, `🆘 ${await venueName(a)} · экран «${req.device.name}»: ${text}\nКарточек ${snap.cards}, скрыто ${snap.hidden}, шрифт ${snap.scale}%, ${snap.viewport}, версия ${snap.version}${snap.errors.length ? `\nОшибки: ${snap.errors.slice(0, 2).join(' | ')}` : ''}`)
+        .catch((err) => console.error('[report] telegram:', err.message));
+    }
+    notify(a);
+    res.json({ ok: true, id: row.id });
+  });
   // The kitchen answers the waiter from a card: "+N min", "out of X", "ask the guest".
   kds.post('/tickets/:id/message', async (req, res) => {
     const b = req.body ?? {};

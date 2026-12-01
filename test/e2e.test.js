@@ -646,3 +646,47 @@ test('screen: «to waiter» picker sends a delay and an out-of item; the stop ch
   assert.deepEqual(pass.errors, []);
   await pass.close();
 });
+
+test('regression (LIT, 1 Dec): a tablet at 150 % with eight orders hides nothing silently — compact view, «more ↓», a banner for a fresh order below the fold, and the report button', async () => {
+  const v = await s.venue({ preset: 'bar', accounting: 'off' });
+  const station = v.stations.find((x) => x.name === 'Бар');
+  const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Бар', station_id: station.id } })).data;
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'ru-RU' });
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => { try { localStorage.setItem('kds_scale', '150'); } catch {} });
+  await page.goto(`${s.base}/kds/#pair=${d.token}`); await page.click('#startBtn');
+  for (const t of ['1', '2', '3', '4', '5', '6', '7']) { const id = v.fake.open({ table: t }); v.fake.add(id, 10, 1); v.fake.add(id, 11, 1); }
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('#board .ticket').length === 7);
+  await page.waitForTimeout(2500); // two ticks: hidden count, compact switch
+  const seen = await page.evaluate(() => {
+    const b = document.querySelector('#board').getBoundingClientRect();
+    const cards = [...document.querySelectorAll('#board .ticket')].map((c) => c.getBoundingClientRect());
+    return { total: cards.length, visible: cards.filter((r) => r.top < b.bottom - 8 && r.bottom > b.top + 8).length, more: document.querySelector('#moreHint').textContent, compact: document.documentElement.classList.contains('compact') };
+  });
+  assert.equal(seen.total, 7);
+  if (seen.visible < seen.total) assert.match(seen.more, /ещё \d+ ↓/, `hidden cards are announced: ${JSON.stringify(seen)}`);
+  assert.ok(seen.compact || seen.visible === seen.total, 'overflow switched the compact view on');
+  // an eighth order lands below the fold while nobody touches the screen: the banner names it and the board scrolls to it
+  const id8 = v.fake.open({ table: '99' }); v.fake.add(id8, 10, 1);
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('#board .ticket').length === 8);
+  await page.waitForTimeout(1500);
+  const below = await page.evaluate(() => {
+    const b = document.querySelector('#board').getBoundingClientRect(); const r = document.querySelector('#board [data-tid]:last-child, #board .cards .ticket:last-child').getBoundingClientRect();
+    return { off: r.top >= b.bottom - 8, banner: document.querySelector('#below').classList.contains('hidden') ? null : document.querySelector('#below').textContent };
+  });
+  if (below.off) assert.match(below.banner ?? '', /Стол 99/, 'the banner names the unseen order');
+  // the tablet reports a problem from its settings sheet
+  await page.click('#settingsBtn');
+  await page.click('#setReport');
+  await page.waitForSelector('#picker:not(.hidden)');
+  await page.click('#pickGrid button:has-text("не пришёл")');
+  await page.waitForSelector('#toast:not(.hidden)');
+  const fb = (await s.db.query(`SELECT kind, message, snapshot FROM feedback WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [v.acc.id])).rows[0];
+  assert.equal(fb.kind, 'screen');
+  assert.match(fb.message, /Заказ не пришёл.*Бар/);
+  assert.equal(fb.snapshot.scale, 150);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

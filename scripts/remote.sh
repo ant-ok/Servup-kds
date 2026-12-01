@@ -11,6 +11,7 @@
 #   sql <query>       one read-only SQL query against the KDS database
 #   update [ref]      git pull main (or checkout of a tag / branch) and ./install.sh
 #                     "update develop" puts the working branch on the server for testing
+#   rollback          back to the version that ran before the last update (then "update main" returns)
 #   restart           docker compose restart app
 #   nginx-site <host> nginx server block for <host> → 127.0.0.1:KDS_PORT, certbot, reload
 #   env-keys          which keys .env has (never the values)
@@ -63,6 +64,14 @@ case "$TASK" in
     elif git show-ref -q --verify "refs/remotes/origin/$ref"; then git checkout -q --detach "origin/$ref"   # a branch: its newest commit
     else git checkout -q --detach "$ref"; fi                                                                  # a tag or a commit
     log "now at $(git log -1 --format='%h %s')"
+    ./install.sh
+    ;;
+  rollback)
+    # back to where the checkout stood before the last update (git's own reflog), then install
+    prev="$(git rev-parse --verify -q 'HEAD@{1}' || true)"
+    [ -n "$prev" ] || { echo "rollback: нет предыдущей версии в reflog"; exit 2; }
+    log "rolling back $(git log -1 --format='%h %s') → $(git log -1 --format='%h %s' "$prev")"
+    git checkout -q --detach "$prev"
     ./install.sh
     ;;
   restart) docker compose restart app && sleep 5 && docker compose ps app ;;

@@ -492,3 +492,15 @@ test('kitchen answers the waiter: delay, out-of (stop list), ask; a ready order 
   await s.db.query(`UPDATE tickets SET served_at = now() WHERE id = $1`, [tk.id]);
   assert.deepEqual((await pos(`/api/pos/ready-events?since=${since}`)).data.stale, []);
 });
+
+test('screen telemetry: quiet snapshots are just acknowledged, bad ones are logged for the venue', async () => {
+  const v = await s.venue();
+  const scr = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня-1' } })).data.token);
+  assert.deepEqual((await scr('/api/kds/telemetry', { method: 'POST', body: { cards: 3, hidden: 0 } })).data, { ok: true, noted: 0 });
+  const r = (await scr('/api/kds/telemetry', { method: 'POST', body: { cards: 9, hidden: 3, hiddenSec: 120, scale: 150, viewport: '1280x800', errors: ['TypeError: x is undefined @ kds.js:10'] } })).data;
+  assert.equal(r.noted, 2);
+  const log = (await s.db.query(`SELECT level, source, message FROM sync_log WHERE account_id = $1 AND source LIKE 'screen:%' ORDER BY id DESC LIMIT 1`, [v.acc.id])).rows[0];
+  assert.equal(log.level, 'warn'); assert.equal(log.source, 'screen:Кухня-1');
+  assert.match(log.message, /3 карточек не видно уже 2 мин/); assert.match(log.message, /TypeError/);
+  assert.equal((await s.client()('/api/kds/telemetry', { method: 'POST', body: {} })).status, 401, 'devices only');
+});

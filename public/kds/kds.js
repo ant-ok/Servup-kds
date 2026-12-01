@@ -27,7 +27,7 @@ const LANGS = {
     tookOther: 'Взял {name}. Отметить готовым от имени «{me}»?', back: 'Вернуть {what} в работу?', ready: 'Готово', allReady: 'Всё готово ({n})',
     served: 'Отдано', cancelledRemove: 'Позиции отменены — убрать', orderCancelled: 'Заказ отменён — убрать', took: 'взял: {name}', readyBy: 'готово: {name}', readyOf: 'готово {a}/{b}',
     cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'В работе', overdue: 'Просрочено',
-    next: 'Следующий', more: 'ещё {n} ↓', msgBtn: 'Официанту', msgTitle: 'Что передать официанту по {what}?', msgDelay: 'Будет позже на {n} мин', msgOut: 'Закончилось…', msgAsk: 'Уточнить у гостя', msgOutWhich: 'Что закончилось?', msgSent: 'Передано официанту', tagDelay: '+{n} мин', tagOut: 'нет: {p}', tagAsk: 'вопрос гостю', stop: 'Стоп', stopClearAsk: 'Вернуть «{p}» в продажу?', waitingPass: 'ждёт выдачи {t}', avgWait: 'ждут в среднем', oldest: 'дольше всех', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
+    next: 'Следующий', more: 'ещё {n} ↓', belowNew: 'Новый заказ ниже: {what} ↓', belowMany: 'Новых заказов ниже: {n} ↓', reportBtn: 'Сообщить о проблеме', reportTitle: 'Что не так?', rep_noOrder: 'Заказ не пришёл на экран', rep_cantMark: 'Не могу отметить готовое', rep_slow: 'Экран тормозит или виснет', rep_other: 'Другое', reportSent: 'Отправлено. Мы посмотрим.', msgBtn: 'Официанту', msgTitle: 'Что передать официанту по {what}?', msgDelay: 'Будет позже на {n} мин', msgOut: 'Закончилось…', msgAsk: 'Уточнить у гостя', msgOutWhich: 'Что закончилось?', msgSent: 'Передано официанту', tagDelay: '+{n} мин', tagOut: 'нет: {p}', tagAsk: 'вопрос гостю', stop: 'Стоп', stopClearAsk: 'Вернуть «{p}» в продажу?', waitingPass: 'ждёт выдачи {t}', avgWait: 'ждут в среднем', oldest: 'дольше всех', noOrders: 'Заказов нет', online: 'Касса: онлайн', offline: 'Нет связи с сервером', posDown: 'Нет связи с кассой',
     waitingSync: 'Ожидание синхронизации…', unsent: 'не отправлено: {n}', serveWho: 'Кто отдаёт {what}?', notReady: 'Ещё не готово: {list}. Всё равно отметить «отдано»?',
     touchSound: 'Коснитесь экрана, чтобы включить звук', undoLate: 'Время на отмену вышло — обратитесь к администратору', onlyOwner: 'Отметку поставил(а) {name}: вернуть в работу может только он(а)',
     notYours: 'Отметки здесь поставили не те, кто сейчас на смене', backBoard: 'Вернуть заказ {what} в работу?', backPass: 'Вернуть заказ {what} на раздачу?', backPassWho: 'Кто возвращает {what} на раздачу?',
@@ -46,7 +46,7 @@ const LANGS = {
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
     cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'Töös', overdue: 'Hilinenud',
-    next: 'Järgmine', more: 'veel {n} ↓', msgBtn: 'Kelnerile', msgTitle: 'Mida kelnerile {what} kohta öelda?', msgDelay: 'Hilineb {n} min', msgOut: 'Otsas…', msgAsk: 'Küsi külaliselt', msgOutWhich: 'Mis on otsas?', msgSent: 'Kelnerile edastatud', tagDelay: '+{n} min', tagOut: 'otsas: {p}', tagAsk: 'küsimus külalisele', stop: 'Stopp', stopClearAsk: 'Panna «{p}» tagasi müüki?', waitingPass: 'ootab väljastust {t}', avgWait: 'ootavad keskmiselt', oldest: 'kõige kauem', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
+    next: 'Järgmine', more: 'veel {n} ↓', belowNew: 'Uus tellimus allpool: {what} ↓', belowMany: 'Uusi tellimusi allpool: {n} ↓', reportBtn: 'Teata probleemist', reportTitle: 'Mis on valesti?', rep_noOrder: 'Tellimus ei jõudnud ekraanile', rep_cantMark: 'Ei saa valmis märkida', rep_slow: 'Ekraan on aeglane või hangub', rep_other: 'Muu', reportSent: 'Saadetud. Vaatame üle.', msgBtn: 'Kelnerile', msgTitle: 'Mida kelnerile {what} kohta öelda?', msgDelay: 'Hilineb {n} min', msgOut: 'Otsas…', msgAsk: 'Küsi külaliselt', msgOutWhich: 'Mis on otsas?', msgSent: 'Kelnerile edastatud', tagDelay: '+{n} min', tagOut: 'otsas: {p}', tagAsk: 'küsimus külalisele', stop: 'Stopp', stopClearAsk: 'Panna «{p}» tagasi müüki?', waitingPass: 'ootab väljastust {t}', avgWait: 'ootavad keskmiselt', oldest: 'kõige kauem', noOrders: 'Tellimusi pole', online: 'Kassa: ühendatud', offline: 'Serveriga pole ühendust', posDown: 'Kassaga pole ühendust',
     waitingSync: 'Ootan sünkroonimist…', unsent: 'saatmata: {n}', serveWho: 'Kes väljastab {what}?', notReady: 'Pole veel valmis: {list}. Märkida ikkagi väljastatuks?',
     touchSound: 'Puuduta ekraani, et heli sisse lülitada', undoLate: 'Tühistamise aeg on läbi — pöördu administraatori poole', onlyOwner: 'Märke tegi {name}: tagasi saab võtta ainult tema',
     notYours: 'Märked tegid need, kes praegu vahetuses pole', backBoard: 'Panna tellimus {what} tagasi töösse?', backPass: 'Panna tellimus {what} tagasi väljastusse?', backPassWho: 'Kes paneb {what} tagasi väljastusse?',
@@ -65,7 +65,7 @@ const LANGS = {
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
     cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'In progress', overdue: 'Overdue',
-    next: 'Next', more: '{n} more ↓', msgBtn: 'To waiter', msgTitle: 'What to tell the waiter about {what}?', msgDelay: '{n} min late', msgOut: 'Out of…', msgAsk: 'Ask the guest', msgOutWhich: 'What is out?', msgSent: 'Sent to the waiter', tagDelay: '+{n} min', tagOut: 'out: {p}', tagAsk: 'ask guest', stop: 'Stop', stopClearAsk: 'Put «{p}» back on sale?', waitingPass: 'on the pass {t}', avgWait: 'avg wait', oldest: 'longest', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
+    next: 'Next', more: '{n} more ↓', belowNew: 'New order below: {what} ↓', belowMany: 'New orders below: {n} ↓', reportBtn: 'Report a problem', reportTitle: 'What is wrong?', rep_noOrder: 'An order did not reach the screen', rep_cantMark: 'Cannot mark as ready', rep_slow: 'The screen is slow or freezes', rep_other: 'Something else', reportSent: 'Sent. We will look into it.', msgBtn: 'To waiter', msgTitle: 'What to tell the waiter about {what}?', msgDelay: '{n} min late', msgOut: 'Out of…', msgAsk: 'Ask the guest', msgOutWhich: 'What is out?', msgSent: 'Sent to the waiter', tagDelay: '+{n} min', tagOut: 'out: {p}', tagAsk: 'ask guest', stop: 'Stop', stopClearAsk: 'Put «{p}» back on sale?', waitingPass: 'on the pass {t}', avgWait: 'avg wait', oldest: 'longest', noOrders: 'No orders', online: 'POS: online', offline: 'No connection to server', posDown: 'No connection to POS',
     waitingSync: 'Waiting for sync…', unsent: 'unsent: {n}', serveWho: 'Who serves {what}?', notReady: 'Not ready yet: {list}. Mark as served anyway?',
     touchSound: 'Touch the screen to enable sound', undoLate: 'Undo window has passed — ask a manager', onlyOwner: 'Marked by {name}: only they can undo it',
     notYours: 'These marks belong to people not on shift here', backBoard: 'Put order {what} back in progress?', backPass: 'Put order {what} back on the pass?', backPassWho: 'Who puts {what} back on the pass?',
@@ -84,7 +84,7 @@ const LANGS = {
     tookOther: '{name} a luat. Marchez gata în numele «{me}»?', back: 'Readuc {what} în lucru?', ready: 'Gata', allReady: 'Totul gata ({n})',
     served: 'Servit', cancelledRemove: 'Poziții anulate — elimină', orderCancelled: 'Comandă anulată — elimină', took: 'a luat: {name}', readyBy: 'gata: {name}', readyOf: 'gata {a}/{b}',
     cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'În lucru', overdue: 'Întârziat',
-    next: 'Următorul', more: 'încă {n} ↓', msgBtn: 'Chelnerului', msgTitle: 'Ce transmitem chelnerului despre {what}?', msgDelay: 'Întârzie {n} min', msgOut: 'S-a terminat…', msgAsk: 'Întreabă oaspetele', msgOutWhich: 'Ce s-a terminat?', msgSent: 'Transmis chelnerului', tagDelay: '+{n} min', tagOut: 'lipsă: {p}', tagAsk: 'întrebare oaspete', stop: 'Stop', stopClearAsk: 'Readuc «{p}» în vânzare?', waitingPass: 'așteaptă servirea {t}', avgWait: 'așteaptă în medie', oldest: 'cel mai mult', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
+    next: 'Următorul', more: 'încă {n} ↓', belowNew: 'Comandă nouă mai jos: {what} ↓', belowMany: 'Comenzi noi mai jos: {n} ↓', reportBtn: 'Raportează o problemă', reportTitle: 'Ce nu merge?', rep_noOrder: 'Comanda nu a ajuns pe ecran', rep_cantMark: 'Nu pot marca gata', rep_slow: 'Ecranul e lent sau se blochează', rep_other: 'Altceva', reportSent: 'Trimis. Ne uităm.', msgBtn: 'Chelnerului', msgTitle: 'Ce transmitem chelnerului despre {what}?', msgDelay: 'Întârzie {n} min', msgOut: 'S-a terminat…', msgAsk: 'Întreabă oaspetele', msgOutWhich: 'Ce s-a terminat?', msgSent: 'Transmis chelnerului', tagDelay: '+{n} min', tagOut: 'lipsă: {p}', tagAsk: 'întrebare oaspete', stop: 'Stop', stopClearAsk: 'Readuc «{p}» în vânzare?', waitingPass: 'așteaptă servirea {t}', avgWait: 'așteaptă în medie', oldest: 'cel mai mult', noOrders: 'Nu sunt comenzi', online: 'Casa: online', offline: 'Fără conexiune cu serverul', posDown: 'Fără conexiune cu casa',
     waitingSync: 'Se așteaptă sincronizarea…', unsent: 'netrimise: {n}', serveWho: 'Cine servește {what}?', notReady: 'Încă nu e gata: {list}. Marchez oricum «servit»?',
     touchSound: 'Atingeți ecranul pentru a porni sunetul', undoLate: 'Timpul pentru anulare a expirat — adresați-vă administratorului', onlyOwner: 'Marcat de {name}: doar el/ea poate readuce în lucru',
     notYours: 'Marcajele de aici au fost puse de cei care nu sunt acum în tură', backBoard: 'Readuc comanda {what} în lucru?', backPass: 'Readuc comanda {what} la servire?', backPassWho: 'Cine readuce {what} la servire?',
@@ -125,6 +125,12 @@ const state = {
   lastOverdueBeep: 0,
   lastStaleBeep: 0,
   stop: [],
+  lastTouchAt: Date.now(), // a finger on the screen: no auto-scroll, no reload while someone works
+  unseenBelow: new Set(),  // fresh cards that landed below the fold and were not shown yet
+  compactAt: 0,            // how many cards were open when the compact view switched on
+  hiddenSince: 0,
+  errors: [],              // script errors on this tablet, reported to the server
+  autoScrollAt: 0,
   online: false,
   health: null,
   started: false,
@@ -198,7 +204,9 @@ async function loadBoard() {
       const data = await api('/board');
       // A new version was deployed: reload. Unsent taps survive in localStorage.
       if (data.version) {
-        if (state.version && data.version !== state.version && !state.queue.length && store.get('kds_device', null)) return location.reload();
+        // ... but only while nobody works on it: no unsent taps, and no finger on the screen for two minutes.
+        if (state.version && data.version !== state.version && !state.queue.length && store.get('kds_device', null)
+          && (Date.now() - state.lastTouchAt > 120000 || !state.tickets.some((t) => !t.done))) return location.reload();
         state.version ??= data.version;
       }
       state.lastBoardOkAt = Date.now();
@@ -220,6 +228,7 @@ async function loadBoard() {
         if (tk.units.some((u) => !prevUnits.has(u.id) && u.status !== 'cancelled')) grown.add(tk.id);
       }
       if (state.seen.size && (fresh.length || grown.size)) play(fresh.some((t) => t.aggregator) ? 'delivery' : 'new');
+      if (state.seen.size) for (const t of fresh) state.unseenBelow.add(t.id);
       if (prevUnits.size && [...changedTickets].some((id) => !grown.has(id))) play('cancel');
       for (const id of grown) changedTickets.add(id);
       state.flash = changedTickets;
@@ -999,6 +1008,7 @@ function render() {
     card.className = `ticket svc${tk.service_mode || 1}${tk.rush ? ' rush' : ''}`;
     if (tk.aggregator?.color) card.style.setProperty('--stripe', tk.aggregator.color);
     card.dataset.created = tk.created_at;
+    card.dataset.tid = String(tk.id);
     if (tk.due_at) card.dataset.due = tk.due_at;
     if (expo && live.length && readyCnt === live.length) {
       card.classList.add('all-ready');
@@ -1153,7 +1163,9 @@ function tick() {
   const now = Date.now() + state.serverOffset;
   $('clock').textContent = new Date(now).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   let i = 0; let hidden = 0; let anyOverdue = false; let anyStale = false;
-  const vh = window.innerHeight;
+  const boardRect = $('board').getBoundingClientRect();
+  const offscreen = (r) => r.top >= boardRect.bottom - 8 || r.bottom <= boardRect.top + 8;
+  const activeCards = document.querySelectorAll('#board .ticket, #board .batch').length;
   for (const card of document.querySelectorAll('#board .ticket, #board .batch')) {
     const sec = (now - new Date(card.dataset.created)) / 1000;
     let crit;
@@ -1181,11 +1193,35 @@ function tick() {
       if (stale) anyStale = true;
     }
     const idx = card.querySelector('.idx'); if (idx) idx.textContent = ++i <= 9 ? String(i) : '';
-    // Below the fold: the board scrolls down, and the strip says how many are there.
+    // Off the visible part of the board: the strip says how many, the banner names the new ones.
     const r = card.getBoundingClientRect();
-    if (r.top > vh) hidden++;
+    const off = offscreen(r);
+    if (off) hidden++;
+    if (!off && card.dataset.tid) state.unseenBelow.delete(Number(card.dataset.tid));
   }
   const more = $('moreHint'); if (more) more.textContent = hidden ? t('more', { n: hidden }) : '';
+  state.hiddenSince = hidden ? (state.hiddenSince || now) : 0;
+  // A fresh order that nobody can see yet: a loud banner at the bottom edge; the board
+  // scrolls to it by itself once the screen has been idle for ten seconds.
+  const unseen = [...state.unseenBelow].map((id) => state.tickets.find((x) => x.id === id)).filter((x) => x && !x.done);
+  state.unseenBelow = new Set(unseen.map((x) => x.id));
+  const banner = $('below');
+  if (unseen.length) {
+    banner.textContent = unseen.length === 1 ? t('belowNew', { what: ticketTitle(unseen[0]) }) : t('belowMany', { n: unseen.length });
+    banner.classList.remove('hidden');
+    banner.onclick = () => { state.lastTouchAt = now; document.querySelector(`#board [data-tid="${unseen[0].id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    if (now - state.lastTouchAt > 10000 && now - state.autoScrollAt > 10000) {
+      state.autoScrollAt = now;
+      document.querySelector(`#board [data-tid="${unseen[0].id}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  } else {
+    banner.classList.add('hidden');
+    // shown by itself, nobody touched the screen: go back to the oldest orders
+    if (state.autoScrollAt && now - state.autoScrollAt > 8000 && now - state.lastTouchAt > 10000) { state.autoScrollAt = 0; $('board').scrollTo({ top: 0, behavior: 'smooth' }); }
+  }
+  // More cards than fit: the compact view (no footer, tighter rows) until the queue shrinks again.
+  if (hidden && !document.documentElement.classList.contains('compact')) { document.documentElement.classList.add('compact'); state.compactAt = activeCards; }
+  else if (!hidden && document.documentElement.classList.contains('compact') && activeCards < state.compactAt - 1) { document.documentElement.classList.remove('compact'); state.compactAt = 0; }
   // Crossing the overdue line changes the order and the strip count: redraw once, not every second.
   const overdueNow = document.querySelectorAll('#board .ticket.crit').length;
   if (overdueNow !== state.overdueCount) { state.overdueCount = overdueNow; if (state.started) { render(); return; } }
@@ -1237,6 +1273,34 @@ async function pairWithCode(e, codeFromLink = null) {
     if (codeFromLink) { showUnpaired(); $('pairCode').value = codeFromLink; }
   }
 }
+
+// A finger on the screen or a scroll: auto-scroll and version reloads wait.
+document.addEventListener('pointerdown', () => { state.lastTouchAt = Date.now(); }, { capture: true, passive: true });
+$('board').addEventListener('scroll', () => { state.lastTouchAt = Date.now(); }, { passive: true });
+// Script errors on a tablet are invisible to everyone: keep the last few and send them.
+window.addEventListener('error', (e) => { state.errors.push(`${e.message} @ ${(e.filename || '').split('/').pop()}:${e.lineno}`); state.errors = state.errors.slice(-20); });
+window.addEventListener('unhandledrejection', (e) => { state.errors.push(`promise: ${e.reason?.message ?? e.reason}`); state.errors = state.errors.slice(-20); });
+function screenSnapshot() {
+  return { version: state.version, scale: store.get('kds_scale', 100), lang, viewport: `${window.innerWidth}x${window.innerHeight}`, agent: navigator.userAgent.slice(0, 120),
+    cards: document.querySelectorAll('#board .ticket, #board .batch').length, hidden: Number($('moreHint')?.textContent.replace(/\D/g, '') || 0),
+    hiddenSec: state.hiddenSince ? Math.round((Date.now() - state.hiddenSince) / 1000) : 0, idleSec: Math.round((Date.now() - state.lastTouchAt) / 1000),
+    overdue: document.querySelectorAll('#board .ticket.crit').length, queue: state.queue.length, online: state.online, errors: state.errors };
+}
+// Once a minute: anything a support person would want to know lands on the server (and in Telegram when it is bad).
+async function sendTelemetry() {
+  if (!state.started || !deviceToken) return;
+  const snap = screenSnapshot();
+  const notable = snap.errors.length || snap.hiddenSec >= 60 || (snap.overdue && snap.idleSec >= 300) || snap.queue >= 5;
+  if (!notable) return;
+  try { await api('/telemetry', snap); state.errors = []; } catch { /* next minute */ }
+}
+async function reportProblem() {
+  const o = await pickOption(t('reportTitle'), ['noOrder', 'cantMark', 'slow', 'other'].map((k) => ({ kind: k, name: t('rep_' + k) })));
+  if (!o) return;
+  try { await api('/report', { kind: o.kind, text: o.name, snapshot: screenSnapshot() }); toast(t('reportSent'), 'info'); $('settings').classList.add('hidden'); }
+  catch (e) { toast(e.message); }
+}
+$('setReport').onclick = reportProblem;
 
 async function start() {
   try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ }
@@ -1303,7 +1367,7 @@ async function start() {
   });
 
   // Safety net in case a push is missed.
-  state.timers = [setInterval(loadBoard, 15000)];
+  state.timers = [setInterval(loadBoard, 15000), setInterval(sendTelemetry, 60000)];
   // Watchdog: a screen that hasn't managed to refresh for 90 s while the
   // network is up reloads itself (at most once every 5 minutes).
   state.timers.push(setInterval(() => {
@@ -1352,6 +1416,7 @@ function renderSettingsSheet() {
   $('setScaleLabel').textContent = t('textSize');
   $('setSoundLabel').textContent = t('soundHere');
   $('setForget').textContent = t('forget');
+  $('setReport').textContent = t('reportBtn');
   const sc = String(store.get('kds_scale', 100));
   const snd = store.get('kds_sound', 'on');
   document.querySelectorAll('#langSeg button').forEach((b) => b.classList.toggle('on', b.dataset.lang === lang));
