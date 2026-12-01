@@ -66,9 +66,9 @@ export async function createAccount({ name, posterAccount = null, token = null, 
       await c.query('INSERT INTO settings (account_id, key, value) VALUES ($1,$2,$3)', [acc.id, k, JSON.stringify(v)]);
     }
     const stations = {
-      restaurant: [['Кухня', 'prep', true], ['Бар', 'prep', false], ['Раздача', 'expo', false]],
+      restaurant: [['Кухня', 'prep', true], ['Бар', 'prep', true], ['Раздача', 'expo', false]],
       fastfood: [['Кухня', 'prep', true], ['Выдача', 'expo', false]],
-    }[preset] ?? [['Бар', 'prep', false]];
+    }[preset] ?? [['Бар', 'prep', true]];
     for (const [i, [sName, kind, group]] of stations.entries()) {
       await c.query('INSERT INTO stations (account_id, name, kind, group_items, sort) VALUES ($1,$2,$3,$4,$5)',
         [acc.id, sName, kind, group, i]);
