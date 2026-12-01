@@ -765,7 +765,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'preorder_lead_min', 'target_minutes'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'preorder_lead_min', 'preorder_min_ahead', 'target_minutes'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -817,7 +817,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       req.body.course_auto_fire_min = Math.round(n);
     }
     if (req.body?.rush_words !== undefined) req.body.rush_words = String(req.body.rush_words).slice(0, 200);
-    for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
+    for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['preorder_min_ahead', 1440, 'Предзаказ: срок дальше чем 0–1440 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
       if (req.body?.[k] === undefined) continue;
       const n = Number(req.body[k]);
       if (!Number.isFinite(n) || n < 0 || n > max) return res.status(400).json({ error: label });

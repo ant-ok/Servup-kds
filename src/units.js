@@ -4,6 +4,7 @@ import { config } from './config.js';
 import { STATION_DISPLAY } from './accounts.js';
 import { tx, query, audit, getSettings } from './db.js';
 import { venueTimeZone } from './sync/engine.js';
+import { orderSource } from './poster/normalize.js';
 import { hmac, newToken, pinLookup } from './auth.js';
 
 export class ActionError extends Error {
@@ -214,15 +215,27 @@ export async function dismissTicket(ticketId, device) {
 export const DEFAULT_AGGREGATORS = [
   { name: 'Wolt', match: 'wolt', color: '#009DE0' },
   { name: 'Bolt Food', match: 'bolt', color: '#34D186' },
+  { name: 'Glovo', match: 'glovo', color: '#FFC244' },
   { name: 'Foodora', match: 'foodora', color: '#DF1B6F' },
+  { name: 'Fudy', match: 'fudy', color: '#FF6B35' },
+  { name: 'Сайт / App', match: 'app_mobile, app, сайт, site, web', color: '#8B5CF6' },
 ];
 export const aggregatorRules = (settings) => (Array.isArray(settings.aggregators) ? settings.aggregators : DEFAULT_AGGREGATORS);
+// Which delivery service or online channel a check came from, plus the guest's
+// name and the source word when Poster's integration wrote them into the comment.
 export function aggregatorOf(t, rules) {
+  const src = orderSource(t.comment);
   const hay = [t.comment, t.waiter_name, t.table_name, t.hall_name, t.client_name].filter(Boolean).join(' ').toLowerCase();
+  const extra = src ? { client: src.client ?? t.client_name ?? null, source: src.source } : null;
   if (!hay) return null;
+  // a parsed source word is matched on its own first, so "App_mobile" is not caught by a wider word later
+  const words = (r) => String(r.match ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
+  if (src) {
+    const r = rules.find((r) => words(r).some((w) => src.source.toLowerCase().includes(w)));
+    if (r) return { name: r.name, color: r.color, ...extra };
+  }
   for (const r of rules) {
-    const words = String(r.match ?? '').split(',').map((w) => w.trim().toLowerCase()).filter(Boolean);
-    if (words.some((w) => hay.includes(w))) return { name: r.name, color: r.color };
+    if (words(r).some((w) => hay.includes(w))) return { name: r.name, color: r.color, ...extra };
   }
   return null;
 }

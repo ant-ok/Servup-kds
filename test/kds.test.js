@@ -226,10 +226,17 @@ test('preorders: a delivery due far ahead waits in the lane and starts by itself
     await poll();
     return id;
   };
-  const far = await mk('21', 90);   // 90 min ahead: waits (lead is 20)
+  const far = await mk('21', 120);  // 2 h ahead: waits (a preorder is anything further than preorder_min_ahead = 90)
   const near = await mk('22', 10);  // 10 min ahead: starts at once
+  const soon = await mk('24', 60);  // a website or courier order due in an hour: cooked now, never parked
   assert.equal((await unitsOf(v, far))[0].fired_at, null, 'held in the preorders lane');
   assert.ok((await unitsOf(v, near))[0].fired_at, 'inside the lead: starts');
+  assert.ok((await unitsOf(v, soon))[0].fired_at, 'due in an hour: starts at once');
+  // a venue that wants everything beyond half an hour parked lowers the threshold
+  await setSetting('preorder_min_ahead', 30);
+  const parked = await mk('25', 60);
+  assert.equal((await unitsOf(v, parked))[0].fired_at, null, 'threshold 30: an hour ahead waits');
+  await setSetting('preorder_min_ahead', 90);
   // the course auto-fire never touches a waiting preorder, even with a timer set
   await setSetting('course_auto_fire_min', 1);
   await db.query(`UPDATE units SET created_at = now() - interval '5 minutes' WHERE transaction_id = (SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2)`, [far, v.accountId]);

@@ -236,8 +236,11 @@ export async function reconcileTransaction(client, accountId, t, opts) {
     const lowest = Math.min(...existing.filter((u) => u.status === 'new' || u.status === 'taken').map((u) => u.course ?? 1), ...toCreate.map((u) => u.course ?? 1));
     // A preorder (due well ahead) waits in its lane and starts by itself at due − lead;
     // once anything on it was started by hand, additions follow the normal course rules.
+    // Only a check due further ahead than preorder_min_ahead (90 min by default) is a
+    // preorder: a website or courier order due in an hour must be cooked now.
     const leadMs = Math.max(0, Number(settings.preorder_lead_min ?? 20) || 0) * 60000;
-    const preorder = !!t.dueAt && t.dueAt - now > leadMs && firedCourses.size === 0;
+    const aheadMs = Math.max(leadMs, (Number(settings.preorder_min_ahead ?? 90) || 0) * 60000);
+    const preorder = !!t.dueAt && t.dueAt - now > aheadMs && firedCourses.size === 0;
     // Overflow: a station that already has N open portions hands new ones to its backup.
     const overflowIds = [...new Set(toCreate.map((u) => u.stationId))].filter((id) => {
       const d = stations?.get(id)?.display; return d?.overflow_to > 0 && d?.overflow_after > 0 && stations.has(Number(d.overflow_to));
