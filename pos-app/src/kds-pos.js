@@ -28,6 +28,46 @@
     try { window.localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* in-memory only */ }
   }
   var conn = load(); // { url, token, name }
+
+  // ---- language: Poster tells us the terminal's language (settings.lang) ----
+  var LANGS = {
+    ru: { ready: 'готово', taken: 'готовят', waiting: 'ждёт', connectTitle: 'Подключение к KDS', connectHint: 'В админке KDS откройте «Экраны и кассы» → «+ Касса Poster» и введите код:', kdsAddr: 'Адрес KDS', connect: 'Подключить',
+      badUrl: 'Укажите адрес KDS, например https://kds.example.com или http://192.168.1.10', notYet: 'Заказ ещё не на кухне', notYetHint: 'KDS пока не видит этот чек. Обычно он появляется через несколько секунд после пробития (или после «Отправить в цех», если так настроено).',
+      served: 'Отдано', allReady: 'Всё готово — можно забирать', readyOf: 'Готово {a} из {b}', dueAt: 'К {t}', rushOff: '★ Срочный — снять', rush: 'Срочно', fireCourse: 'Подавать {n}-ю подачу ({total})', cooking: 'готовят {n}', waitN: 'ждут {n}',
+      heldCourse: 'ждёт {n}-й подачи', guest: 'гость {n}', rushTag: 'СРОЧНО', table: 'Стол {t}', check: 'Чек {n}', sinceOrder: '{t} с момента заказа', autoRefresh: 'Обновляется автоматически', register: 'касса', loading: 'Загрузка…',
+      readiness: 'Готовность заказа', noLink: 'Нет связи с KDS', noOrder: 'Заказ не выбран', noOrderHint: 'Откройте заказ и нажмите «Готовность» ещё раз.', screensBtn: 'Экраны и что на них слать', unpairBtn: 'Отключить эту кассу от KDS',
+      expo: 'Раздача: видит каждый заказ целиком.', noWorkshops: 'Цеха Poster ещё не загрузились', online: 'в сети', offline: 'нет связи', justNow: 'Отвечал только что', lastSeen: 'Последняя связь {t}', never: 'Ещё ни разу не подключался',
+      ping: 'Проверить связь', testCard: 'Пробная карточка', screens: 'Экраны', backStation: '← Экран станции', screensHint: 'Каждый планшет показывает цеха, которые у него включены. Цех идёт на один планшет: включите его у другого — у первого он выключится. Два планшета с одинаковыми цехами показывают одно и то же.',
+      noScreens: 'Экранов ещё нет. Подключите планшет кодом из админки.', saving: 'Сохраняю…', saved: 'Сохранено, планшет перерисуется сам', pinging: 'Спрашиваю планшет… до 5 секунд', pingOk: '✓ Планшет ответил: связь есть', pingFail: '✗ Планшет не отвечает. Проверьте Wi-Fi и что приложение открыто',
+      sendingTest: 'Отправляю пробную карточку…', testDone: '✓ Карточка дошла и отмечена готовой', testTimeout: 'Карточку не отметили за 3 минуты. Она останется на экране, отметьте её позже', testWait: 'Карточка «ТЕСТ» на экране: отметьте её готовым ({s} с)',
+      screensTitle: 'Экраны KDS', unpairAsk: 'Отключить эту кассу от KDS?', iconOrder: 'Готовность', iconFunctions: 'KDS', orderN: 'Заказ {n}', isReady: '{what} готов', allReadyMsg: 'Все позиции готовы, можно забирать', locale: 'ru-RU' },
+    ro: { ready: 'gata', taken: 'se pregătește', waiting: 'așteaptă', connectTitle: 'Conectare la KDS', connectHint: 'În panoul KDS deschideți «Ecrane și case» → «+ Casă Poster» și introduceți codul:', kdsAddr: 'Adresa KDS', connect: 'Conectează',
+      badUrl: 'Indicați adresa KDS, de ex. https://kds.example.com sau http://192.168.1.10', notYet: 'Comanda nu e încă în bucătărie', notYetHint: 'KDS nu vede încă acest bon. De obicei apare la câteva secunde după deschidere (sau după «Trimite în secție», dacă e configurat așa).',
+      served: 'Servit', allReady: 'Totul e gata — se poate ridica', readyOf: 'Gata {a} din {b}', dueAt: 'La {t}', rushOff: '★ Urgent — anulează', rush: 'Urgent', fireCourse: 'Servește felul {n} ({total})', cooking: 'se pregătesc {n}', waitN: 'așteaptă {n}',
+      heldCourse: 'așteaptă felul {n}', guest: 'oaspete {n}', rushTag: 'URGENT', table: 'Masa {t}', check: 'Bon {n}', sinceOrder: '{t} de la comandă', autoRefresh: 'Se actualizează automat', register: 'casa', loading: 'Se încarcă…',
+      readiness: 'Starea comenzii', noLink: 'Fără conexiune cu KDS', noOrder: 'Nicio comandă selectată', noOrderHint: 'Deschideți comanda și apăsați din nou «Stare».', screensBtn: 'Ecrane și ce se trimite pe ele', unpairBtn: 'Deconectează această casă de la KDS',
+      expo: 'Servire: vede fiecare comandă în întregime.', noWorkshops: 'Secțiile Poster nu s-au încărcat încă', online: 'online', offline: 'fără conexiune', justNow: 'A răspuns chiar acum', lastSeen: 'Ultima conexiune {t}', never: 'Nu s-a conectat niciodată',
+      ping: 'Verifică conexiunea', testCard: 'Card de probă', screens: 'Ecrane', backStation: '← Ecranul stației', screensHint: 'Fiecare tabletă arată secțiile care sunt pornite pe ea. O secție merge pe o singură tabletă: porniți-o pe alta și pe prima se va opri. Două tablete cu aceleași secții arată același lucru.',
+      noScreens: 'Nu există încă ecrane. Conectați o tabletă cu codul din panoul de administrare.', saving: 'Se salvează…', saved: 'Salvat, tableta se va redesena singură', pinging: 'Întreb tableta… până la 5 secunde', pingOk: '✓ Tableta a răspuns: conexiunea există', pingFail: '✗ Tableta nu răspunde. Verificați Wi-Fi și că aplicația e deschisă',
+      sendingTest: 'Trimit cardul de probă…', testDone: '✓ Cardul a ajuns și a fost marcat gata', testTimeout: 'Cardul nu a fost marcat în 3 minute. Rămâne pe ecran, marcați-l mai târziu', testWait: 'Cardul «TEST» e pe ecran: marcați-l gata ({s} s)',
+      screensTitle: 'Ecrane KDS', unpairAsk: 'Deconectez această casă de la KDS?', iconOrder: 'Stare', iconFunctions: 'KDS', orderN: 'Comanda {n}', isReady: '{what} e gata', allReadyMsg: 'Toate pozițiile sunt gata, se poate ridica', locale: 'ro-RO' },
+    en: { ready: 'ready', taken: 'cooking', waiting: 'waiting', connectTitle: 'Connect to KDS', connectHint: 'In the KDS admin open «Screens and registers» → «+ Poster register» and enter the code:', kdsAddr: 'KDS address', connect: 'Connect',
+      badUrl: 'Enter the KDS address, e.g. https://kds.example.com or http://192.168.1.10', notYet: 'Order not in the kitchen yet', notYetHint: 'KDS does not see this check yet. It usually appears a few seconds after ringing up (or after «Send to kitchen», if set up that way).',
+      served: 'Served', allReady: 'All ready — can be picked up', readyOf: 'Ready {a} of {b}', dueAt: 'Due {t}', rushOff: '★ Rush — remove', rush: 'Rush', fireCourse: 'Fire course {n} ({total})', cooking: 'cooking {n}', waitN: 'waiting {n}',
+      heldCourse: 'waiting for course {n}', guest: 'guest {n}', rushTag: 'RUSH', table: 'Table {t}', check: 'Check {n}', sinceOrder: '{t} since the order', autoRefresh: 'Updates automatically', register: 'register', loading: 'Loading…',
+      readiness: 'Order status', noLink: 'No connection to KDS', noOrder: 'No order selected', noOrderHint: 'Open an order and press «Status» again.', screensBtn: 'Screens and what goes to them', unpairBtn: 'Disconnect this register from KDS',
+      expo: 'Pass: sees every order in full.', noWorkshops: 'Poster workshops not loaded yet', online: 'online', offline: 'offline', justNow: 'Answered just now', lastSeen: 'Last seen {t}', never: 'Never connected',
+      ping: 'Check link', testCard: 'Test card', screens: 'Screens', backStation: '← Station screen', screensHint: 'Each tablet shows the workshops enabled on it. A workshop goes to one tablet: enable it on another and the first one drops it. Two tablets with the same workshops show the same thing.',
+      noScreens: 'No screens yet. Pair a tablet with a code from the admin panel.', saving: 'Saving…', saved: 'Saved, the tablet redraws itself', pinging: 'Asking the tablet… up to 5 seconds', pingOk: '✓ Tablet answered: link is fine', pingFail: '✗ Tablet does not answer. Check Wi-Fi and that the app is open',
+      sendingTest: 'Sending a test card…', testDone: '✓ Card arrived and was marked ready', testTimeout: 'Card not marked within 3 minutes. It stays on the screen, mark it later', testWait: 'Card «TEST» is on the screen: mark it ready ({s} s)',
+      screensTitle: 'KDS screens', unpairAsk: 'Disconnect this register from KDS?', iconOrder: 'Status', iconFunctions: 'KDS', orderN: 'Order {n}', isReady: '{what} ready', allReadyMsg: 'All items are ready, can be picked up', locale: 'en-GB' }
+  };
+  var lang = String(settings.lang || 'ru').toLowerCase().slice(0, 2);
+  var L = LANGS[lang] || LANGS.ru;
+  function t(key, vars) {
+    var str = L[key] || LANGS.ru[key] || key;
+    return str.replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; });
+  }
   var kdsUrl = function () { return (conn.url || (BUILD_URL.indexOf('__') === 0 ? '' : BUILD_URL)).replace(/\/+$/, ''); };
 
   // ---- HTTP to the KDS server (device token, no cookies) ------------------
@@ -103,7 +143,7 @@
     sec = Math.max(0, Math.floor(sec || 0));
     return Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
   }
-  var STATUS = { ready: 'готово', taken: 'готовят', new: 'ждёт' };
+  var STATUS = { ready: t('ready'), taken: t('taken'), new: t('waiting') };
 
   // ---- state of the open window ---------------------------------------------------
   var timer = null;
@@ -116,17 +156,17 @@
     stop();
     var el = root();
     el.innerHTML = '<form class="kdsp" id="kdsp-pair">'
-      + '<h2>Подключение к KDS</h2>'
-      + '<p class="muted">В админке KDS откройте «Экраны и кассы» → «+ Касса Poster» и введите код:</p>'
+      + '<h2>' + t('connectTitle') + '</h2>'
+      + '<p class="muted">' + t('connectHint') + '</p>'
       + '<input id="kdsp-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">'
-      + '<p class="muted">Адрес KDS</p><input class="url" id="kdsp-url" value="' + esc(kdsUrl()) + '" placeholder="https://kds.example.com">'
-      + '<p class="err" id="kdsp-err"></p><button type="submit">Подключить</button></form>';
+      + '<p class="muted">' + t('kdsAddr') + '</p><input class="url" id="kdsp-url" value="' + esc(kdsUrl()) + '" placeholder="https://kds.example.com">'
+      + '<p class="err" id="kdsp-err"></p><button type="submit">' + t('connect') + '</button></form>';
     P.interface.popup({ width: 420, height: 420, title: 'KDS' });
     document.getElementById('kdsp-pair').onsubmit = function (e) {
       e.preventDefault();
       var url = document.getElementById('kdsp-url').value.trim().replace(/\/+$/, '');
       if (!/^https?:\/\/[^\s/]+/.test(url)) {
-        document.getElementById('kdsp-err').textContent = 'Укажите адрес KDS, например https://kds.example.com или http://192.168.1.10';
+        document.getElementById('kdsp-err').textContent = t('badUrl');
         return;
       }
       conn = { url: url, token: '' };
@@ -161,45 +201,44 @@
   function renderStatus(data, order) {
     var el = root();
     if (!data.found) {
-      el.innerHTML = '<div class="kdsp"><h2>Заказ ещё не на кухне</h2>'
-        + '<p class="muted">KDS пока не видит этот чек. Обычно он появляется через несколько секунд после пробития'
-        + ' (или после «Отправить в цех», если так настроено).</p></div>';
+      el.innerHTML = '<div class="kdsp"><h2>' + t('notYet') + '</h2>'
+        + '<p class="muted">' + t('notYetHint') + '</p></div>';
       return;
     }
-    var head = data.served ? '<span class="big ok">Отдано' + (data.servedBy ? ': ' + esc(data.servedBy) : '') + '</span>'
-      : data.allReady ? '<span class="big ok">Всё готово — можно забирать</span>'
-        : '<span class="big wait">Готово ' + data.ready + ' из ' + data.total + '</span>';
+    var head = data.served ? '<span class="big ok">' + t('served') + (data.servedBy ? ': ' + esc(data.servedBy) : '') + '</span>'
+      : data.allReady ? '<span class="big ok">' + t('allReady') + '</span>'
+        : '<span class="big wait">' + t('readyOf', { a: data.ready, b: data.total }) + '</span>';
     var check = data.check || {};
-    var due = check.dueAt ? '<div class="muted">К ' + new Date(check.dueAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) + '</div>' : '';
-    var rushBtn = '<button class="' + (check.rush ? 'rushon' : 'light') + '" id="kdsp-rush">' + (check.rush ? '\u2605 Срочный — снять' : 'Срочно') + '</button>';
+    var due = check.dueAt ? '<div class="muted">' + t('dueAt', { t: new Date(check.dueAt).toLocaleTimeString(L.locale, { hour: '2-digit', minute: '2-digit' }) }) + '</div>' : '';
+    var rushBtn = '<button class="' + (check.rush ? 'rushon' : 'light') + '" id="kdsp-rush">' + (check.rush ? t('rushOff') : t('rush')) + '</button>';
     var courses = (data.courses || []).filter(function (c) { return !c.fired; }).map(function (c) {
-      return '<button class="fire" data-fire="' + c.course + '">Подавать ' + c.course + '-ю подачу (' + c.total + ')</button>';
+      return '<button class="fire" data-fire="' + c.course + '">' + t('fireCourse', { n: c.course, total: c.total }) + '</button>';
     }).join(' ');
     var stations = data.stations.map(function (s) {
       var pct = s.total ? Math.round((s.ready / s.total) * 100) : 0;
       return '<div class="st"><div class="row"><b>' + esc(s.name) + '</b><span>' + s.ready + '/' + s.total
-        + (s.taken ? ' · готовят ' + s.taken : '') + (s.waiting ? ' · ждут ' + s.waiting : '') + '</span></div>'
+        + (s.taken ? ' · ' + t('cooking', { n: s.taken }) : '') + (s.waiting ? ' · ' + t('waitN', { n: s.waiting }) : '') + '</span></div>'
         + '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
     }).join('');
     var units = data.units.map(function (u) {
       var who = u.status === 'ready' ? u.readyBy : u.status === 'taken' ? u.takenBy : '';
-      var st = u.held ? 'ждёт ' + u.course + '-й подачи' : STATUS[u.status];
-      return '<li><span>' + esc(u.name) + (u.modifiers ? ' <small>' + esc(u.modifiers) + '</small>' : '') + (u.guest ? ' <small>гость ' + u.guest + '</small>' : '') + '</span>'
+      var st = u.held ? t('heldCourse', { n: u.course }) : STATUS[u.status];
+      return '<li><span>' + esc(u.name) + (u.modifiers ? ' <small>' + esc(u.modifiers) + '</small>' : '') + (u.guest ? ' <small>' + t('guest', { n: u.guest }) + '</small>' : '') + '</span>'
         + '<span class="' + (u.held ? 'muted' : 's-' + u.status) + '">' + st + (who ? ' · ' + esc(who) : '') + '</span></li>';
     }).join('');
     el.innerHTML = '<div class="kdsp">'
-      + '<div class="row"><h2>' + (check.rush ? '<span class="rushtag">СРОЧНО</span> ' : '') + (check.table ? 'Стол ' + esc(check.table) : 'Чек ' + esc(check.id)) + '</h2>'
-      + '<span class="muted">' + mmss(data.waitingSec) + ' с момента заказа</span></div>'
+      + '<div class="row"><h2>' + (check.rush ? '<span class="rushtag">' + t('rushTag') + '</span> ' : '') + (check.table ? t('table', { t: esc(check.table) }) : t('check', { n: esc(check.id) })) + '</h2>'
+      + '<span class="muted">' + t('sinceOrder', { t: mmss(data.waitingSec) }) + '</span></div>'
       + due + head + stations + '<ul>' + units + '</ul>'
       + '<div class="acts">' + rushBtn + ' ' + courses + '</div>'
-      + '<p class="muted">Обновляется автоматически</p></div>';
+      + '<p class="muted">' + t('autoRefresh') + '</p></div>';
     var hints = orderHints(order);
     var body = { ids: hints.ids, table: hints.table, tablet: settings.spotTabletId };
     var rb = document.getElementById('kdsp-rush');
     if (rb) rb.onclick = function () {
       rb.disabled = true;
       activeUser().then(function (u) {
-        return request('POST', '/api/pos/rush', extend({ rush: !check.rush, by: u ? u.name : 'касса' }, body));
+        return request('POST', '/api/pos/rush', extend({ rush: !check.rush, by: u ? u.name : t('register') }, body));
       }).catch(function (err) { rb.disabled = false; alert(err.message); });
     };
     var fires = el.querySelectorAll('[data-fire]');
@@ -214,8 +253,8 @@
 
   function showOrderStatus() {
     stop();
-    root().innerHTML = '<div class="kdsp"><p class="muted">Загрузка…</p></div>';
-    P.interface.popup({ width: 460, height: 560, title: 'Готовность заказа' });
+    root().innerHTML = '<div class="kdsp"><p class="muted">' + t('loading') + '</p></div>';
+    P.interface.popup({ width: 460, height: 560, title: t('readiness') });
     var myGen = gen;
     P.orders.getActive().then(function (res) {
       if (myGen !== gen) return; // the window was closed before Poster answered
@@ -230,13 +269,13 @@
           .then(function (data) { renderStatus(data, order); })
           .catch(function (err) {
             if (handleAuthError(err, showOrderStatus)) return;
-            root().innerHTML = '<div class="kdsp"><h2>Нет связи с KDS</h2><p class="muted">' + esc(err.message) + '</p></div>';
+            root().innerHTML = '<div class="kdsp"><h2>' + t('noLink') + '</h2><p class="muted">' + esc(err.message) + '</p></div>';
           });
       };
       refresh();
       timer = setInterval(refresh, 3000);
     }).catch(function (err) {
-      root().innerHTML = '<div class="kdsp"><h2>Заказ не выбран</h2><p class="muted">Откройте заказ и нажмите «Готовность» ещё раз.'
+      root().innerHTML = '<div class="kdsp"><h2>' + t('noOrder') + '</h2><p class="muted">' + t('noOrderHint')
         + (err && err.message ? ' (' + esc(err.message) + ')' : '') + '</p></div>';
     });
   }
@@ -258,7 +297,7 @@
   function showBoard() {
     stop();
     var size = popupSize();
-    root().innerHTML = '<div class="kdsp"><p class="muted">Загрузка…</p></div>';
+    root().innerHTML = '<div class="kdsp"><p class="muted">' + t('loading') + '</p></div>';
     P.interface.popup({ width: size.width, height: size.height, title: 'KDS' });
     activeUser().then(function (user) {
       var src = kdsUrl() + '/kds/?embed=1#pair=' + encodeURIComponent(conn.token)
@@ -266,8 +305,8 @@
       root().innerHTML = '<div class="kdsp"><iframe id="kdsp-frame" style="height:' + (size.height - 70) + 'px" allow="autoplay"'
         + ' src="' + esc(src) + '"></iframe>'
         + '<div class="row"><span class="muted">' + esc(conn.name || '') + (user ? ' \u00b7 ' + esc(user.name) : '') + '</span>'
-        + '<span><button class="link" id="kdsp-screens">Экраны и что на них слать</button>'
-        + '<button class="link" id="kdsp-unpair">Отключить эту кассу от KDS</button></span></div></div>';
+        + '<span><button class="link" id="kdsp-screens">' + t('screensBtn') + '</button>'
+        + '<button class="link" id="kdsp-unpair">' + t('unpairBtn') + '</button></span></div></div>';
       wireUnpair();
       document.getElementById('kdsp-screens').onclick = showScreens;
     });
@@ -279,20 +318,20 @@
   function renderScreens() {
     var el = root();
     var list = scrState.screens.map(function (d) {
-      var sw = d.expo ? '<p class="muted">Раздача: видит каждый заказ целиком.</p>'
+      var sw = d.expo ? '<p class="muted">' + t('expo') + '</p>'
         : '<div class="sw">' + d.workshops.map(function (w) {
           return '<label class="' + (w.on ? 'on' : '') + '"><input type="checkbox" data-dev="' + d.id + '" data-ws="' + w.id + '"' + (w.on ? ' checked' : '') + '>' + esc(w.name) + '</label>';
-        }).join('') + (d.workshops.length ? '' : '<span class="muted">Цеха Poster ещё не загрузились</span>') + '</div>';
+        }).join('') + (d.workshops.length ? '' : '<span class="muted">' + t('noWorkshops') + '</span>') + '</div>';
       return '<div class="scr" data-scr="' + d.id + '"><div class="row"><b>' + esc(d.name) + '</b>'
-        + '<span class="pill ' + (d.online ? 'on' : 'off') + '">' + (d.online ? 'в сети' : 'нет связи') + '</span></div>'
-        + '<div class="muted">' + (d.online ? 'Отвечал только что' : d.last_seen_at ? 'Последняя связь ' + new Date(d.last_seen_at).toLocaleString('ru-RU', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'Ещё ни разу не подключался') + '</div>'
+        + '<span class="pill ' + (d.online ? 'on' : 'off') + '">' + (d.online ? t('online') : t('offline')) + '</span></div>'
+        + '<div class="muted">' + (d.online ? t('justNow') : d.last_seen_at ? t('lastSeen', { t: new Date(d.last_seen_at).toLocaleString(L.locale, { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) }) : t('never')) + '</div>'
         + sw
-        + '<div class="acts"><button class="light" data-ping="' + d.id + '">Проверить связь</button><button class="light" data-test="' + d.id + '">Пробная карточка</button></div>'
+        + '<div class="acts"><button class="light" data-ping="' + d.id + '">' + t('ping') + '</button><button class="light" data-test="' + d.id + '">' + t('testCard') + '</button></div>'
         + '<div class="res" id="kdsp-res-' + d.id + '"></div></div>';
     }).join('');
-    el.innerHTML = '<div class="kdsp"><div class="row"><h2>Экраны</h2><button class="link" id="kdsp-back">← Экран станции</button></div>'
-      + '<p class="muted">Каждый планшет показывает цеха, которые у него включены. Цех идёт на один планшет: включите его у другого — у первого он выключится. Два планшета с одинаковыми цехами показывают одно и то же.</p>'
-      + (list || '<p class="muted">Экранов ещё нет. Подключите планшет кодом из админки.</p>') + '</div>';
+    el.innerHTML = '<div class="kdsp"><div class="row"><h2>' + t('screens') + '</h2><button class="link" id="kdsp-back">' + t('backStation') + '</button></div>'
+      + '<p class="muted">' + t('screensHint') + '</p>'
+      + (list || '<p class="muted">' + t('noScreens') + '</p>') + '</div>';
     document.getElementById('kdsp-back').onclick = showBoard;
     var inputs = el.querySelectorAll('input[data-dev]');
     for (var i = 0; i < inputs.length; i++) {
@@ -302,9 +341,9 @@
         var ids = [];
         var all = box.querySelectorAll('input[data-dev]');
         for (var k = 0; k < all.length; k++) if (all[k].checked) ids.push(Number(all[k].getAttribute('data-ws')));
-        setRes(dev, 'Сохраняю…', '');
+        setRes(dev, t('saving'), '');
         request('PUT', '/api/pos/screens/' + dev + '/workshops', { workshop_ids: ids })
-          .then(function (data) { scrState.screens = data.screens; renderScreens(); setRes(dev, 'Сохранено, планшет перерисуется сам', 'ok'); })
+          .then(function (data) { scrState.screens = data.screens; renderScreens(); setRes(dev, t('saved'), 'ok'); })
           .catch(function (err) { if (!handleAuthError(err, showScreens)) setRes(dev, err.message, 'err'); });
       };
     }
@@ -312,9 +351,9 @@
     for (var j = 0; j < pings.length; j++) {
       pings[j].onclick = function (e) {
         var dev = e.target.getAttribute('data-ping');
-        setRes(dev, 'Спрашиваю планшет… до 5 секунд', '');
+        setRes(dev, t('pinging'), '');
         request('POST', '/api/pos/screens/' + dev + '/ping', {})
-          .then(function (r) { setRes(dev, r.answered ? '✓ Планшет ответил: связь есть' : '✗ Планшет не отвечает. Проверьте Wi-Fi и что приложение открыто', r.answered ? 'ok' : 'err'); return loadScreens(); })
+          .then(function (r) { setRes(dev, r.answered ? t('pingOk') : t('pingFail'), r.answered ? 'ok' : 'err'); return loadScreens(); })
           .catch(function (err) { if (!handleAuthError(err, showScreens)) setRes(dev, err.message, 'err'); });
       };
     }
@@ -322,7 +361,7 @@
     for (var m = 0; m < tests.length; m++) {
       tests[m].onclick = function (e) {
         var dev = e.target.getAttribute('data-test');
-        setRes(dev, 'Отправляю пробную карточку…', '');
+        setRes(dev, t('sendingTest'), '');
         request('POST', '/api/pos/screens/' + dev + '/test', {})
           .then(function (r) { watchTest(dev, r.id, 0); })
           .catch(function (err) { if (!handleAuthError(err, showScreens)) setRes(dev, err.message, 'err'); });
@@ -335,9 +374,9 @@
   }
   function watchTest(dev, id, n) {
     request('GET', '/api/pos/test-order/' + id).then(function (r) {
-      if (r.done) { setRes(dev, '✓ Карточка дошла и отмечена готовой', 'ok'); return request('POST', '/api/pos/test-order/' + id + '/finish', {}); }
-      if (n > 60) { setRes(dev, 'Карточку не отметили за 3 минуты. Она останется на экране, отметьте её позже', 'err'); return; }
-      setRes(dev, 'Карточка «ТЕСТ» на экране: отметьте её готовым (' + (n * 3) + ' с)', '');
+      if (r.done) { setRes(dev, t('testDone'), 'ok'); return request('POST', '/api/pos/test-order/' + id + '/finish', {}); }
+      if (n > 60) { setRes(dev, t('testTimeout'), 'err'); return; }
+      setRes(dev, t('testWait', { s: n * 3 }), '');
       setTimeout(function () { watchTest(dev, id, n + 1); }, 3000);
     }).catch(function (err) { setRes(dev, err.message, 'err'); });
   }
@@ -353,17 +392,17 @@
   }
   function showScreens() {
     stop();
-    root().innerHTML = '<div class="kdsp"><p class="muted">Загрузка…</p></div>';
-    P.interface.popup({ width: 560, height: 700, title: 'Экраны KDS' });
+    root().innerHTML = '<div class="kdsp"><p class="muted">' + t('loading') + '</p></div>';
+    P.interface.popup({ width: 560, height: 700, title: t('screensTitle') });
     loadScreens().catch(function (err) {
       if (handleAuthError(err, showScreens)) return;
-      root().innerHTML = '<div class="kdsp"><h2>Нет связи с KDS</h2><p class="muted">' + esc(err.message) + '</p></div>';
+      root().innerHTML = '<div class="kdsp"><h2>' + t('noLink') + '</h2><p class="muted">' + esc(err.message) + '</p></div>';
     });
     timer = setInterval(function () { loadScreens().catch(function (err) { handleAuthError(err, showScreens); }); }, 15000);
   }
   function wireUnpair() {
     document.getElementById('kdsp-unpair').onclick = function () {
-      if (!window.confirm('Отключить эту кассу от KDS?')) return;
+      if (!window.confirm(t('unpairAsk'))) return;
       conn = { url: conn.url };
       save(conn);
       P.interface.closePopup();
@@ -371,7 +410,7 @@
   }
 
   // ---- wiring ---------------------------------------------------------------------------------
-  P.interface.showApplicationIconAt({ order: 'Готовность', functions: 'KDS' });
+  P.interface.showApplicationIconAt({ order: t('iconOrder'), functions: t('iconFunctions') });
 
   P.on('applicationIconClicked', function (data) {
     var place = data && data.place;
@@ -391,8 +430,8 @@
       (r.events || []).forEach(function (ev) {
         if (notified[ev.ticket_id]) return;
         notified[ev.ticket_id] = true;
-        var title = (ev.table_name ? 'Стол ' + ev.table_name : 'Заказ ' + String(ev.transaction_id).slice(-3)) + ' готов';
-        var opts = { title: title, message: 'Все позиции готовы, можно забирать' + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') };
+        var title = t('isReady', { what: ev.table_name ? t('table', { t: ev.table_name }) : t('orderN', { n: String(ev.transaction_id).slice(-3) }) });
+        var opts = { title: title, message: t('allReadyMsg') + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') };
         if (ev.waiter_poster_id) opts.waiter = ev.waiter_poster_id;
         try { P.interface.showNotification(opts); } catch (e) { /* older register */ }
       });

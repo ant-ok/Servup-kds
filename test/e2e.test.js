@@ -19,7 +19,7 @@ let s;
 let browser;
 before(async () => {
   s = await startServer();
-  browser = await chromium.launch();
+  browser = await chromium.launch(); // pages use locale ru-RU: the screen follows the device language until one is chosen
 });
 after(async () => {
   await browser?.close();
@@ -39,7 +39,7 @@ async function setupVenue(preset = 'bar') {
 async function openScreen(v, stationName, viewport = { width: 1280, height: 800 }) {
   const station = v.stations.find((x) => x.name === stationName);
   const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: stationName ?? 'все', station_id: station?.id ?? null } })).data;
-  const page = await browser.newPage({ viewport });
+  const page = await browser.newPage({ viewport, locale: 'ru-RU' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${s.base}/kds/#pair=${d.token}`);
@@ -315,7 +315,7 @@ test('the screen reloads itself after a new version is deployed', async () => {
 });
 
 test('an unpaired device explains what to do', async () => {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: 'ru-RU' });
   await page.goto(`${s.base}/kds/`);
   assert.match(await page.textContent('#startMsg'), /Экран не подключён/);
   await page.close();
@@ -324,13 +324,13 @@ test('an unpaired device explains what to do', async () => {
 test('a 6-digit code in the link pairs the screen by itself (tablet/PC app flow)', async () => {
   const v = await setupVenue();
   const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'планшет', station_id: null } })).data;
-  const page = await browser.newPage();
+  const page = await browser.newPage({ locale: 'ru-RU' });
   await page.goto(`${s.base}/kds/?app=android#code=${d.pair_code}`);
   await page.waitForSelector('#startBtn', { state: 'visible' });
   assert.equal(await page.evaluate(() => location.hash), '', 'the one-time code is dropped from the link');
   assert.ok(await page.evaluate(() => localStorage.getItem('kds_device')), 'device token stored');
   // a wrong code falls back to the pairing form with the code prefilled for correction
-  const page2 = await browser.newPage();
+  const page2 = await browser.newPage({ locale: 'ru-RU' });
   await page2.goto(`${s.base}/kds/#code=000000`);
   await page2.waitForSelector('#pairError:not(:empty)');
   assert.equal(await page2.inputValue('#pairCode'), '000000');
@@ -378,7 +378,7 @@ test('done archive: opens from the strip header, lists made cards, translates wi
 
 test('first-run wizard in the browser: venue → screens (code + QR, paired status) → test order → done', async () => {
   const v = await s.venue({ preset: 'bar' });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'ru-RU' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${s.base}/admin/`);
@@ -397,7 +397,7 @@ test('first-run wizard in the browser: venue → screens (code + QR, paired stat
   assert.match(code, /^\d{6}$/);
   assert.ok(await page.getAttribute('.pair .qr', 'src'), 'QR with the pairing link');
   // the tablet pairs with the code; the wizard notices
-  const tablet = await browser.newPage();
+  const tablet = await browser.newPage({ locale: 'ru-RU' });
   await tablet.goto(`${s.base}/kds/#code=${code}`);
   await tablet.waitForSelector('#startBtn', { state: 'visible' });
   await tablet.click('#startBtn');
@@ -547,7 +547,7 @@ test('admin panel: sign in, reports show who made what, settings save', async ()
   await kds('/api/kds/action', { method: 'POST', body: { op_id: 'e2e-1', token: t, action: 'ready', unit_ids: [u.id] } });
   await v.admin('/api/admin/settings', { method: 'PUT', body: { setup_done: true } }); // a venue past the first-run wizard
 
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: 'ru-RU' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(`${s.base}/admin/`);
@@ -576,6 +576,32 @@ test('admin panel: sign in, reports show who made what, settings save', async ()
   await page.fill('#dlg input[name=name]', 'Гриль');
   await page.click('#dlg button[value=ok]');
   await pollUntil(async () => (await v.admin('/api/admin/stations')).data.some((x) => x.name === 'Гриль'));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('Romanian tablet: the screen follows the device language, keeps diacritics in names and reads "urgent" as rush', async () => {
+  const v = await setupVenue();
+  v.fake.products.push({ product_id: '30', product_name: 'Plăcintă cu brânză și mărar', category_name: 'Bucătărie', workshop: '1', modifications: [] });
+  const station = v.stations.find((x) => x.name === 'Бар');
+  const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Tabletă', station_id: station.id } })).data;
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'ro-RO' });
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${s.base}/kds/#pair=${d.token}`);
+  assert.equal(await page.textContent('#startBtn'), 'Începe', 'a Romanian tablet starts in Romanian');
+  await page.click('#startBtn');
+  const id = v.fake.open({ table: '7', comment: 'URGENT, fără ceapă' }); v.fake.add(id, 30, 2);
+  await v.engine.pollOpen();
+  await page.waitForSelector('.ticket');
+  const card = await page.textContent('.ticket');
+  assert.match(card, /Masa 7/);
+  assert.match(card, /Plăcintă cu brânză și mărar/, 'diacritics survive sync and rendering');
+  assert.match(card, /URGENT/, '"urgent" in the comment flags the order as rush');
+  await page.click('#summaryBtn');
+  await page.waitForSelector('#summary .sum-row');
+  assert.match(await page.textContent('#summary .sum-row'), /Plăcintă cu brânză și mărar/);
+  assert.match(await page.textContent('#summary .sum-row'), /2/);
   assert.deepEqual(errors, []);
   await page.close();
 });

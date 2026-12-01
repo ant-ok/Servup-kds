@@ -6,7 +6,7 @@ import express from 'express';
 import { config } from './config.js';
 import { pool, query, tx, audit, getSettings } from './db.js';
 import {
-  requireAdmin, requireDevice, requirePlatform, signSession, setSessionCookie, platformLogin, verifyPassword,
+  requireAdmin, requireDevice, requirePlatform, requirePartner, partnerLogin, PARTNER_CODE, signSession, setSessionCookie, platformLogin, verifyPassword,
   hashPassword, pinAttemptAllowed, pinFailed, pinLookup, newToken, hmac, oauthState, checkOauthState,
   newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed, adminSession, manageAllowed, manageHit, pairFailuresLastHour,
 } from './auth.js';
@@ -160,13 +160,16 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   app.get('/auth/poster/start', (req, res) => {
     if (!config.poster.appId) return res.status(503).send('Подключение через Poster не настроено (POSTER_APP_ID)');
     const preset = PRESETS.includes(req.query.preset) ? req.query.preset : 'bar';
+    // A dealer's signup link (/?partner=CODE) rides along in the state so the venue lands under that dealer.
+    const partner = String(req.query.partner ?? '').trim().toLowerCase();
+    const payload = PARTNER_CODE.test(partner) ? `${preset}~${partner}` : preset;
     const url = new URL(config.poster.oauthAuthorizeUrl);
     url.searchParams.set('application_id', config.poster.appId);
     url.searchParams.set('redirect_uri', `${config.publicUrl}/auth/poster/callback`);
     url.searchParams.set('response_type', 'code');
     // Poster sends back only code and account, never `state`, so the signed
     // state travels in a short-lived cookie set here and checked on return.
-    const state = oauthState(preset);
+    const state = oauthState(payload);
     url.searchParams.set('state', state);
     res.append('Set-Cookie', `kds_oauth=${encodeURIComponent(state)}; HttpOnly; SameSite=Lax; Path=/auth/poster; Max-Age=600${config.publicUrl.startsWith('https') ? '; Secure' : ''}`);
     res.redirect(url.toString());
@@ -179,9 +182,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     try { cookieState = fromCookie ? decodeURIComponent(fromCookie) : ''; } catch { cookieState = ''; }
     // The state lives in the cookie set at /start, so the return lands in the browser that began it;
     // a ?state= in the URL is accepted only when it matches that cookie.
-    const preset = cookieState && (!req.query.state || req.query.state === cookieState) ? checkOauthState(cookieState) : null;
+    const payload = cookieState && (!req.query.state || req.query.state === cookieState) ? checkOauthState(cookieState) : null;
     res.append('Set-Cookie', 'kds_oauth=; Max-Age=0; Path=/auth/poster');
-    if (!code || !account || preset === null) return res.status(400).send('Неверный ответ от Poster. Попробуйте подключиться ещё раз с главной страницы.');
+    if (!code || !account || payload === null) return res.status(400).send('Неверный ответ от Poster. Попробуйте подключиться ещё раз с главной страницы.');
+    const [preset, partnerCode] = payload.split('~');
     let data;
     try {
       data = await exchangeCode({ account: String(account), code: String(code) });
@@ -193,6 +197,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     // that string only labels a venue we see for the first time.
     if (data.account_number == null) { console.error('[oauth] no account_number in the token answer'); return res.status(502).type('text').send('Poster не сообщил номер аккаунта. Попробуйте ещё раз.'); }
     const acc = await upsertPosterAccount({ posterAccount: String(account), data, preset, matchByName: false });
+    if (partnerCode) await linkPartner(acc.id, partnerCode);
     if (acc.tokenChanged) await engines.restart(acc.id);
     setSessionCookie(res, 'admin', await adminSession(acc.id));
     res.redirect('/admin/');
@@ -227,6 +232,15 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.redirect('/admin/?in=poster');
     console.log(`[manage] venue ${acc.id}: poster ${t1 - t0} ms, db ${Date.now() - t1} ms${acc.tokenChanged ? ', engine restarted' : ''}`);
   });
+
+  // A venue that came through a dealer's link belongs to that dealer, unless it already has one.
+  async function linkPartner(accountId, code) {
+    const p = (await query('SELECT id FROM partners WHERE code = $1 AND active', [String(code).toLowerCase()])).rows[0];
+    if (!p) return false;
+    const r = await query('UPDATE accounts SET partner_id = $2, updated_at = now() WHERE id = $1 AND partner_id IS NULL', [accountId, p.id]);
+    if (r.rowCount) await audit(pool, { accountId, actor: 'poster', action: 'partner_linked', details: { partner_id: p.id, code } });
+    return !!r.rowCount;
+  }
 
   async function upsertPosterAccount({ posterAccount, data, preset, matchByName = false }) {
     const number = data.account_number != null ? String(data.account_number) : null;
@@ -1014,6 +1028,33 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json(r);
   });
 
+  // -- "Report a problem": text plus a snapshot of the venue right now, so support
+  // sees screens online, sync health and the last errors without asking.
+  admin.post('/feedback', async (req, res) => {
+    const a = A(req);
+    const message = String(req.body?.message ?? '').trim().slice(0, 4000);
+    if (message.length < 5) throw new ActionError('Опишите, что случилось: хотя бы несколько слов', 400);
+    const kind = req.body?.kind === 'idea' ? 'idea' : 'problem';
+    const contact = String(req.body?.contact ?? '').trim().slice(0, 200) || null;
+    const recent = (await query(`SELECT count(*)::int AS n FROM feedback WHERE account_id = $1 AND at > now() - interval '1 hour'`, [a])).rows[0].n;
+    if (recent >= 20) throw new ActionError('Слишком много сообщений за час. Напишите позже.', 429);
+    const devices = (await query(
+      `SELECT name, last_seen_at > now() - interval '3 minutes' AS online, last_seen_at FROM devices WHERE account_id = $1 AND active ORDER BY id`, [a])).rows;
+    const errors = (await query(`SELECT at, source, message FROM sync_log WHERE account_id = $1 AND level = 'error' ORDER BY at DESC LIMIT 5`, [a])).rows;
+    const snapshot = { health: engines.health(a), devices, errors, page: String(req.body?.page ?? '').slice(0, 200), agent: String(req.headers['user-agent'] ?? '').slice(0, 200), app_version: String(req.body?.version ?? '').slice(0, 40) };
+    const row = (await query(`INSERT INTO feedback (account_id, kind, message, contact, snapshot) VALUES ($1, $2, $3, $4, $5) RETURNING id, at`, [a, kind, message, contact, snapshot])).rows[0];
+    await audit(pool, { accountId: a, actor: 'admin', action: 'feedback', details: { id: row.id, kind } });
+    if (telegram && config.telegram.platformChatId) {
+      const online = devices.filter((d) => d.online).length;
+      const text = `${kind === 'idea' ? '💡' : '🆘'} ${req.account.name}: ${message}${contact ? `\nКонтакт: ${contact}` : ''}\nЭкраны в сети: ${online}/${devices.length}. Poster: ${snapshot.health?.ok ? 'ok' : (snapshot.health?.lastError ?? 'нет связи')}`;
+      telegram.send(config.telegram.platformChatId, text).catch((err) => console.error('[feedback] telegram:', err.message));
+    }
+    res.json({ ok: true, id: row.id, at: row.at });
+  });
+  admin.get('/feedback', async (req, res) => {
+    res.json((await query('SELECT id, at, kind, message, status, note FROM feedback WHERE account_id = $1 ORDER BY at DESC LIMIT 50', [A(req)])).rows);
+  });
+
   // -- Telegram alerts
   admin.get('/telegram', async (req, res) => {
     const acc = (await query('SELECT telegram_chat_id FROM accounts WHERE id = $1', [A(req)])).rows[0];
@@ -1199,10 +1240,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   const platform = express.Router();
   platform.use(requirePlatform);
   // Everything the platform owner needs at a glance: sync state, screens
-  // online, last order, errors in the last day, per venue.
-  platform.get('/accounts', async (req, res) => {
+  // online, last order, errors in the last day, per venue. A dealer gets the
+  // same rows for their own venues only.
+  async function accountsOverview(partnerId = null) {
     const { rows } = await query(
-      `SELECT a.id, a.name, a.poster_account, a.pos_kind, a.active, a.created_at, a.poster_token IS NOT NULL AS connected,
+      `SELECT a.id, a.name, a.poster_account, a.pos_kind, a.active, a.created_at, a.poster_token IS NOT NULL AS connected, a.partner_id,
+         (SELECT p.name FROM partners p WHERE p.id = a.partner_id) AS partner_name,
          (SELECT count(*)::int FROM devices d WHERE d.account_id = a.id AND d.active) AS devices,
          (SELECT count(*)::int FROM devices d WHERE d.account_id = a.id AND d.active AND d.last_seen_at > now() - interval '3 minutes') AS devices_online,
          (SELECT max(d.last_seen_at) FROM devices d WHERE d.account_id = a.id) AS last_screen_at,
@@ -1211,22 +1254,23 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
          (SELECT count(*)::int FROM tickets t WHERE t.account_id = a.id AND t.served_at IS NULL AND t.created_at > now() - interval '1 day') AS open_tickets,
          (SELECT count(*)::int FROM sync_log l WHERE l.account_id = a.id AND l.level = 'error' AND l.at > now() - interval '1 day') AS errors_24h,
          (SELECT count(*)::int FROM webhook_log w WHERE w.account_id = a.id AND w.received_at > now() - interval '1 day') AS webhooks_24h,
-         (SELECT count(*)::int FROM employees e WHERE e.account_id = a.id AND e.active AND e.pin_lookup IS NOT NULL) AS staff_with_pin
-       FROM accounts a ORDER BY a.id`);
-    res.json(rows.map((r) => ({ ...r, health: engines.health(r.id) })));
-  });
+         (SELECT count(*)::int FROM employees e WHERE e.account_id = a.id AND e.active AND e.pin_lookup IS NOT NULL) AS staff_with_pin,
+         (SELECT count(*)::int FROM feedback f WHERE f.account_id = a.id AND f.status = 'new') AS feedback_new
+       FROM accounts a WHERE ($1::int IS NULL OR a.partner_id = $1) ORDER BY a.id`, [partnerId]);
+    return rows.map((r) => ({ ...r, health: engines.health(r.id) }));
+  }
+  platform.get('/accounts', async (req, res) => res.json(await accountsOverview()));
   // Recent errors: one venue, or every venue when id is "all".
-  platform.get('/accounts/:id/log', async (req, res) => {
-    const all = req.params.id === 'all';
+  async function accountLog(accountId, partnerId = null) {
     const { rows } = await query(
       `SELECT l.id, l.account_id, a.name AS account_name, l.at, l.level, l.source, l.message
        FROM sync_log l JOIN accounts a ON a.id = l.account_id
-       WHERE ($1::int IS NULL OR l.account_id = $1) ORDER BY l.at DESC LIMIT 200`, [all ? null : idOf(req.params.id)]);
-    res.json(rows);
-  });
+       WHERE ($1::int IS NULL OR l.account_id = $1) AND ($2::int IS NULL OR a.partner_id = $2) ORDER BY l.at DESC LIMIT 200`, [accountId, partnerId]);
+    return rows;
+  }
+  platform.get('/accounts/:id/log', async (req, res) => res.json(await accountLog(req.params.id === 'all' ? null : idOf(req.params.id))));
   // Ask the venue's POS right now: proves the token and shows what it sees.
-  platform.post('/accounts/:id/check', async (req, res) => {
-    const id = idOf(req.params.id);
+  async function checkVenue(id, res) {
     const engine = engines.get(id);
     if (!engine) return res.json({ ok: false, error: 'Касса не подключена: нет токена или заведение отключено' });
     const started = Date.now();
@@ -1243,7 +1287,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       logEvent(id, 'error', 'check', err.message);
       res.json({ ok: false, ms: Date.now() - started, error: err.message, health: engine.getHealth() });
     }
-  });
+  }
+  platform.post('/accounts/:id/check', (req, res) => checkVenue(idOf(req.params.id), res));
   platform.post('/accounts', async (req, res) => {
     const b = req.body ?? {};
     if (!String(b.name ?? '').trim()) throw new ActionError('Укажите название', 400);
@@ -1261,7 +1306,61 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (b.active !== undefined) await query('UPDATE accounts SET active = $2, updated_at = now() WHERE id = $1', [id, !!b.active]);
     if (b.token) await query('UPDATE accounts SET poster_token = $2, updated_at = now() WHERE id = $1', [id, String(b.token)]);
     if (b.password) await query('UPDATE accounts SET admin_password = $2 WHERE id = $1', [id, await hashPassword(String(b.password))]);
+    if (b.partner_id !== undefined) {
+      const pid = b.partner_id === null || b.partner_id === '' ? null : idOf(b.partner_id, 'partner_id');
+      if (pid && !(await query('SELECT 1 FROM partners WHERE id = $1', [pid])).rowCount) throw new ActionError('Партнёр не найден', 404);
+      await query('UPDATE accounts SET partner_id = $2, updated_at = now() WHERE id = $1', [id, pid]);
+      await audit(pool, { accountId: id, actor: 'platform', action: 'partner_set', details: { partner_id: pid } });
+    }
     await engines.restart(id);
+    res.json({ ok: true });
+  });
+  // -- dealers: who resells and supports which venues
+  const partnerRow = (p) => ({ id: p.id, name: p.name, code: p.code, contact: p.contact, active: p.active, created_at: p.created_at, venues: p.venues, signup_url: `${config.publicUrl}/?partner=${p.code}` });
+  platform.get('/partners', async (req, res) => {
+    const { rows } = await query(`SELECT p.*, (SELECT count(*)::int FROM accounts a WHERE a.partner_id = p.id) AS venues FROM partners p ORDER BY p.id`);
+    res.json(rows.map(partnerRow));
+  });
+  platform.post('/partners', async (req, res) => {
+    const b = req.body ?? {};
+    const name = String(b.name ?? '').trim();
+    const code = String(b.code ?? '').trim().toLowerCase();
+    const password = String(b.password ?? '');
+    if (!name) throw new ActionError('Укажите название партнёра', 400);
+    if (!PARTNER_CODE.test(code)) throw new ActionError('Код: латинские буквы, цифры и дефис, от 2 до 24 знаков', 400);
+    if (password.length < 8) throw new ActionError('Пароль партнёра: не короче 8 знаков', 400);
+    if ((await query('SELECT 1 FROM partners WHERE code = $1', [code])).rowCount) throw new ActionError('Такой код уже занят', 409);
+    const { rows } = await query('INSERT INTO partners (name, code, password, contact) VALUES ($1, $2, $3, $4) RETURNING *',
+      [name, code, await hashPassword(password), String(b.contact ?? '').trim().slice(0, 200) || null]);
+    res.json(partnerRow({ ...rows[0], venues: 0 }));
+  });
+  platform.patch('/partners/:id', async (req, res) => {
+    const id = idOf(req.params.id, 'partner');
+    const b = req.body ?? {};
+    if (!(await query('SELECT 1 FROM partners WHERE id = $1', [id])).rowCount) throw new ActionError('Партнёр не найден', 404);
+    if (b.active !== undefined) await query('UPDATE partners SET active = $2 WHERE id = $1', [id, !!b.active]);
+    if (b.name) await query('UPDATE partners SET name = $2 WHERE id = $1', [id, String(b.name).trim().slice(0, 100)]);
+    if (b.contact !== undefined) await query('UPDATE partners SET contact = $2 WHERE id = $1', [id, String(b.contact ?? '').trim().slice(0, 200) || null]);
+    if (b.password) {
+      if (String(b.password).length < 8) throw new ActionError('Пароль партнёра: не короче 8 знаков', 400);
+      await query('UPDATE partners SET password = $2 WHERE id = $1', [id, await hashPassword(String(b.password))]);
+    }
+    res.json({ ok: true });
+  });
+  // -- problem reports from venue admin panels
+  platform.get('/feedback', async (req, res) => {
+    const { rows } = await query(
+      `SELECT f.*, a.name AS account_name, a.partner_id FROM feedback f JOIN accounts a ON a.id = f.account_id
+       WHERE ($1::text IS NULL OR f.status = $1) ORDER BY f.at DESC LIMIT 200`, [req.query.status === 'new' ? 'new' : null]);
+    res.json(rows);
+  });
+  platform.patch('/feedback/:id', async (req, res) => {
+    const id = idOf(req.params.id, 'feedback');
+    const b = req.body ?? {};
+    const status = b.status === 'done' ? 'done' : b.status === 'new' ? 'new' : null;
+    const r = await query(`UPDATE feedback SET status = COALESCE($2, status), note = COALESCE($3, note) WHERE id = $1`,
+      [id, status, b.note !== undefined ? String(b.note).slice(0, 2000) : null]);
+    if (!r.rowCount) throw new ActionError('Сообщение не найдено', 404);
     res.json({ ok: true });
   });
   // Poster application keys: entered here once, used by OAuth and webhooks.
@@ -1282,16 +1381,47 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true, bytes, uploaded_at: describePlatformSettings().pos_app_uploaded_at });
   });
   // Open a venue's admin panel to help them set it up.
-  platform.post('/accounts/:id/impersonate', async (req, res) => {
-    const id = idOf(req.params.id);
-    const acc = (await query('SELECT id FROM accounts WHERE id = $1', [id])).rows[0];
+  async function impersonate(req, res, id, actor, partnerId = null) {
+    const acc = (await query('SELECT id FROM accounts WHERE id = $1 AND ($2::int IS NULL OR partner_id = $2)', [id, partnerId])).rows[0];
     if (!acc) return res.status(404).json({ error: 'Заведение не найдено' });
-    await audit(pool, { accountId: id, actor: 'platform', action: 'impersonate', details: { ip: req.ip } });
+    await audit(pool, { accountId: id, actor, action: 'impersonate', details: { ip: req.ip, partner_id: partnerId } });
     setSessionCookie(res, 'admin', await adminSession(id), 3600);
     res.json({ ok: true });
-  });
+  }
+  platform.post('/accounts/:id/impersonate', (req, res) => impersonate(req, res, idOf(req.params.id), 'platform'));
   platform.post('/logout', (req, res) => { setSessionCookie(res, 'platform', 'x', 0); res.json({ ok: true }); });
   app.use('/api/platform', platform);
+
+  // ---- Dealers (partners): their own venues only -------------------------------
+  app.post('/api/partner/login', async (req, res) => {
+    const code = String(req.body?.code ?? '').trim().toLowerCase();
+    const keys = [`ip:${req.ip}`, `partner:${code}`];
+    if (!loginAllowed(...keys)) return res.status(429).json({ error: 'Слишком много попыток. Подождите 15 минут.' });
+    const v = await partnerLogin(code, req.body?.password);
+    if (!v) { loginFailed(...keys); return res.status(401).json({ error: 'Неверный код или пароль' }); }
+    setSessionCookie(res, 'partner', v);
+    res.json({ ok: true });
+  });
+  const partner = express.Router();
+  partner.use(requirePartner);
+  partner.get('/me', (req, res) => res.json({ ...req.partner, signup_url: `${config.publicUrl}/?partner=${req.partner.code}` }));
+  partner.get('/accounts', async (req, res) => res.json(await accountsOverview(req.partner.id)));
+  const ownVenue = async (req) => {
+    const id = idOf(req.params.id);
+    if (!(await query('SELECT 1 FROM accounts WHERE id = $1 AND partner_id = $2', [id, req.partner.id])).rowCount) throw new ActionError('Заведение не найдено', 404);
+    return id;
+  };
+  partner.get('/accounts/:id/log', async (req, res) => res.json(await accountLog(req.params.id === 'all' ? null : await ownVenue(req), req.partner.id)));
+  partner.post('/accounts/:id/check', async (req, res) => checkVenue(await ownVenue(req), res));
+  partner.post('/accounts/:id/impersonate', async (req, res) => impersonate(req, res, idOf(req.params.id), `partner:${req.partner.id}`, req.partner.id));
+  partner.get('/feedback', async (req, res) => {
+    const { rows } = await query(
+      `SELECT f.id, f.account_id, f.at, f.kind, f.message, f.contact, f.status, f.note, a.name AS account_name
+       FROM feedback f JOIN accounts a ON a.id = f.account_id WHERE a.partner_id = $1 ORDER BY f.at DESC LIMIT 200`, [req.partner.id]);
+    res.json(rows);
+  });
+  partner.post('/logout', (req, res) => { setSessionCookie(res, 'partner', 'x', 0); res.json({ ok: true }); });
+  app.use('/api/partner', partner);
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

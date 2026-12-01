@@ -24,7 +24,7 @@
     <h1>Экран заказов для кухни, бара и фастфуда</h1>
     <p>Заказы с кассы заведения сразу на экранах станций: кассиру ничего нового делать не нужно. Подключение занимает десять минут: вход через Poster, код на планшет, пробный заказ. Видно, кто взял, кто приготовил и кто отдал. Первая касса — Poster, другие подключаются адаптером.</p>
     <div class="cta">
-      <a href="/auth/poster/start"><button>Подключить через Poster</button></a>
+      <a href="/auth/poster/start" id="connect"><button>Подключить через Poster</button></a>
       <a href="/admin/"><button class="ghost">Войти</button></a>
       <a href="/kds/"><button class="ghost">Открыть экран</button></a>
       <a href="/demo/"><button class="ghost">Попробовать демо</button></a>
@@ -39,5 +39,18 @@
     <div class="card"><h3>Любое устройство</h3><p>Планшет, телефон, ТВ, ПК. Работает в браузере и не теряет нажатия при плохом Wi-Fi.</p></div>
     <div class="card"><h3>Надёжная связь с кассой</h3><p>Вебхуки плюс постоянная сверка: заказы не теряются и не дублируются.</p></div>
   </section>
+  <script>
+    // A dealer's link (/?partner=CODE) carries the code into the Poster sign-in, so the venue lands under that dealer.
+    (function () {
+      var code = new URLSearchParams(location.search).get('partner') || '';
+      if (!/^[a-z0-9][a-z0-9-]{1,23}$/.test(code)) return;
+      var a = document.getElementById('connect');
+      a.href = '/auth/poster/start?partner=' + encodeURIComponent(code);
+      var p = document.createElement('p');
+      p.className = 'muted';
+      p.textContent = 'Подключение через партнёра: ' + code;
+      a.parentNode.parentNode.insertBefore(p, a.parentNode);
+    })();
+  </script>
 </body>
 </html>

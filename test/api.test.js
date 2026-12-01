@@ -957,3 +957,60 @@ test('the screen installs as an app: manifest with PNG icons that exist, icon fo
   assert.match(html, /rel="manifest"/);
   assert.match(html, /rel="apple-touch-icon"/);
 });
+
+test('dealer cabinet: own venues only, impersonation audited, problem reports reach platform and dealer', async () => {
+  const p = await s.platform();
+  // create a partner; bad codes and short passwords are refused
+  assert.equal((await p('/api/platform/partners', { method: 'POST', body: { name: 'MD', code: 'Bad Code', password: 'longenough1' } })).status, 400);
+  assert.equal((await p('/api/platform/partners', { method: 'POST', body: { name: 'MD', code: 'md-dealer', password: 'short' } })).status, 400);
+  const partner = (await p('/api/platform/partners', { method: 'POST', body: { name: 'Dealer MD', code: 'MD-Dealer', password: 'dealer-pass-1', contact: '+373' } })).data;
+  assert.equal(partner.code, 'md-dealer');
+  assert.ok(partner.signup_url.endsWith('/?partner=md-dealer'));
+  assert.equal((await p('/api/platform/partners', { method: 'POST', body: { name: 'Dup', code: 'md-dealer', password: 'dealer-pass-1' } })).status, 409);
+  const mine = await s.venue({ name: 'Chișinău Bar' });
+  const other = await s.venue({ name: 'Tallinn Bar' });
+  await p(`/api/platform/accounts/${mine.acc.id}`, { method: 'PATCH', body: { partner_id: partner.id } });
+  assert.equal((await p(`/api/platform/accounts/${other.acc.id}`, { method: 'PATCH', body: { partner_id: 999999 } })).status, 404);
+  // partner login
+  const d = s.client();
+  assert.equal((await d('/api/partner/login', { method: 'POST', body: { code: 'md-dealer', password: 'wrong' } })).status, 401);
+  assert.equal((await d('/api/partner/accounts')).status, 401);
+  assert.equal((await d('/api/partner/login', { method: 'POST', body: { code: 'MD-DEALER', password: 'dealer-pass-1' } })).status, 200);
+  assert.equal((await d('/api/partner/me')).data.code, 'md-dealer');
+  const list = (await d('/api/partner/accounts')).data;
+  assert.deepEqual(list.map((a) => a.id), [mine.acc.id], 'only the dealer\'s venue');
+  assert.equal((await d(`/api/partner/accounts/${other.acc.id}/log`)).status, 404);
+  assert.equal((await d(`/api/partner/accounts/${other.acc.id}/check`, { method: 'POST' })).status, 404);
+  assert.equal((await d(`/api/partner/accounts/${other.acc.id}/impersonate`, { method: 'POST' })).status, 404);
+  assert.equal((await d(`/api/partner/accounts/${mine.acc.id}/check`, { method: 'POST' })).data.ok, true);
+  // a problem report from the venue admin: snapshot attached, visible to platform and dealer
+  assert.equal((await mine.admin('/api/admin/feedback', { method: 'POST', body: { message: 'x' } })).status, 400);
+  const fb = (await mine.admin('/api/admin/feedback', { method: 'POST', body: { message: 'Экран бара не показал чек 1234', contact: '+373 600', page: 'devices' } })).data;
+  assert.ok(fb.id);
+  assert.equal((await mine.admin('/api/admin/feedback')).data[0].status, 'new');
+  const inbox = (await p('/api/platform/feedback?status=new')).data;
+  const row = inbox.find((f) => f.id === fb.id);
+  assert.equal(row.account_name, 'Chișinău Bar');
+  assert.equal(row.partner_id, partner.id);
+  assert.ok(Array.isArray(row.snapshot.devices) && 'ok' in row.snapshot.health, 'snapshot carries screens and sync health');
+  assert.equal((await p('/api/platform/accounts')).data.find((a) => a.id === mine.acc.id).feedback_new, 1);
+  assert.deepEqual((await d('/api/partner/feedback')).data.map((f) => f.id), [fb.id]);
+  const otherFb = (await other.admin('/api/admin/feedback', { method: 'POST', body: { message: 'Другое заведение, дилер не видит' } })).data;
+  assert.ok(!(await d('/api/partner/feedback')).data.some((f) => f.id === otherFb.id));
+  await p(`/api/platform/feedback/${fb.id}`, { method: 'PATCH', body: { status: 'done', note: 'перезапустили' } });
+  assert.equal((await p('/api/platform/feedback?status=new')).data.some((f) => f.id === fb.id), false);
+  assert.equal((await d('/api/partner/feedback')).data[0].note, 'перезапустили');
+  // impersonation into the dealer's own venue is audited with the dealer's identity
+  await d(`/api/partner/accounts/${mine.acc.id}/impersonate`, { method: 'POST' });
+  const au = (await s.db.query(`SELECT actor FROM audit_log WHERE account_id = $1 AND action = 'impersonate' ORDER BY id DESC LIMIT 1`, [mine.acc.id])).rows[0];
+  assert.equal(au.actor, `partner:${partner.id}`);
+  assert.equal((await d('/api/admin/account')).data.id, mine.acc.id, 'the client now holds an admin cookie for that venue');
+  // disabled partner cannot sign in; password change signs the dealer out
+  const d2 = s.client();
+  await d2('/api/partner/login', { method: 'POST', body: { code: 'md-dealer', password: 'dealer-pass-1' } });
+  await p(`/api/platform/partners/${partner.id}`, { method: 'PATCH', body: { password: 'dealer-pass-2' } });
+  assert.equal((await d2('/api/partner/accounts')).status, 401, 'old session dies with the password');
+  await p(`/api/platform/partners/${partner.id}`, { method: 'PATCH', body: { active: false } });
+  assert.equal((await s.client()('/api/partner/login', { method: 'POST', body: { code: 'md-dealer', password: 'dealer-pass-2' } })).status, 401);
+  assert.equal((await p('/api/platform/partners')).data[0].venues, 1);
+});
