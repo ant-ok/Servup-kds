@@ -482,6 +482,22 @@
   }
   setInterval(pollReady, 10000);
 
+  // Every change to an open order on this register goes straight to the server:
+  // the screens see a new line within a second, the polling is only a backstop.
+  var pendingPush = {};
+  function pushOrder(data) {
+    if (!conn.token) return;
+    var hints = orderHints(data && (data.order || data));
+    var key = String(hints.ids[0] || hints.table || 'order');
+    clearTimeout(pendingPush[key]);
+    pendingPush[key] = setTimeout(function () {
+      delete pendingPush[key];
+      request('POST', '/api/pos/event', { type: 'changed', ids: hints.ids, table: hints.table }).catch(function () {});
+    }, 1000);
+  }
+  P.on('orderOpen', pushOrder);
+  P.on('orderProductChange', pushOrder);
+
   // A closed check is the moment an order must reach the bar in quick service.
   P.on('afterOrderClose', function (data) {
     if (!conn.token) return;
