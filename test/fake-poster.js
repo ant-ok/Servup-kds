@@ -21,6 +21,12 @@ export class FakePoster {
         modifications: [{ modificator_id: '1', modificator_name: 'Овсяное молоко' }, { modificator_id: '2', modificator_name: 'Без сахара' }] },
       { product_id: '13', product_name: 'Пиво разливное', category_name: 'Пиво', workshop: '1', modifications: [] },
       { product_id: '20', product_name: 'Бургер', category_name: 'Кухня', workshop: '2', modifications: [] },
+      // a dish with add-on groups, as Bolt / the site order it: the check line shows a combination id only
+      { product_id: '21', product_name: 'Комбо Red Bull', category_name: 'Кухня', workshop: '2', modifications: [],
+        group_modifications: [
+          { dish_modification_group_id: 1, name: 'Напиток', modifications: [{ dish_modification_id: 313, name: 'Red Bull Sugar free 0,25' }, { dish_modification_id: 314, name: 'Red Bull 0,25' }] },
+          { dish_modification_group_id: 2, name: 'Соус', modifications: [{ dish_modification_id: 421, name: 'Cheddar juustukaste' }] },
+        ] },
     ];
     this.employees = [
       { user_id: '1', name: 'Анна (официант)', role_name: 'Официант' },
@@ -52,11 +58,17 @@ export class FakePoster {
     if (courses) entry.value_text = { products: t.products.map((p) => ({ product_id: Number(p.product_id), count: Number(p.num), guestNumber: 0, ...(courses[p.product_id] ? { feedPriority: courses[p.product_id] } : {}) })), deviceId: 'fake' };
     t.history.push(entry);
   }
-  add(id, productId, num = 1, modificationId = '0') {
+  // mods: [{ m, a }] chosen add-ons of a dish (the line gets a combination id, the history the list);
+  // comment: a note on this line, written to the history the way Bolt does it.
+  add(id, productId, num = 1, modificationId = '0', { mods = null, comment = null } = {}) {
     const t = this.transactions.get(String(id));
     const line = t.products.find((p) => p.product_id === String(productId) && p.modification_id === String(modificationId));
     if (line) line.num = String(Number(line.num) + num);
     else t.products.push({ product_id: String(productId), modification_id: String(modificationId), num: String(num) });
+    const entry = (type, value_text, value3 = modificationId) => t.history.push({ history_id: String(t.history.length + 1), type_history: type, spot_tablet_id: '1', time: String(Date.now()),
+      value: String(productId), value2: '0', value3: String(value3), value_text });
+    if (mods) entry('additem', { price: 10, modificationData: mods });
+    if (comment) entry('changeproductcomment', { productComment: comment }, '0');
     this.recalc(t);
   }
   remove(id, productId, num = 1, modificationId = '0') {
