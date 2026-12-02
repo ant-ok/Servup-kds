@@ -37,7 +37,7 @@ const LANGS = {
     settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко',
     tone_chime: 'Динь-дон', tone_bell: 'Колокольчик', tone_ding: 'Короткий', tone_triple: 'Тройной', tone_low: 'Низкий', tone_horn: 'Гудок',
     doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
-    rush: 'СРОЧНО', rushAsk: 'Пометить {what} как срочный? Он встанет первым на всех станциях.', rushOff: 'Снять срочность с {what}?', holdForRush: 'Удерживайте шапку карточки, чтобы пометить заказ срочным',
+    rush: 'СРОЧНО', rushAsk: 'Пометить {what} как срочный? Он встанет первым на всех станциях.', rushOff: 'Снять срочность с {what}?', rushOnBtn: 'Срочно: первым на всех станциях', rushOffBtn: 'Снять срочность', holdForRush: 'Удерживайте шапку карточки, чтобы пометить заказ срочным',
     courseN: 'Подача {n}', held: 'ждёт огня', fire: 'Огонь: подача {n}', fireAsk: 'Дать огонь на подачу {n} для {what}?', startIn: 'старт через {t}', startNow: 'начинай', due: 'к {t}', dueLate: 'опоздание {t}', guest: 'гость {n}',
     batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего',
     preorders: 'Предзаказы', startsAt: 'старт {t}', startNowBtn: 'Начать сейчас', startNowAsk: 'Начать готовить {what} сейчас?', itemsN: 'позиций: {n}',
@@ -56,7 +56,7 @@ const LANGS = {
     settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali',
     tone_chime: 'Kõll-kõll', tone_bell: 'Kelluke', tone_ding: 'Lühike', tone_triple: 'Kolmekordne', tone_low: 'Madal', tone_horn: 'Pasun',
     doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
-    rush: 'KIIRE', rushAsk: 'Märkida {what} kiireks? See tõuseb kõigil jaamadel esimeseks.', rushOff: 'Võtta {what} kiire märge maha?', holdForRush: 'Hoia kaardi päist all, et tellimus kiireks märkida',
+    rush: 'KIIRE', rushAsk: 'Märkida {what} kiireks? See tõuseb kõigil jaamadel esimeseks.', rushOff: 'Võtta {what} kiire märge maha?', rushOnBtn: 'Kiire: kõigil jaamadel esimeseks', rushOffBtn: 'Võta kiire maha', holdForRush: 'Hoia kaardi päist all, et tellimus kiireks märkida',
     courseN: 'Käik {n}', held: 'ootab käsku', fire: 'Anna käik {n}', fireAsk: 'Anda käik {n} tellimusele {what}?', startIn: 'alusta {t} pärast', startNow: 'alusta', due: 'kell {t}', dueLate: 'hilinemine {t}', guest: 'külaline {n}',
     batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada',
     preorders: 'Ettetellimused', startsAt: 'algus {t}', startNowBtn: 'Alusta kohe', startNowAsk: 'Alustada {what} valmistamist kohe?', itemsN: 'ridu: {n}',
@@ -75,7 +75,7 @@ const LANGS = {
     settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud',
     tone_chime: 'Chime', tone_bell: 'Bell', tone_ding: 'Short', tone_triple: 'Triple', tone_low: 'Low', tone_horn: 'Horn',
     doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
-    rush: 'RUSH', rushAsk: 'Mark {what} as rush? It goes first on every station.', rushOff: 'Remove rush from {what}?', holdForRush: 'Hold the card header to mark the order as rush',
+    rush: 'RUSH', rushAsk: 'Mark {what} as rush? It goes first on every station.', rushOff: 'Remove rush from {what}?', rushOnBtn: 'Rush: first on every station', rushOffBtn: 'Remove rush', holdForRush: 'Hold the card header to mark the order as rush',
     courseN: 'Course {n}', held: 'waiting to fire', fire: 'Fire course {n}', fireAsk: 'Fire course {n} for {what}?', startIn: 'start in {t}', startNow: 'start now', due: 'due {t}', dueLate: 'late by {t}', guest: 'guest {n}',
     batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make',
     preorders: 'Scheduled', startsAt: 'starts {t}', startNowBtn: 'Start now', startNowAsk: 'Start {what} now?', itemsN: 'items: {n}',
@@ -94,7 +94,7 @@ const LANGS = {
     settingsTitle: 'Setările ecranului', textSize: 'Mărimea textului', soundHere: 'Sunet pe acest ecran', on: 'Pornit', off: 'Oprit', forget: 'Deconectează acest ecran', forgetAsk: 'Deconectez acest ecran de la KDS? Va fi nevoie de un cod nou din panoul de administrare.', infoStation: 'Stație', infoVenue: 'Local', infoDevice: 'Ecran', infoServer: 'Server', infoVersion: 'Versiune', tone: 'Semnal comandă nouă', volume: 'Volum', quiet: 'Încet', normal: 'Mediu', loud: 'Tare',
     tone_chime: 'Ding-dong', tone_bell: 'Clopoțel', tone_ding: 'Scurt', tone_triple: 'Triplu', tone_low: 'Jos', tone_horn: 'Claxon',
     doneOpen: '✓ Făcute', doneTitle: 'Făcute în tură: {n}', doneSearch: 'Caută: masă, nr. comandă, poziție', doneEmpty: 'În această tură nu s-a făcut încă nimic', doneIn: 'în {t}', doneNone: 'Nimic găsit', doneServed: 'a servit: {name}', doneMade: 'a pregătit: {name}', pingMsg: '✓ Legătura cu casa există: ecranul răspunde',
-    rush: 'URGENT', rushAsk: 'Marchez {what} ca urgent? Va trece primul pe toate stațiile.', rushOff: 'Scot urgența de pe {what}?', holdForRush: 'Țineți apăsat antetul cardului pentru a marca comanda urgentă',
+    rush: 'URGENT', rushAsk: 'Marchez {what} ca urgent? Va trece primul pe toate stațiile.', rushOff: 'Scot urgența de pe {what}?', rushOnBtn: 'Urgent: primul pe toate stațiile', rushOffBtn: 'Scot urgența', holdForRush: 'Țineți apăsat antetul cardului pentru a marca comanda urgentă',
     courseN: 'Felul {n}', held: 'așteaptă comanda', fire: 'Dă drumul: felul {n}', fireAsk: 'Dau drumul felului {n} pentru {what}?', startIn: 'start peste {t}', startNow: 'începe', due: 'la {t}', dueLate: 'întârziere {t}', guest: 'oaspete {n}',
     batchOne: 'Am făcut 1', batchAll: 'Toate ({n})', batchFor: 'pentru: {list}', batchEmpty: 'Nimic de pregătit',
     preorders: 'Precomenzi', startsAt: 'start {t}', startNowBtn: 'Începe acum', startNowAsk: 'Încep să pregătesc {what} acum?', itemsN: 'poziții: {n}',
@@ -756,7 +756,8 @@ function groupUnits(list) {
   return [...groups.values()];
 }
 
-function unitRow(group, { expo }) {
+function unitRow(group, opts = {}) {
+  const { expo } = opts;
   const u = group[0];
   const pend = pendingUnits();
   const li = document.createElement('li');
@@ -767,7 +768,7 @@ function unitRow(group, { expo }) {
   const n = group.length * (Number(u.qty) || 1);
   const qty = '';
   const count = n > 1 ? `<span class="count">${n}×</span>` : '';
-  const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
+  const station = expo && opts.stationLabel !== false && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
   const mod = modChips(u, expo);
   // "norm" mode shows the per-portion timer against the norm; "guest" mode keeps one number on the card.
   const timer = u.status === 'taken' && u.taken_at && state.station.display?.wait_display === 'norm'
@@ -778,7 +779,7 @@ function unitRow(group, { expo }) {
   const startIn = !expo && !held && u.status === 'new' && group.startAt ? `<span class="start-in" data-start="${esc(group.startAt)}"></span>` : '';
   const meta = `${who && !(CLASSIC() && u.status !== 'cancelled' && !held) ? `<span class="who">${esc(who)}</span>` : ''}${startIn}${timer}${guest}${station}`;
   const thumb = state.station.display?.photos && u.photo ? `<img class="thumb" src="${esc(u.photo)}" alt="" loading="lazy">` : '';
-  li.innerHTML = `<span class="box"></span>${thumb}<span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span><button class="info${u.has_info ? ' has' : ''}" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
+  li.innerHTML = `<span class="box"></span>${thumb}<span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
   // Hold a row: hand the portion to another station (the bar is swamped).
   if (!expo && isOpen(u) && (state.stations ?? []).length > 1) {
     let hold;
@@ -792,7 +793,7 @@ function unitRow(group, { expo }) {
     };
     li.onpointerup = li.onpointerleave = li.onpointercancel = () => clearTimeout(hold);
   }
-  li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); };
+  li.querySelector('.info')?.addEventListener('click', (e) => { e.stopPropagation(); openRecipe(u.product_id, group.length * Number(u.qty || 1)); });
   if (!expo && !held) li.onclick = () => { if (li.dataset.held) { delete li.dataset.held; return; } onRowTap(group); };
   return li;
 }
@@ -825,9 +826,8 @@ function logoFor(a) {
 function sourceStrip(tk) {
   const a = tk.aggregator;
   if (!a) return '';
-  // the title already names the guest, so the strip is the service only: wordmark, or the name when there is no wordmark
-  const logo = logoFor(a);
-  return `<div class="src" style="--c:${esc(a.color)}">${logo || aggBadge(a) || `<b>${esc(a.name)}</b>`}</div>`;
+  // the title names the guest; the service is its wordmark next to the title (or a name badge without one)
+  return `<span class="src">${logoFor(a) || aggBadge(a) || `<span class="badge">${esc(a.name)}</span>`}</span>`;
 }
 // A comment that is only the integration's "11:33 Bolt / Name" line is shown as the strip, not twice.
 const SOURCE_LINE = /^\s*(PREORDER\s+)?\d{1,2}:\d{2}\s+[^/]+?\s*\/\s*.+?\s*$/i;
@@ -950,10 +950,9 @@ function showDoneCard(tk) {
   ].filter(Boolean).map(esc).join(' · ');
   const art = $('doneTicket');
   art.innerHTML = `<div class="t-head">
-      <div class="t-row"><span class="table">${esc(ticketTitle(tk))}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}</span>
+      <div class="t-row"><span class="table">${esc(ticketTitle(tk))}${sourceStrip(tk)}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.quickService && SERVICE()[tk.service_mode] && !tk.aggregator ? `<span class="badge svc s${tk.service_mode}">${SERVICE()[tk.service_mode]}</span>` : ''}</span>
         <span class="timer">${esc(t('doneIn', { t: fmt(Math.max(0, (new Date(tk.done_at ?? tk.created_at) - new Date(tk.created_at)) / 1000)) }))}</span></div>
       <div class="meta">${meta}</div></div>
-    ${sourceStrip(tk)}
     ${commentHtml(tk)}
     <ul class="units"></ul>`;
   const ul = art.querySelector('ul');
@@ -969,10 +968,10 @@ function showDoneCard(tk) {
     const who = u.status === 'ready' && u.ready_by_name && !CLASSIC() ? t('readyBy', { name: u.ready_by_name }) : u.status === 'cancelled' ? t('cancel') : '';
     const when = u.status === 'ready' && u.ready_at ? `<span class="when">${esc(u.taken_at && u.taken_at !== u.ready_at && !CLASSIC() ? `${t('takenAt', { t: hhmm(u.taken_at) })} · ` : '')}${esc(t('doneAt', { t: hhmm(u.ready_at) }))}</span>` : '';
     const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
-    const mod = u.modifiers ? `<span class="mod${/^\s*(без|-)/i.test(u.modifiers) ? ' minus' : ''}">${esc(u.modifiers)}</span>` : '';
+    const mod = modChips(u);
     const n = Number(u.qty) || 1;
-    li.innerHTML = `<span class="box">${u.status === 'ready' ? '✓' : ''}</span><span class="name">${n > 1 ? `<span class="count">${n}×</span>` : ''}<span class="nm">${esc(u.name)}</span>${mod}<span class="umeta">${who ? `<span class="who">${esc(who)}</span>` : ''}${when}${station}</span></span><button class="info" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>`;
-    li.querySelector('.info').onclick = (e) => { e.stopPropagation(); openRecipe(u.product_id, n); };
+    li.innerHTML = `<span class="box">${u.status === 'ready' ? '✓' : ''}</span><span class="name">${n > 1 ? `<span class="count">${n}×</span>` : ''}<span class="nm">${esc(u.name)}</span>${mod}<span class="umeta">${who ? `<span class="who">${esc(who)}</span>` : ''}${when}${station}</span></span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
+    li.querySelector('.info')?.addEventListener('click', (e) => { e.stopPropagation(); openRecipe(u.product_id, n); });
     ul.appendChild(li);
   }
   $('doneUndo').disabled = !live.length;
@@ -1063,26 +1062,22 @@ function render() {
       tk.due_at ? `<b class="due">${esc(t('due', { t: hhmm(tk.due_at) }))}</b>` : null,
       lastMessageTag(tk),
       state.quickService && tk.table_name ? esc(t('table', { t: tk.table_name })) : null,
-      tk.aggregator && !tk.table_name && tk.aggregator.client ? esc(tk.aggregator.name) : null,
+      tk.aggregator ? sourceStrip(tk) : null,
       !tk.aggregator && svc && (state.quickService || Number(tk.service_mode) > 1) ? `<span class="badge svc s${tk.service_mode}">${esc(svc)}</span>` : null,
       tk.aggregator ? null : tk.waiter_name ? `<span class="waiter">${esc(tk.waiter_name)}</span>` : null,
       !tk.aggregator && tk.client_name ? esc(tk.client_name) : null,
       !state.quickService && tk.guests ? esc(t('guests', { n: tk.guests })) : null,
       expo ? esc(t('readyOf', { a: readyCnt, b: live.length })) : null,
     ].filter(Boolean);
-    const footBits = [esc(t('check', { n: tk.transaction_id })), tk.tablet_id ? esc(t('register', { n: tk.tablet_id })) : null, tk.hall_name ? esc(tk.hall_name) : null,
-      !state.quickService && tk.check_status === 2 ? esc(t('paid')) : null].filter(Boolean);
     card.innerHTML = `
       <div class="t-head">
         <div class="t-row"><span class="table"><span class="idx"></span>${esc(ticketTitle(tk))}${tk.rush ? `<span class="badge rush">${t('rush')}</span>` : ''}${tk.round > 1 ? `<span class="badge">${t('addition')}</span>` : ''}${state.flash.has(tk.id) ? `<span class="badge chg">${t('changed')}</span>` : ''}</span>
-          <button class="msg-btn" title="${esc(t('msgBtn'))}" aria-label="${esc(t('msgBtn'))}">✉</button><span class="timer"></span></div>
+          <span class="timer"></span></div>
         ${metaBits.length ? `<div class="meta">${metaBits.join('<span class="sep">·</span>')}</div>` : ''}
       </div>
-      ${sourceStrip(tk)}
       ${commentHtml(tk)}
       <ul class="units"></ul>
-      <div class="t-actions"></div>
-      <div class="t-foot">${footBits.join(' · ')}</div>`;
+      <div class="t-actions"></div>`;
     const ul = card.querySelector('.units');
     const groups = groupUnits(expo ? live : tk.units);
     // Stagger: the longest open item starts now; shorter ones start later so all finish together.
@@ -1096,30 +1091,48 @@ function render() {
     }
     // Guests: when the waiter numbered them, rows are grouped under "Гость 1 / Гость 2".
     const byGuest = groups.some((g) => g[0].guest_number);
-    const ordered = byGuest ? [...groups].sort((a, b) => (a[0].guest_number ?? 99) - (b[0].guest_number ?? 99)) : groups;
-    let lastGuest = null;
+    // The pass: rows under one header per station, the station still cooking first;
+    // what is ready sinks to the bottom of its group, what the pass waits for is on top.
+    const stationNames = new Set(groups.map((g) => g[0].station_name ?? ''));
+    const byStation = expo && !byGuest && stationNames.size > 1;
+    const isReady = (g) => g[0].status === 'ready';
+    const stationDone = (name) => groups.filter((g) => (g[0].station_name ?? '') === name).every(isReady);
+    const ordered = byGuest ? [...groups].sort((a, b) => (a[0].guest_number ?? 99) - (b[0].guest_number ?? 99))
+      : byStation ? [...groups].sort((a, b) => Number(stationDone(a[0].station_name ?? '')) - Number(stationDone(b[0].station_name ?? ''))
+        || String(a[0].station_name ?? '').localeCompare(String(b[0].station_name ?? '')) || Number(isReady(a)) - Number(isReady(b)))
+      : expo ? [...groups].sort((a, b) => Number(isReady(a)) - Number(isReady(b))) : groups;
+    let lastGuest = null; let lastStation = null;
     for (const g of ordered) {
       if (byGuest && g[0].guest_number && g[0].guest_number !== lastGuest) {
         lastGuest = g[0].guest_number;
         ul.insertAdjacentHTML('beforeend', `<li class="guest-head">${esc(t('guestHead', { n: lastGuest }))}</li>`);
       }
-      ul.appendChild(unitRow(g, { expo }));
+      if (byStation && (g[0].station_name ?? '') !== lastStation) {
+        lastStation = g[0].station_name ?? '';
+        ul.insertAdjacentHTML('beforeend', `<li class="guest-head station-head${stationDone(lastStation) ? ' st-ready' : ''}">${esc(lastStation)}</li>`);
+      }
+      ul.appendChild(unitRow(g, { expo, stationLabel: expo && stationNames.size > 1 && !byStation }));
     }
-    card.querySelector('.msg-btn').onclick = (e) => { e.stopPropagation(); onMessage(tk); };
-    card.querySelector('.msg-btn').onpointerdown = (e) => e.stopPropagation();
     // Classic KDS: the whole header is the "bump" target, like a bump bar key.
     const head = card.querySelector('.t-head');
     if (CLASSIC() && !expo && open.length) head.onclick = () => { if (!head.dataset.held) onAllReady(tk); };
     // Hold the header: flag the order as rush (or clear it).
     let hold;
-    head.onpointerdown = () => { hold = setTimeout(async () => {
-      if (!head.isConnected) return;
+    // the finger may lift on a redrawn card, so the release is caught on the window
+    head.onpointerdown = () => {
+      const cancel = () => { clearTimeout(hold); window.removeEventListener('pointerup', cancel); window.removeEventListener('pointercancel', cancel); };
+      window.addEventListener('pointerup', cancel); window.addEventListener('pointercancel', cancel);
+      hold = setTimeout(async () => {
+      cancel();
       head.dataset.held = '1';
       const what = ticketTitle(tk);
-      if (await confirmBox(t(tk.rush ? 'rushOff' : 'rushAsk', { what }))) api(`/transactions/${tk.tx_id}/rush`, { rush: !tk.rush }).then(loadBoard).catch((e) => toast(e.message));
+      // the header's menu: tell the waiter something, or flag the order as rush
+      const pick = await pickOption(what, [{ id: 'msg', name: t('msgBtn') }, { id: 'rush', name: t(tk.rush ? 'rushOffBtn' : 'rushOnBtn') }]);
+      if (pick?.id === 'msg') onMessage(tk);
+      else if (pick?.id === 'rush') api(`/transactions/${tk.tx_id}/rush`, { rush: !tk.rush }).then(loadBoard).catch((e) => toast(e.message));
       setTimeout(() => delete head.dataset.held, 400);
     }, 700); };
-    head.onpointerup = head.onpointerleave = head.onpointercancel = () => clearTimeout(hold);
+    head.onpointerleave = () => clearTimeout(hold);
 
     const actions = card.querySelector('.t-actions');
     const b = document.createElement('button');
@@ -1156,7 +1169,7 @@ function render() {
 
   const strip = $('doneStrip');
   strip.innerHTML = '';
-  for (const tk of done.slice(-8).reverse()) {
+  for (const tk of done.slice(-1)) {
     const d = document.createElement('button');
     d.className = 'done';
     const names = expo ? (tk.served_by_name ?? '')
@@ -1182,7 +1195,7 @@ function renderStrip(active) {
   const oldest = waits.length ? Math.max(...waits) : 0;
   $('strip').innerHTML = `<span><b>${active.length}</b> ${esc(t('inWork'))}</span>` +
     (overdue ? `<span class="late"><b>${overdue}</b> ${esc(t('overdue'))}</span>` : '') +
-    (active.length ? `<span class="avg">${esc(t('avgWait'))} <b>${fmt(avg)}</b></span><span>${esc(t('oldest'))} <b>${fmt(oldest)}</b></span>` : '') +
+    (active.length ? `<span class="avg">${esc(t('avgWait'))} <b>${fmt(avg)}</b></span><span class="old">${esc(t('oldest'))} <b>${fmt(oldest)}</b></span>` : '') +
     ((state.stop ?? []).length ? `<span class="stop">${esc(t('stop'))}: ${state.stop.map((i) => `<button class="stop-chip" data-stop="${i.product_id}">${esc(i.name)} ✕</button>`).join('')}</span>` : '') +
     `<span class="more" id="moreHint"></span>`;
   $('strip').querySelectorAll('[data-stop]').forEach((b) => { b.onclick = () => onStopClear(state.stop.find((i) => String(i.product_id) === b.dataset.stop)); });
@@ -1263,6 +1276,14 @@ function tick() {
   // More cards than fit: the compact view (no footer, tighter rows) until the queue shrinks again.
   if (hidden && !document.documentElement.classList.contains('compact')) { document.documentElement.classList.add('compact'); state.compactAt = activeCards; }
   else if (!hidden && document.documentElement.classList.contains('compact') && activeCards < state.compactAt - 1) { document.documentElement.classList.remove('compact'); state.compactAt = 0; }
+  // Few orders and room to spare: the cards grow a size so they read from further away.
+  // Once a grown board stops fitting, it shrinks back and stays so until an order leaves.
+  const root = document.documentElement; const cardsEl = document.querySelector('#board .cards');
+  if (state.roomyLock && activeCards < state.roomyLock) state.roomyLock = 0;
+  if (root.classList.contains('roomy')) {
+    if (hidden || !cardsEl || activeCards > 4) { root.classList.remove('roomy'); if (hidden) state.roomyLock = activeCards; }
+  } else if (cardsEl && activeCards && activeCards <= 4 && !hidden && !state.roomyLock && !root.classList.contains('compact')
+    && store.get('kds_scale', 100) < 175 && cardsEl.offsetHeight * 1.3 < boardRect.height) root.classList.add('roomy');
   // Crossing the overdue line changes the order and the strip count: redraw once, not every second.
   const overdueNow = document.querySelectorAll('#board .ticket.crit').length;
   if (overdueNow !== state.overdueCount) { state.overdueCount = overdueNow; if (state.started) { render(); return; } }
@@ -1432,7 +1453,7 @@ renderStaff();
 // Scale and language live on the device: a TV over the pass wants 150 %, a bar tablet 100 %.
 function applyScale() {
   const sc = store.get('kds_scale', 100);
-  document.documentElement.style.setProperty('--scale', String(sc / 100));
+  document.documentElement.style.setProperty('--base-scale', String(sc / 100));
   $('summaryBtn').textContent = t('summary');
   $('doneOpen').textContent = t('doneOpen');
   $('doneSearch').placeholder = t('doneSearch');
