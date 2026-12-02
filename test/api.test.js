@@ -354,7 +354,9 @@ test('reports by hour and the prep list; new settings validated; a screen can tr
   assert.equal(hours[0].target_minutes, 10);
   const csv = await v.admin.fetch(`/api/admin/reports/hourly?from=${today}&to=${today}&format=csv`);
   assert.match(csv.headers.get('content-type'), /csv/);
-  const prep = (await v.admin(`/api/admin/reports/prep?weekday=${new Date().getDay()}`)).data;
+  // the weekday in the venue's time zone, not the test machine's: near midnight they differ
+  const venueDow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Date().toLocaleDateString('en-US', { timeZone: 'Europe/Tallinn', weekday: 'short' }));
+  const prep = (await v.admin(`/api/admin/reports/prep?weekday=${venueDow}`)).data;
   assert.equal(prep.length, 1); assert.equal(prep[0].name, 'Мохито'); assert.equal(prep[0].total, 2);
   assert.equal((await v.admin('/api/admin/reports/prep?weekday=9')).status, 400);
   assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { preorder_lead_min: 999 } })).status, 400);
