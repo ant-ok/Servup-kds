@@ -252,7 +252,8 @@ test('a Wolt order carries a Wolt strip with the logo; an integration comment gi
   assert.match(await wolt.locator('.comment').textContent(), /Wolt #K7/, 'a free-text comment stays visible');
   const bolt = page.locator('.ticket', { hasText: 'Freddie T.' });
   assert.match(await bolt.locator('.table').textContent(), /^\d?Freddie T\.$/, 'a delivery order without a table is titled by the guest');
-  assert.match(await bolt.locator('.meta').textContent(), /Bolt Food/, 'the service is named under the title');
+  assert.equal(await bolt.locator('.meta .src svg.logo').getAttribute('aria-label'), 'Bolt Food', 'the service wordmark leads the line under the title');
+  assert.equal(await bolt.locator('.t-foot').count(), 0, 'no footer on the card');
   assert.equal(await bolt.locator('.comment').count(), 0, 'the integration line is not repeated as a comment');
   const latte = bolt.locator('.unit', { hasText: 'Латте' });
   assert.equal(await latte.locator('.mod').textContent(), '+Овсяное молоко', 'the add-on is its own line with a sign');
@@ -626,14 +627,19 @@ test('screen: «to waiter» picker sends a delay and an out-of item; the stop ch
   const page = await openScreen(v, 'Кухня');
   const id = v.fake.open({ table: '6', waiter: 1 }); v.fake.add(id, 20, 1);
   await v.engine.pollOpen();
-  await page.waitForSelector('.ticket .msg-btn');
-  await page.click('.ticket .msg-btn');
+  // the header's menu (hold the header): «To waiter», then the answer
+  const toWaiter = async () => {
+    await page.locator('.ticket .t-head').first().dispatchEvent('pointerdown');
+    await page.click('#pickGrid button:has-text("Официанту")');
+  };
+  await page.waitForSelector('.ticket .t-head');
+  await toWaiter();
   await page.waitForSelector('#picker:not(.hidden)');
   await page.click('#pickGrid button:has-text("10 мин")');
   await page.waitForSelector('.ticket .badge.msg');
   assert.match(await page.textContent('.ticket .badge.msg'), /\+10 мин/);
   // out of the burger: one item on the card, so no second question; the strip shows the stop chip
-  await page.click('.ticket .msg-btn');
+  await toWaiter();
   await page.click('#pickGrid button:has-text("Закончилось")');
   await page.waitForSelector('.strip .stop-chip');
   assert.match(await page.textContent('.strip .stop-chip'), /Бургер/);
