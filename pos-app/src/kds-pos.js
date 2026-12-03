@@ -425,7 +425,12 @@
 
   // "Table 5 is ready": every portion of an order marked ready on the screens
   // becomes a Poster notification on this register, addressed to the waiter.
-  var readySince = new Date(Date.now() - 60000).toISOString();
+  // The cursor always reaches a minute back: a portion marked ready in a transaction
+  // that commits just after our query still has an earlier time, and would be skipped
+  // for good with an exact cursor. Repeats are dropped by key below.
+  var OVERLAP_MS = 60000;
+  var readySince = new Date(Date.now() - OVERLAP_MS).toISOString();
+  // ticket + the time it became ready: an order taken back and finished again is a new notice
   var notified = {};
   var notifiedMsg = {};
   var staleAt = {};
@@ -438,10 +443,14 @@
   function pollReady() {
     if (!conn.token || !kdsUrl() || !(P.interface && P.interface.showNotification)) return;
     request('GET', '/api/pos/ready-events?since=' + encodeURIComponent(readySince)).then(function (r) {
-      readySince = r.now || new Date().toISOString();
+      var serverNow = r.now ? new Date(r.now).getTime() : Date.now();
+      readySince = new Date(serverNow - OVERLAP_MS).toISOString();
+      // forget keys older than an hour: the feed never goes back that far
+      for (var k in notified) if (serverNow - notified[k] > 3600000) delete notified[k];
       (r.events || []).forEach(function (ev) {
-        if (notified[ev.ticket_id]) return;
-        notified[ev.ticket_id] = true;
+        var key = ev.ticket_id + '@' + ev.ready_at;
+        if (notified[key]) return;
+        notified[key] = serverNow;
         show({ title: t('isReady', { what: whatOf(ev) }), message: t('allReadyMsg') + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') }, ev);
       });
       // the kitchen's answers: a delay, an item that ran out, a question for the guest
@@ -480,7 +489,7 @@
       };
     });
   }
-  setInterval(pollReady, 10000);
+  setInterval(pollReady, window.__kdsPollMs || 10000);
 
   // Every change to an open order on this register goes straight to the server:
   // the screens see a new line within a second, the polling is only a backstop.
