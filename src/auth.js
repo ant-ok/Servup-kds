@@ -98,17 +98,17 @@ export async function requirePartner(req, res, next) {
 }
 
 // --- KDS devices: a token issued from the admin panel; it also names the venue ----
-export async function deviceByToken(token) {
+export async function deviceByToken(token, agent = null) {
   if (!token) return null;
   const { rows } = await query(
-    `UPDATE devices d SET last_seen_at = now() FROM accounts a
+    `UPDATE devices d SET last_seen_at = now(), agent = COALESCE($2, d.agent) FROM accounts a
      WHERE d.token_hash = $1 AND d.active AND a.id = d.account_id AND a.active
-     RETURNING d.id, d.name, d.account_id, d.station_id, d.kind, d.spot_id`, [hmac(token)]);
+     RETURNING d.id, d.name, d.account_id, d.station_id, d.kind, d.spot_id`, [hmac(token), agent ? String(agent).slice(0, 300) : null]);
   return rows[0] ?? null;
 }
 
 export async function requireDevice(req, res, next) {
-  const device = await deviceByToken(req.get('x-device-token'));
+  const device = await deviceByToken(req.get('x-device-token'), req.get('user-agent'));
   if (device) { req.device = device; return next(); }
   res.status(401).json({ error: 'Устройство не подключено', code: 'device' });
 }
