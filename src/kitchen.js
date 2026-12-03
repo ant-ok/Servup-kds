@@ -1,6 +1,8 @@
 // Helpers for the people at the station: what to make in total, how to make it,
 // and how long it should take.
-import { query } from './db.js';
+import { query, getSettings } from './db.js';
+import { closedBeforeToday } from './units.js';
+import { venueTimeZone } from './sync/engine.js';
 
 const scope = (device, station) => (station?.kind === 'prep' ? station.id : null);
 
@@ -14,13 +16,16 @@ async function stationOf(device) {
 export async function getSummary(device, engine) {
   const stationId = scope(device, await stationOf(device));
   const a = device.account_id;
+  const s = await getSettings(a);
   const open = `u.account_id = $1 AND u.status IN ('new','taken') AND u.fired_at IS NOT NULL AND u.created_at > now() - interval '24 hours'
-                AND ($2::int IS NULL OR u.station_id = $2)`;
+                AND ($2::int IS NULL OR u.station_id = $2)
+                AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.id = u.transaction_id AND ${closedBeforeToday('t', '$3', '$4')})`;
+  const day = [venueTimeZone(s), Number(s.day_start_hour ?? 6)];
   const items = (await query(
     `SELECT u.poster_product_id AS product_id, u.name, u.modifiers, u.item_key,
             count(*)::int AS portions, count(*) FILTER (WHERE u.status = 'taken')::int AS taken, sum(u.qty) AS qty
      FROM units u WHERE ${open}
-     GROUP BY 1, 2, 3, 4 ORDER BY portions DESC, u.name`, [a, stationId])).rows;
+     GROUP BY 1, 2, 3, 4 ORDER BY portions DESC, u.name`, [a, stationId, ...day])).rows;
 
   // Missing recipes are fetched in the background; a screen waits at most 3 s for them.
   if (engine && items.length) await Promise.race([engine.ensureRecipes([...new Set(items.map((i) => i.product_id))]), new Promise((r) => setTimeout(r, 3000))]);
@@ -28,10 +33,10 @@ export async function getSummary(device, engine) {
     `SELECT ing->>'name' AS name, ing->>'unit' AS unit, round(sum((ing->>'netto')::numeric * u.qty), 2) AS amount
      FROM units u JOIN products p ON p.account_id = u.account_id AND p.poster_product_id = u.poster_product_id
      CROSS JOIN LATERAL jsonb_array_elements(COALESCE(p.recipe, '[]')) ing
-     WHERE ${open} GROUP BY 1, 2 ORDER BY 1`, [a, stationId])).rows : [];
+     WHERE ${open} GROUP BY 1, 2 ORDER BY 1`, [a, stationId, ...day])).rows : [];
   const withoutRecipe = items.length ? (await query(
     `SELECT DISTINCT u.name FROM units u JOIN products p ON p.account_id = u.account_id AND p.poster_product_id = u.poster_product_id
-     WHERE ${open} AND jsonb_array_length(COALESCE(p.recipe, '[]')) = 0`, [a, stationId])).rows.map((r) => r.name) : [];
+     WHERE ${open} AND jsonb_array_length(COALESCE(p.recipe, '[]')) = 0`, [a, stationId, ...day])).rows.map((r) => r.name) : [];
 
   return { items, ingredients, withoutRecipe, total: items.reduce((s, i) => s + i.portions, 0) };
 }
