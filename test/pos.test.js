@@ -316,9 +316,9 @@ test('build bakes the KDS address in; upload is signed like Poster expects', asy
 });
 
 // A fake Poster terminal: records icons and popups, fires events on demand.
-const harness = (bundle, { order, tablet = 1 } = {}) => `<!doctype html><html><head></head><body>
+const harness = (bundle, { order, tablet = 1, pollMs = null } = {}) => `<!doctype html><html><head></head><body>
 <div id="app-container"></div>
-<script>
+<script>${pollMs ? `window.__kdsPollMs = ${pollMs};` : ''}
   window.__calls = { icons: null, popups: [], closed: 0 };
   const handlers = {};
   window.Poster = {
@@ -327,6 +327,7 @@ const harness = (bundle, { order, tablet = 1 } = {}) => `<!doctype html><html><h
       showApplicationIconAt: (o) => { window.__calls.icons = o; },
       popup: (o) => { window.__calls.popups.push(o); },
       closePopup: () => { window.__calls.closed++; (handlers.afterPopupClosed || []).forEach((f) => f()); },
+      showNotification: (o) => { (window.__calls.notes = window.__calls.notes || []).push(o); },
     },
     orders: { getActive: async () => ({ order: ${JSON.stringify(order ?? null)} }) },
     users: { getActiveUser: async () => ({ id: 4, name: 'Даниель' }) },
@@ -429,6 +430,43 @@ test('the bundle in a fake Poster terminal: pairing, readiness, close event, the
   } finally {
     await browser.close();
   }
+});
+
+test('register notices: none lost to a late commit, an order finished again is announced again (Danket, 2 Dec)', { skip: !chromium }, async () => {
+  const br = await chromium.launch();
+  try {
+    const v = await s.venue({ preset: 'restaurant', accounting: 'off' });
+    const d = await posDevice(v);
+    const token = (await pair(d.pair_code, { tablet: 1 })).data.token;
+    const screen = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня', station_id: v.stations.find((x) => x.name === 'Кухня').id } })).data.token);
+    const cook = (await screen('/api/kds/device-login', { method: 'POST', body: {} })).data.token;
+    const page = await br.newPage();
+    await page.route(`${s.base}/pos-harness`, (route) => route.fulfill({ contentType: 'text/html', body: harness(buildBundle(s.base), { pollMs: 400 }) }));
+    await page.goto(`${s.base}/pos-harness`);
+    await page.evaluate((tok) => localStorage.setItem('kds_pos:testbar', JSON.stringify({ url: location.origin, token: tok })), token);
+    await page.reload();
+    const notes = () => page.evaluate(() => (window.__calls.notes || []).map((n) => n.title));
+    const id = v.fake.open({ table: '6', waiter: 1 }); v.fake.add(id, 20, 1); await v.engine.pollOpen();
+    const u = (await screen('/api/kds/board')).data.tickets[0].units[0];
+    await screen('/api/kds/action', { method: 'POST', body: { op_id: 'n1', token: cook, action: 'ready', unit_ids: [u.id] } });
+    await pollUntil(async () => (await notes()).length === 1, { timeout: 5000 });
+    // the cook takes it back and finishes it again: the waiter hears about it again
+    await screen('/api/kds/action', { method: 'POST', body: { op_id: 'n2', token: cook, action: 'undo', unit_ids: [u.id] } });
+    await new Promise((r) => setTimeout(r, 900));
+    await screen('/api/kds/action', { method: 'POST', body: { op_id: 'n3', token: cook, action: 'ready', unit_ids: [u.id] } });
+    await pollUntil(async () => (await notes()).length === 2, { timeout: 5000 });
+    // a portion whose ready time is earlier than the register's last poll (a transaction that
+    // committed late) is still announced
+    const id2 = v.fake.open({ table: '7', waiter: 1 }); v.fake.add(id2, 20, 1); await v.engine.pollOpen();
+    const u2 = (await screen('/api/kds/board')).data.tickets.find((x) => x.table_name === '7').units[0];
+    await new Promise((r) => setTimeout(r, 1200));
+    await s.db.query(`UPDATE units SET status = 'ready', ready_at = now() - interval '5 seconds', fired_at = COALESCE(fired_at, now()) WHERE id = $1`, [u2.id]);
+    await pollUntil(async () => (await notes()).length === 3, { timeout: 5000 });
+    // and nothing is announced twice
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.deepEqual(await notes(), ['Стол 6 готов', 'Стол 6 готов', 'Стол 7 готов']);
+    await page.close();
+  } finally { await br.close(); }
 });
 
 test('the bundle asks to pair again when its device was disconnected', { skip: !chromium }, async () => {
