@@ -165,6 +165,9 @@ test('a KDS screen only works with its own token', async () => {
   const ok = await kds('/api/kds/board', { headers: { 'x-device-token': dev.token } });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.station.name, 'Все станции');
+  // what the screen runs on is kept for support
+  await kds('/api/kds/board', { headers: { 'x-device-token': dev.token, 'user-agent': 'Mozilla/5.0 (Linux; Android 11; SM-T505) PaprikaKDS' } });
+  assert.match((await db.query('SELECT agent FROM devices WHERE id = $1', [dev.id])).rows[0].agent, /SM-T505/);
 });
 
 test('application webhook: a signed token update is applied, an unsigned one ignored, uninstall revokes', async () => {
