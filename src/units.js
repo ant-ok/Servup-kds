@@ -273,6 +273,15 @@ function attach(tickets, units) {
   return [...byTicket.values()];
 }
 
+// The start of the venue's current business day (day_start_hour in its time zone),
+// as SQL over two parameters: the time zone and the hour.
+export const dayStartSql = (tz, hour) => `(date_trunc('day', now() AT TIME ZONE ${tz} - make_interval(hours => ${hour})) + make_interval(hours => ${hour})) AT TIME ZONE ${tz}`;
+// A card whose check was closed in Poster before today's business day began leaves the
+// screens: after a lost connection or a forgotten order the kitchen does not open the
+// day with a wall of red cards that were paid for long ago. Nothing is changed in the
+// data: reports still show those portions as never marked.
+export const closedBeforeToday = (t, tz, hour) => `(${t}.closed_at IS NOT NULL AND ${t}.closed_at < ${dayStartSql(tz, hour)})`;
+
 // A prep station sees its own portions: open ones, unseen cancellations,
 // and for a short while what it has just finished. stationId null = all stations.
 export async function getPrepBoard(accountId, stationId, spotId = null) {
@@ -289,7 +298,8 @@ export async function getPrepBoard(accountId, stationId, spotId = null) {
      WHERE tk.account_id = $1 AND tk.created_at > now() - interval '24 hours'
        AND ($4::int IS NULL OR t.spot_id IS NULL OR t.spot_id = $4)
        AND (agg.open_cnt > 0 OR agg.unacked > 0 OR agg.last_ready > now() - make_interval(secs => $3))
-     ORDER BY tk.created_at, tk.id`, [accountId, stationId, Number(s.ready_visible_seconds ?? 60), spotId])).rows;
+       AND NOT ${closedBeforeToday('t', '$5', '$6')}
+     ORDER BY tk.created_at, tk.id`, [accountId, stationId, Number(s.ready_visible_seconds ?? 60), spotId, venueTimeZone(s), Number(s.day_start_hour ?? 6)])).rows;
   return attach(tickets, await unitsFor(tickets.map((t) => t.id), stationId));
 }
 
@@ -303,7 +313,8 @@ export async function getExpoBoard(accountId, spotId = null) {
      WHERE tk.account_id = $1 AND tk.created_at > now() - make_interval(hours => $2) AND ($3::int IS NULL OR t.spot_id IS NULL OR t.spot_id = $3)
        AND EXISTS (SELECT 1 FROM units u WHERE u.ticket_id = tk.id AND u.status <> 'cancelled')
        AND (tk.served_at IS NULL OR tk.served_at > now() - make_interval(secs => $4))
-     ORDER BY tk.created_at, tk.id`, [accountId, config.sync.maxAgeHours, spotId, Number(s.ready_visible_seconds ?? 60)])).rows;
+       AND NOT ${closedBeforeToday('t', '$5', '$6')}
+     ORDER BY tk.created_at, tk.id`, [accountId, config.sync.maxAgeHours, spotId, Number(s.ready_visible_seconds ?? 60), venueTimeZone(s), Number(s.day_start_hour ?? 6)])).rows;
   return attach(tickets, await unitsFor(tickets.map((t) => t.id), null));
 }
 
@@ -348,7 +359,7 @@ export async function getDoneList(device, limit = 200) {
     ? (await query('SELECT id, kind, spot_id FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
     : null;
   const spotId = station?.spot_id ?? device.spot_id ?? null;
-  const dayStart = `(date_trunc('day', now() AT TIME ZONE $5 - make_interval(hours => $6)) + make_interval(hours => $6)) AT TIME ZONE $5`;
+  const dayStart = dayStartSql('$5', '$6');
   const args = [device.account_id, station?.kind === 'expo' ? null : (station?.id ?? null), spotId, Math.min(500, Math.max(1, limit)),
     venueTimeZone(s), Number(s.day_start_hour ?? 6)];
   const tickets = station?.kind === 'expo'

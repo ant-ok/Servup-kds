@@ -1016,3 +1016,24 @@ test('dealer cabinet: own venues only, impersonation audited, problem reports re
   assert.equal((await s.client()('/api/partner/login', { method: 'POST', body: { code: 'md-dealer', password: 'dealer-pass-2' } })).status, 401);
   assert.equal((await p('/api/platform/partners')).data[0].venues, 1);
 });
+
+test('a card whose check was closed in Poster before today leaves the screens; an open one or one closed today stays (LIT, 3 Dec)', async () => {
+  const v = await s.venue({ preset: 'restaurant', accounting: 'off' });
+  const kitchen = (await screen(v, 'Кухня')).kds;
+  const pass = (await screen(v, 'Раздача')).kds;
+  const mk = (table) => { const id = v.fake.open({ table }); v.fake.add(id, 20, 1); return id; };
+  const old = mk('1'); const today = mk('2'); const open = mk('3');
+  await v.engine.pollOpen();
+  const tx = async (id) => (await s.db.query('SELECT id FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2', [id, v.acc.id])).rows[0].id;
+  // the internet went down: paid yesterday evening, never marked; another paid a minute ago
+  v.fake.close(old); v.fake.close(today); await v.engine.pollOpen();
+  await s.db.query(`UPDATE transactions SET closed_at = now() - interval '30 hours' WHERE id = $1`, [await tx(old)]);
+  await s.db.query(`UPDATE tickets SET created_at = now() - interval '20 hours' WHERE transaction_id = $1`, [await tx(old)]);
+  await s.db.query(`UPDATE transactions SET closed_at = now() - interval '1 minute' WHERE id = $1`, [await tx(today)]);
+  const tables = async (d) => (await d('/api/kds/board')).data.tickets.map((t) => t.table_name).sort();
+  assert.deepEqual(await tables(kitchen), ['2', '3']);
+  assert.deepEqual(await tables(pass), ['2', '3']);
+  assert.equal((await kitchen('/api/kds/summary')).data.total, 2, 'the summary does not count it either');
+  // nothing was changed: the portion is still open in the data and in the reports
+  assert.equal((await s.db.query(`SELECT status FROM units WHERE transaction_id = $1`, [await tx(old)])).rows[0].status, 'new');
+});
