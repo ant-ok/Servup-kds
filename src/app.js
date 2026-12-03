@@ -9,7 +9,9 @@ import {
   requireAdmin, requireDevice, requirePlatform, requirePartner, partnerLogin, PARTNER_CODE, signSession, setSessionCookie, platformLogin, verifyPassword,
   hashPassword, pinAttemptAllowed, pinFailed, pinLookup, newToken, hmac, oauthState, checkOauthState,
   newPairCode, pairAttemptAllowed, pairFailed, loginAllowed, loginFailed, adminSession, manageAllowed, manageHit, pairFailuresLastHour,
+  adminAccountOf, deviceByToken,
 } from './auth.js';
+import { recordError, listErrors, resolveError } from './errors.js';
 import { orderStatus, findCheck } from './pos.js';
 import { POS_KINDS } from './pos/index.js';
 import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
@@ -20,7 +22,7 @@ import { createAccount, DEFAULT_SETTINGS, STATION_DISPLAY, cleanStationDisplay, 
 import QRCode from 'qrcode';
 import { stationResolver } from './sync/reconcile.js';
 import { venueTimeZone, venueCurrency, logEvent } from './sync/engine.js';
-import { savePlatformSettings, describePlatformSettings } from './platformSettings.js';
+import { savePlatformSettings, describePlatformSettings, newPlatformTelegramCode } from './platformSettings.js';
 import { uploadBundle } from '../pos-app/upload.mjs';
 import { verifyWebhook, classifyWebhook, webhookData } from './poster/webhook.js';
 import { exchangeOAuthCode, exchangeManageCode } from './poster/client.js';
@@ -32,7 +34,7 @@ const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 
 // compare it on every board refresh and reload themselves after a deploy.
 const CLIENT_VERSION = (() => {
   const h = crypto.createHash('sha1');
-  for (const f of ['kds/index.html', 'kds/kds.js', 'kds/kds.css', 'sw.js']) {
+  for (const f of ['kds/index.html', 'kds/kds.js', 'kds/kds.css', 'sw.js', 'err.js']) {
     try { h.update(fs.readFileSync(path.join(publicDir, f))); } catch { /* missing in tests */ }
   }
   return h.digest('hex').slice(0, 12);
@@ -69,7 +71,31 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.method === 'OPTIONS') return res.status(204).end();
     next();
   };
-  app.use(['/api/kds', '/api/pos', '/api/pair', '/health'], cors);
+  app.use(['/api/kds', '/api/pos', '/api/pair', '/health', '/api/client-errors'], cors);
+
+  // Errors from the browser: every page (screens, admin, platform, register app)
+  // posts what broke. The venue is known from the screen's token or the admin
+  // cookie; anyone else is still recorded, without a venue. 30 a minute per address.
+  const clientErrHits = new Map();
+  app.post('/api/client-errors', async (req, res) => {
+    res.status(204).end();
+    const ip = req.ip ?? '';
+    const now = Date.now();
+    const hits = (clientErrHits.get(ip) ?? []).filter((t) => now - t < 60000);
+    if (hits.length >= 30) return;
+    hits.push(now); clientErrHits.set(ip, hits);
+    if (clientErrHits.size > 5000) clientErrHits.clear();
+    const b = req.body ?? {};
+    const token = req.get('x-device-token') || (typeof b.token === 'string' ? b.token : null);
+    const device = token ? await deviceByToken(token).catch(() => null) : null;
+    const admin = device ? null : await adminAccountOf(req).catch(() => null);
+    const str = (v, n) => (v == null ? null : String(v).slice(0, n));
+    await recordError({
+      source: str(b.source, 20), accountId: device?.account_id ?? admin?.id ?? null,
+      message: str(b.message, 1000), stack: str(b.stack, 4000),
+      context: { page: str(b.page, 200), where: str(b.where, 200), device: device?.name ?? null, version: str(b.version, 40), agent: str(req.get('user-agent'), 200) },
+    });
+  });
   // Cookie-authenticated areas: a write must be a JSON request. Browsers let
   // another site send forms and text/plain, never application/json, without CORS.
   app.use(['/api/admin', '/api/platform'], (req, res, next) => {
@@ -1439,6 +1465,13 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
   // Poster application keys: entered here once, used by OAuth and webhooks.
   platform.get('/settings', (req, res) => res.json(describePlatformSettings()));
+  // The error journal and the platform's own Telegram chat.
+  platform.get('/errors', async (req, res) => res.json(await listErrors({ resolved: req.query.resolved === '1' })));
+  platform.post('/errors/:id/resolve', async (req, res) => res.json({ ok: await resolveError(idOf(req.params.id)) }));
+  platform.post('/telegram/code', async (req, res) => {
+    if (!telegram) throw new ActionError('Бот Telegram не настроен на сервере (TELEGRAM_BOT_TOKEN)', 400);
+    res.json({ ...(await newPlatformTelegramCode()), bot: telegram.username ?? null });
+  });
   platform.put('/settings', async (req, res) => {
     const b = req.body ?? {};
     if (b.poster_app_id !== undefined && String(b.poster_app_id).trim() && !/^\d{1,12}$/.test(String(b.poster_app_id).trim())) {
@@ -1500,7 +1533,11 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     const status = err.status ?? 500;
-    if (status >= 500) console.error('[http]', err);
+    if (status >= 500) {
+      console.error('[http]', err);
+      recordError({ source: 'server', accountId: req.account?.id ?? req.device?.account_id ?? null, message: err.message, stack: err.stack,
+        context: { path: `${req.method} ${req.baseUrl}${req.route?.path ?? req.path}`, device: req.device?.name ?? null } });
+    }
     res.status(status).json({ error: status >= 500 && !err.expose ? 'Внутренняя ошибка сервера' : err.message });
   });
 

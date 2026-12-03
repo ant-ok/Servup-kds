@@ -3,6 +3,7 @@
 //  2. fast poll of open checks every few seconds: the safety net;
 //  3. full poll of today's checks every minute: catches closes and removals.
 // All paths feed the same idempotent reconcile, so overlap is harmless.
+import { recordError } from '../errors.js';
 import { EventEmitter } from 'node:events';
 import { config } from '../config.js';
 import { query, tx, getSettings } from '../db.js';
@@ -29,6 +30,7 @@ export function logEvent(accountId, level, source, message) {
   const now = Date.now();
   if (now - (recent.get(key) ?? 0) < 60000) return;
   recent.set(key, now);
+  if (level === 'error') recordError({ source: 'sync', accountId, message: `${source}: ${message}` });
   if (recent.size > 500) for (const [k, t] of recent) if (now - t > 60000) recent.delete(k);
   query('INSERT INTO sync_log (account_id, level, source, message) VALUES ($1, $2, $3, $4)',
     [accountId, level, String(source).slice(0, 80), String(message).slice(0, 1000)]).catch(() => {});

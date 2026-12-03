@@ -89,6 +89,7 @@ async function load() {
     };
   });
   loadLog().catch(() => {});
+  loadErrors().catch(() => {});
   loadSettings().catch(() => {});
   loadPartners().catch(() => {});
   loadFeedback().catch(() => {});
@@ -134,6 +135,33 @@ async function loadFeedback() {
 }
 $('fbNew').onclick = () => { fbOnlyNew = true; loadFeedback(); };
 $('fbAll').onclick = () => { fbOnlyNew = false; loadFeedback(); };
+// The error journal: one row per kind of error, open ones first.
+let errAll = false;
+const SRC = { server: 'сервер', sync: 'связь с Poster', screen: 'экран', admin: 'админка', platform: 'платформа', partner: 'кабинет партнёра', pickup: 'ТВ выдачи', pos: 'касса', site: 'сайт', downloads: 'загрузки' };
+async function loadErrors() {
+  const rows = await api(`/errors${errAll ? '?resolved=1' : ''}`);
+  const open = rows.filter((r) => !r.resolved_at).length;
+  $('errTitle').textContent = errAll ? `все · открытых ${open}` : `открытых ${open}`;
+  $('errors').innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>Последний раз</th><th>Сколько</th><th>Где</th><th>Заведение</th><th>Ошибка</th><th></th></tr></thead><tbody>
+    ${rows.map((r) => {
+      const c = r.context ?? {};
+      const where = [c.page || c.path, c.where, c.device ? `экран «${c.device}»` : null, c.version ? `версия ${c.version}` : null].filter(Boolean).map(esc).join(' · ');
+      return `<tr class="${r.resolved_at ? '' : 'warn'}"><td>${dt(r.last_at)}<br><small class="muted">с ${dt(r.first_at)}</small></td><td><b>${r.count}</b></td>
+        <td>${esc(SRC[r.source] ?? r.source)}</td><td>${esc(r.venue ?? '—')}</td>
+        <td class="err" style="white-space:normal;word-break:break-word;max-width:560px">${esc(r.message)}${where ? `<br><small class="muted">${where}</small>` : ''}${r.stack || c.agent ? `<details><summary class="muted">подробно</summary><pre style="white-space:pre-wrap;font-size:11px">${esc([r.stack, c.agent].filter(Boolean).join('\n\n'))}</pre></details>` : ''}</td>
+        <td>${r.resolved_at ? '<span class="pill ok">решено</span>' : `<button class="light small" data-errok="${r.id}">Решено</button>`}</td></tr>`;
+    }).join('')}</tbody></table></div>` : '<p class="muted">Ошибок нет.</p>';
+  document.querySelectorAll('[data-errok]').forEach((b) => { b.onclick = async () => { await api(`/errors/${b.dataset.errok}/resolve`, { method: 'POST' }); loadErrors(); }; });
+}
+$('errOpen').onclick = () => { errAll = false; loadErrors(); };
+$('errAll').onclick = () => { errAll = true; loadErrors(); };
+$('tgLink').onclick = async () => {
+  try {
+    const r = await api('/telegram/code', { method: 'POST' });
+    $('tgCode').innerHTML = `<p>Откройте ${r.bot ? `бота <a href="https://t.me/${esc(r.bot)}" target="_blank" rel="noopener">@${esc(r.bot)}</a>` : 'бота KDS'} в Telegram и отправьте ему код <b style="font-size:20px;letter-spacing:2px">${esc(r.code)}</b>. Код действует 15 минут. Можно добавить бота в группу и отправить код там.</p>`;
+  } catch (err) { toast(err.message); }
+};
+
 async function loadLog() {
   const rows = await api(`/accounts/${logFor}/log`);
   $('log').innerHTML = rows.length ? `<div class="table-wrap"><table><thead><tr><th>Когда</th><th>Заведение</th><th>Где</th><th>Что</th></tr></thead><tbody>
@@ -146,6 +174,8 @@ async function loadSettings() {
   $('appSecret').placeholder = st.poster_app_secret_set ? 'Application Secret (сохранён; введите, чтобы заменить)' : 'Application Secret';
   $('oauthState').innerHTML = st.oauth_enabled ? '<span class="pill ok">подключение через Poster включено</span>' : '<span class="pill bad">ключи не заданы</span>';
   $('posAppState').textContent = st.pos_app_uploaded_at ? `Последняя загрузка: ${dt(st.pos_app_uploaded_at)}.` : 'Ещё не загружалось.';
+  $('tgState').innerHTML = st.telegram_linked ? '<span class="pill ok">Telegram платформы подключён</span>' : st.telegram_bot ? '<span class="pill bad">Telegram платформы не подключён</span>' : '<span class="pill bad">бот не настроен</span>';
+  $('tgLink').textContent = st.telegram_linked ? 'Подключить другой чат' : 'Подключить Telegram';
   const names = { redirect: 'oAuth → redirect_url', connect: 'Страница подключения', manage: 'Manage-платформа', webhook: 'URL для вебхуков' };
   $('urls').innerHTML = Object.entries(st.urls).map(([k, u]) => `<tr><td class="muted">${names[k]}</td><td><code>${esc(u)}</code></td></tr>`).join('');
 }
