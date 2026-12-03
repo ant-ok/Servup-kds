@@ -4,6 +4,7 @@ import { createAccount } from './accounts.js';
 import { EngineManager } from './sync/engine.js';
 import { createTelegram, startBotPolling, AlertMonitor } from './alerts.js';
 import { createRuntime } from './runtime.js';
+import { recordError, setErrorAlerts, pruneErrors } from './errors.js';
 
 if (process.env.ALLOW_INSECURE_DEV !== '1' && (config.appSecret === 'change-me-please' || config.appSecret.length < 24 || config.platformPassword === 'platform' || config.platformPassword.length < 8)) {
   console.error('[kds] Задайте APP_SECRET и PLATFORM_PASSWORD в .env перед запуском');
@@ -13,9 +14,14 @@ if (process.env.ALLOW_INSECURE_DEV !== '1' && (config.appSecret === 'change-me-p
 // Last-resort guards. A stray rejected promise is logged; an uncaught
 // exception leaves the process in an unknown state, so it exits and Docker
 // restarts it (restart: always) within seconds.
-process.on('unhandledRejection', (err) => console.error('[kds] unhandled rejection:', err));
-process.on('uncaughtException', (err) => {
+// Both also go to the error journal; the crash waits up to two seconds for it.
+process.on('unhandledRejection', (err) => {
+  console.error('[kds] unhandled rejection:', err);
+  recordError({ source: 'server', message: `unhandled rejection: ${err?.message ?? err}`, stack: err?.stack });
+});
+process.on('uncaughtException', async (err) => {
   console.error('[kds] uncaught exception, restarting:', err);
+  await Promise.race([recordError({ source: 'server', message: `crash: ${err?.message ?? err}`, stack: err?.stack }), new Promise((r) => setTimeout(r, 2000))]);
   process.exit(1);
 });
 
@@ -55,8 +61,12 @@ if (telegram) {
   telegram.getMe().then((me) => { telegram.username = me.username; }).catch((err) => console.error('[telegram]', err.message));
   startBotPolling(telegram, { onError: (err) => console.error('[telegram]', err.message) });
   const monitor = new AlertMonitor({ engines, send: telegram.send });
+  // new errors go to the platform chat once it is linked on the platform page
+  setErrorAlerts((text) => (config.telegram.platformChatId ? telegram.send(config.telegram.platformChatId, text) : Promise.resolve()));
   setInterval(() => monitor.check().catch((err) => console.error('[alerts]', err.message)), 60000);
 }
+
+setInterval(() => pruneErrors().catch((err) => console.error('[errors] prune:', err.message)), 3600e3);
 
 const runtime = createRuntime({ engines, telegram });
 runtime.server.listen(config.port, async () => {

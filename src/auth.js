@@ -61,12 +61,17 @@ export function setSessionCookie(res, kind, value, maxAgeSec = TTL / 1000) {
   res.append('Set-Cookie', `${COOKIE[kind]}=${value}; HttpOnly; ${cookieAttrs()}; Path=/; Max-Age=${maxAgeSec}`);
 }
 
-export async function requireAdmin(req, res, next) {
+// The venue of a signed-in admin, or null: for middleware and for the error journal.
+export async function adminAccountOf(req) {
   const s = parseSession(req, 'admin');
-  if (s && /^\d{1,15}$/.test(s.subject)) {
-    const acc = (await query('SELECT id, name, poster_account, active, admin_password FROM accounts WHERE id = $1', [Number(s.subject)])).rows[0];
-    if (acc?.active && sessionValid(s, 'admin', adminSalt(acc))) { req.account = { id: acc.id, name: acc.name, poster_account: acc.poster_account, active: acc.active }; return next(); }
-  }
+  if (!s || !/^\d{1,15}$/.test(s.subject)) return null;
+  const acc = (await query('SELECT id, name, poster_account, active, admin_password FROM accounts WHERE id = $1', [Number(s.subject)])).rows[0];
+  return acc?.active && sessionValid(s, 'admin', adminSalt(acc)) ? { id: acc.id, name: acc.name, poster_account: acc.poster_account, active: acc.active } : null;
+}
+
+export async function requireAdmin(req, res, next) {
+  const acc = await adminAccountOf(req);
+  if (acc) { req.account = acc; return next(); }
   res.status(401).json({ error: 'Требуется вход администратора' });
 }
 
