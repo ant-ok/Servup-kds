@@ -55,14 +55,14 @@ if (config.poster.bootstrapToken) {
 
 const engines = new EngineManager();
 
-// Telegram alerts, when a bot token is configured.
-const telegram = createTelegram();
-if (telegram) {
-  telegram.getMe().then((me) => { telegram.username = me.username; }).catch((err) => console.error('[telegram]', err.message));
+// Telegram alerts. The bot token comes from .env or from the platform page and is
+// read on every call, so the bot starts as soon as a token is entered.
+const telegram = createTelegram({ token: () => config.telegram.botToken });
+{
   startBotPolling(telegram, { onError: (err) => console.error('[telegram]', err.message) });
   const monitor = new AlertMonitor({ engines, send: telegram.send });
   // new errors go to the platform chat once it is linked on the platform page
-  setErrorAlerts((text) => (config.telegram.platformChatId ? telegram.send(config.telegram.platformChatId, text) : Promise.resolve()));
+  setErrorAlerts((text) => (config.telegram.platformChatId && telegram.enabled() ? telegram.send(config.telegram.platformChatId, text) : Promise.resolve()));
   setInterval(() => monitor.check().catch((err) => console.error('[alerts]', err.message)), 60000);
 }
 

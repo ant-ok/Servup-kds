@@ -80,3 +80,12 @@ test('every page loads the error collector', async () => {
   }
   assert.equal((await s.client()('/err.js', { raw: true })).status, 200);
 });
+
+test('the bot token is entered on the platform page: a wrong one is refused, the page never sees it back', async () => {
+  const p = await s.platform();
+  assert.equal((await p('/api/platform/settings', { method: 'PUT', body: { telegram_bot_token: 'hello' } })).status, 400);
+  const st = (await p('/api/platform/settings')).data;
+  assert.equal(st.telegram_bot, false);
+  assert.equal(JSON.stringify(st).includes('token'), false, 'no token in the answer');
+  assert.equal((await p('/api/platform/telegram/code', { method: 'POST' })).status, 400, 'no code without a bot');
+});

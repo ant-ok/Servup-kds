@@ -5,9 +5,9 @@ import crypto from 'node:crypto';
 import { config } from './config.js';
 import { query } from './db.js';
 
-const KEYS = { poster_app_id: ['poster', 'appId'], poster_app_secret: ['poster', 'appSecret'], telegram_platform_chat_id: ['telegram', 'platformChatId'] };
+const KEYS = { poster_app_id: ['poster', 'appId'], poster_app_secret: ['poster', 'appSecret'], telegram_platform_chat_id: ['telegram', 'platformChatId'], telegram_bot_token: ['telegram', 'botToken'] };
 export const stamp = {}; // pos_app_uploaded_at and the like: plain values, not config
-const fromEnv = { poster_app_id: config.poster.appId, poster_app_secret: config.poster.appSecret, telegram_platform_chat_id: config.telegram.platformChatId };
+const fromEnv = { poster_app_id: config.poster.appId, poster_app_secret: config.poster.appSecret, telegram_platform_chat_id: config.telegram.platformChatId, telegram_bot_token: config.telegram.botToken };
 
 export async function loadPlatformSettings() {
   const { rows } = await query('SELECT key, value FROM platform_settings');

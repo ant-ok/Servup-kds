@@ -153,6 +153,13 @@ async function loadErrors() {
     }).join('')}</tbody></table></div>` : '<p class="muted">Ошибок нет.</p>';
   document.querySelectorAll('[data-errok]').forEach((b) => { b.onclick = async () => { await api(`/errors/${b.dataset.errok}/resolve`, { method: 'POST' }); loadErrors(); }; });
 }
+$('tgBot').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await api('/settings', { method: 'PUT', body: { telegram_bot_token: $('tgToken').value } });
+    $('tgToken').value = ''; toast('Бот подключён. Теперь нажмите «Подключить Telegram».'); loadSettings();
+  } catch (err) { toast(err.message); }
+};
 $('errOpen').onclick = () => { errAll = false; loadErrors(); };
 $('errAll').onclick = () => { errAll = true; loadErrors(); };
 $('tgLink').onclick = async () => {
@@ -176,6 +183,8 @@ async function loadSettings() {
   $('posAppState').textContent = st.pos_app_uploaded_at ? `Последняя загрузка: ${dt(st.pos_app_uploaded_at)}.` : 'Ещё не загружалось.';
   $('tgState').innerHTML = st.telegram_linked ? '<span class="pill ok">Telegram платформы подключён</span>' : st.telegram_bot ? '<span class="pill bad">Telegram платформы не подключён</span>' : '<span class="pill bad">бот не настроен</span>';
   $('tgLink').textContent = st.telegram_linked ? 'Подключить другой чат' : 'Подключить Telegram';
+  $('tgLink').classList.toggle('hidden', !st.telegram_bot);
+  $('tgBot').classList.toggle('hidden', !!st.telegram_bot);
   const names = { redirect: 'oAuth → redirect_url', connect: 'Страница подключения', manage: 'Manage-платформа', webhook: 'URL для вебхуков' };
   $('urls').innerHTML = Object.entries(st.urls).map(([k, u]) => `<tr><td class="muted">${names[k]}</td><td><code>${esc(u)}</code></td></tr>`).join('');
 }
