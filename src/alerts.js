@@ -6,10 +6,14 @@ import crypto from 'node:crypto';
 import { config } from './config.js';
 import { query } from './db.js';
 
+// token may be a function: the live client reads the bot token from the platform
+// settings on every call, so a token entered on the platform page works at once.
 export function createTelegram({ token = config.telegram.botToken, apiUrl = config.telegram.apiUrl } = {}) {
-  if (!token) return null;
+  const tok = () => (typeof token === 'function' ? token() : token);
+  if (typeof token !== 'function' && !token) return null;
   const call = async (method, body, timeoutMs = 15000) => {
-    const res = await fetch(`${apiUrl}/bot${token}/${method}`, {
+    if (!tok()) throw new Error('Telegram bot token is not set');
+    const res = await fetch(`${apiUrl}/bot${tok()}/${method}`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -18,6 +22,7 @@ export function createTelegram({ token = config.telegram.botToken, apiUrl = conf
     return data.result;
   };
   return {
+    enabled: () => !!tok(),
     send: (chatId, text) => call('sendMessage', { chat_id: chatId, text, disable_web_page_preview: true }),
     getMe: () => call('getMe', {}),
     getUpdates: (offset) => call('getUpdates', { offset, timeout: 25, allowed_updates: ['message'] }, 35000),
@@ -65,7 +70,10 @@ export function startBotPolling(tg, { onError = console.error } = {}) {
   let stopped = false;
   (async () => {
     while (!stopped) {
+      // no token yet: wait for one to be entered on the platform page
+      if (tg.enabled && !tg.enabled()) { await new Promise((r) => setTimeout(r, 15000)); continue; }
       try {
+        if (!tg.username && tg.getMe) tg.username = (await tg.getMe().catch(() => ({}))).username ?? null;
         for (const u of await tg.getUpdates(offset)) {
           offset = u.update_id + 1;
           if (u.message) await handleBotMessage(u.message, tg.send).catch(onError);

@@ -40,6 +40,8 @@
         <p class="muted">Всё, что сломалось: сервер, связь с Poster, экраны кухни, админка, кассовое приложение. Одинаковые ошибки собраны в одну строку со счётчиком. Новая ошибка или вернувшаяся после «Решено» приходит в Telegram платформы.</p>
         <div class="toolbar"><button class="light small" id="errOpen">Открытые</button><button class="light small" id="errAll">Все</button>
           <span style="margin-left:auto" id="tgState"></span><button class="light small" id="tgLink">Подключить Telegram</button></div>
+        <form id="tgBot" class="toolbar hidden"><span class="muted">Бот для оповещений: создайте его в Telegram у @BotFather (команда /newbot) и вставьте токен сюда.</span>
+          <input id="tgToken" type="password" autocomplete="off" placeholder="Токен бота, например 123456789:AAE…" style="min-width:320px"><button class="light small">Сохранить токен</button></form>
         <div id="tgCode"></div>
         <div id="errors"></div></section>
       <section class="card"><h2>Журнал связи с Poster <span class="muted" id="logTitle">по всем заведениям</span></h2>

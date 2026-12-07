@@ -1505,7 +1505,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   platform.get('/errors', async (req, res) => res.json(await listErrors({ resolved: req.query.resolved === '1' })));
   platform.post('/errors/:id/resolve', async (req, res) => res.json({ ok: await resolveError(idOf(req.params.id)) }));
   platform.post('/telegram/code', async (req, res) => {
-    if (!telegram) throw new ActionError('Бот Telegram не настроен на сервере (TELEGRAM_BOT_TOKEN)', 400);
+    if (!telegram || !config.telegram.botToken) throw new ActionError('Сначала введите токен бота Telegram', 400);
     res.json({ ...(await newPlatformTelegramCode()), bot: telegram.username ?? null });
   });
   platform.put('/settings', async (req, res) => {
@@ -1514,6 +1514,15 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
       throw new ActionError('Application Id — это число из аккаунта разработчика Poster', 400);
     }
     await savePlatformSettings({ poster_app_id: b.poster_app_id, poster_app_secret: b.poster_app_secret });
+    // the bot token is checked with Telegram before it is kept; the page never sees it again
+    if (typeof b.telegram_bot_token === 'string' && b.telegram_bot_token.trim()) {
+      const token = b.telegram_bot_token.trim();
+      if (!/^\d{5,15}:[A-Za-z0-9_-]{30,}$/.test(token)) throw new ActionError('Это не похоже на токен бота: он выглядит как 123456789:AAE…', 400);
+      const me = await fetch(`${config.telegram.apiUrl}/bot${token}/getMe`, { signal: AbortSignal.timeout(10000) }).then((r) => r.json()).catch(() => null);
+      if (!me?.ok) throw new ActionError('Telegram не принял токен. Скопируйте его из @BotFather целиком.', 400);
+      await savePlatformSettings({ telegram_bot_token: token });
+      if (telegram) telegram.username = me.result?.username ?? null;
+    }
     res.json(describePlatformSettings());
   });
   // Build the register app with this server's address and hand it to Poster.
