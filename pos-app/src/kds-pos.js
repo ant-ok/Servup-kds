@@ -91,6 +91,23 @@
       });
     }).then(function (data) { if (timer) clearTimeout(timer); return data; }, function (err) { if (timer) clearTimeout(timer); throw err; });
   }
+  // Errors of this app go to the KDS error journal. Lost network and HTTP answers
+  // are not bugs and stay quiet; the same message is sent once, twenty at most.
+  var reported = {}; var reportedN = 0;
+  function report(err, where) {
+    try {
+      var msg = String((err && err.message) || err || '').slice(0, 500);
+      if (!msg || reported[msg] || reportedN >= 20 || !kdsUrl()) return;
+      if (err && (err.status || err.name === 'AbortError' || /Failed to fetch|NetworkError|Load failed|aborted/i.test(msg))) return;
+      reported[msg] = true; reportedN++;
+      fetch(kdsUrl() + '/api/client-errors', { method: 'POST', headers: { 'content-type': 'application/json', 'x-device-token': conn.token || '' },
+        body: JSON.stringify({ source: 'pos', message: msg, stack: err && err.stack ? String(err.stack).slice(0, 3000) : null, where: where || null,
+          page: 'Poster ' + ((P.settings && P.settings.accountUrl) || '') + ' / касса ' + ((P.settings && P.settings.spotTabletId) || '') }) })['catch'](function () {});
+    } catch (e) { /* the reporter must not throw */ }
+  }
+  window.__kdsPosReport = report;
+  function guard(fn, where) { return function () { try { return fn.apply(this, arguments); } catch (e) { report(e, where); } }; }
+  var quiet = function (where) { return function (err) { report(err, where); }; };
   // ES5 webviews: no Object.assign.
   function extend(target, src) { for (var k in src) if (Object.prototype.hasOwnProperty.call(src, k)) target[k] = src[k]; return target; }
 
@@ -151,7 +168,7 @@
   var timer = null;
   var gen = 0; // bumps on every open/close so a late promise never starts a stale poll
   function stop() { gen++; if (timer) { clearInterval(timer); timer = null; } }
-  P.on('afterPopupClosed', stop);
+  P.on('afterPopupClosed', guard(stop, 'afterPopupClosed'));
 
   // ---- pairing -------------------------------------------------------------------------
   function showPairing(then) {
@@ -264,7 +281,7 @@
       var order = res && res.order;
       var hints = orderHints(order);
       // Nudge the server: re-read this check from Poster right now.
-      if (hints.ids.length) request('POST', '/api/pos/event', { type: 'opened', ids: hints.ids }).catch(function () {});
+      if (hints.ids.length) request('POST', '/api/pos/event', { type: 'opened', ids: hints.ids }).catch(quiet('push opened'));
       var refresh = function () {
         var q = '?ids=' + encodeURIComponent(hints.ids.join(',')) + (hints.table ? '&table=' + encodeURIComponent(hints.table) : '')
           + (settings.spotTabletId != null ? '&tablet=' + encodeURIComponent(settings.spotTabletId) : '');
@@ -416,12 +433,12 @@
   // ---- wiring ---------------------------------------------------------------------------------
   P.interface.showApplicationIconAt({ order: t('iconOrder'), functions: t('iconFunctions') });
 
-  P.on('applicationIconClicked', function (data) {
+  P.on('applicationIconClicked', guard(function (data) {
     var place = data && data.place;
     var open = place === 'order' ? showOrderStatus : showBoard;
     if (!conn.token || !kdsUrl()) return showPairing(open);
     open();
-  });
+  }, 'applicationIconClicked'));
 
   // "Table 5 is ready": every portion of an order marked ready on the screens
   // becomes a Poster notification on this register, addressed to the waiter.
@@ -447,12 +464,16 @@
       readySince = new Date(serverNow - OVERLAP_MS).toISOString();
       // forget keys older than an hour: the feed never goes back that far
       for (var k in notified) if (serverNow - notified[k] > 3600000) delete notified[k];
+      var shown = [];
       (r.events || []).forEach(function (ev) {
         var key = ev.ticket_id + '@' + ev.ready_at;
         if (notified[key]) return;
         notified[key] = serverNow;
         show({ title: t('isReady', { what: whatOf(ev) }), message: t('allReadyMsg') + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') }, ev);
+        shown.push(ev.ticket_id);
       });
+      // tell the server which notices this register showed
+      if (shown.length) request('POST', '/api/pos/notified', { ticket_ids: shown }).catch(quiet('notified'));
       // the kitchen's answers: a delay, an item that ran out, a question for the guest
       (r.messages || []).forEach(function (m) {
         if (notifiedMsg[m.id]) return;
@@ -470,7 +491,7 @@
       });
       stopList = r.stop || [];
       renderStopBanner();
-    }).catch(function () {});
+    }).catch(quiet('ready-events'));
   }
   // "Out today" at the top of our windows, with a button to put an item back on sale.
   function renderStopBanner() {
@@ -489,7 +510,7 @@
       };
     });
   }
-  setInterval(pollReady, window.__kdsPollMs || 10000);
+  setInterval(guard(pollReady, 'pollReady'), window.__kdsPollMs || 10000);
 
   // Every change to an open order on this register goes straight to the server:
   // the screens see a new line within a second, the polling is only a backstop.
@@ -501,18 +522,18 @@
     clearTimeout(pendingPush[key]);
     pendingPush[key] = setTimeout(function () {
       delete pendingPush[key];
-      request('POST', '/api/pos/event', { type: 'changed', ids: hints.ids, table: hints.table }).catch(function () {});
+      request('POST', '/api/pos/event', { type: 'changed', ids: hints.ids, table: hints.table }).catch(quiet('push changed'));
     }, 1000);
   }
-  P.on('orderOpen', pushOrder);
-  P.on('orderProductChange', pushOrder);
+  P.on('orderOpen', guard(pushOrder, 'orderOpen'));
+  P.on('orderProductChange', guard(pushOrder, 'orderProductChange'));
 
   // A closed check is the moment an order must reach the bar in quick service.
-  P.on('afterOrderClose', function (data) {
+  P.on('afterOrderClose', guard(function (data) {
     if (!conn.token) return;
     var hints = orderHints(data && (data.order || data));
-    request('POST', '/api/pos/event', { type: 'closed', ids: hints.ids }).catch(function () {});
-  });
+    request('POST', '/api/pos/event', { type: 'closed', ids: hints.ids }).catch(quiet('push closed'));
+  }, 'afterOrderClose'));
 
   window.__kdsPos = { version: 2, connection: function () { return conn; }, showScreens: showScreens }; // for support and tests
 }());

@@ -1,6 +1,7 @@
 // Alerts to Telegram: the problem reaches the owner (and the platform) before
 // a guest complains. Each condition alerts once when it starts and once when
 // it clears; nothing repeats while it lasts.
+import { linkPlatformTelegram } from './platformSettings.js';
 import crypto from 'node:crypto';
 import { config } from './config.js';
 import { query } from './db.js';
@@ -42,6 +43,11 @@ export async function handleBotMessage(msg, send) {
     return;
   }
   const code = text.match(/(\d{6})/)?.[1];
+  // the platform owner's chat comes first: its code lives on the platform page
+  if (code && await linkPlatformTelegram(code, chatId)) {
+    await send(chatId, '✅ Чат платформы подключён. Сюда придут сбои всех заведений и новые ошибки.');
+    return;
+  }
   if (!code) {
     await send(chatId, 'Чтобы подключить уведомления, отправьте код из админки KDS (Настройки → Telegram).');
     return;
@@ -77,13 +83,16 @@ export function startBotPolling(tg, { onError = console.error } = {}) {
 // A venue is "working" if it had orders in the last 30 minutes: a screen that's
 // off at 4 a.m. after closing is not an incident.
 export class AlertMonitor {
-  constructor({ engines, send, platformChatId = config.telegram.platformChatId, limits = config.alerts }) {
+  constructor({ engines, send, platformChatId = null, limits = config.alerts }) {
     this.engines = engines;
     this.send = send;
-    this.platformChatId = platformChatId;
+    this.fixedPlatformChatId = platformChatId; // tests pass one; otherwise the live setting
+
     this.limits = limits;
     this.active = new Map(); // key -> true while firing
   }
+
+  get platformChatId() { return this.fixedPlatformChatId || config.telegram.platformChatId; }
 
   async notify(acc, text) {
     const targets = [acc.telegram_chat_id, this.platformChatId && `${this.platformChatId}`].filter(Boolean);

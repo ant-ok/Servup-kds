@@ -243,7 +243,7 @@ const CLIENT_NAME = `NULLIF(trim(concat_ws(' ', t.raw->>'client_firstname', t.ra
 
 const TICKET_FIELDS = `tk.id, tk.round, tk.created_at, tk.served_at, tk.served_by, sb.name AS served_by_name,
   t.poster_transaction_id AS transaction_id, t.id AS tx_id, t.table_name, t.hall_name, t.waiter_name, t.guests, t.comment,
-  t.status AS check_status, t.tablet_id, t.rush, t.rush_by, t.due_at,
+  t.status AS check_status, t.tablet_id, t.rush, t.rush_by, t.due_at, tk.notified_at,
   (SELECT jsonb_build_object('kind', m.kind, 'minutes', m.minutes, 'product', m.product_name, 'at', m.at) FROM kitchen_messages m
      WHERE m.ticket_id = tk.id AND m.at > now() - interval '2 hours' ORDER BY m.at DESC LIMIT 1) AS last_message,
   CASE WHEN t.raw->>'service_mode' ~ '^[0-9]+$' THEN (t.raw->>'service_mode')::int END AS service_mode, ${CLIENT_NAME}`;
