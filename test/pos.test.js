@@ -472,6 +472,27 @@ test('register notices: none lost to a late commit, an order finished again is a
   } finally { await br.close(); }
 });
 
+test('pairing from «Функции» opens the board in a full-size window, not inside the small pairing one (estoniademo, 7 Dec)', { skip: !chromium }, async () => {
+  const br = await chromium.launch();
+  try {
+    const v = await s.venue();
+    const d = await posDevice(v);
+    const page = await br.newPage({ viewport: { width: 1366, height: 768 } });
+    await page.route(`${s.base}/pos-harness`, (route) => route.fulfill({ contentType: 'text/html', body: harness(buildBundle(s.base)) }));
+    await page.goto(`${s.base}/pos-harness`);
+    await page.evaluate(() => window.__fire('applicationIconClicked', { place: 'functions' }));
+    await page.waitForSelector('#kdsp-code');
+    assert.equal((await page.evaluate(() => window.__calls.popups.at(-1))).width, 420);
+    await page.fill('#kdsp-code', d.pair_code);
+    await page.click('#kdsp-pair button');
+    await page.waitForSelector('#kdsp-frame', { timeout: 8000 });
+    const calls = await page.evaluate(() => window.__calls);
+    assert.equal(calls.closed, 1, 'the small window was closed first');
+    assert.ok(calls.popups.at(-1).width >= 700, `the board window is wide: ${calls.popups.at(-1).width}`);
+    await page.close();
+  } finally { await br.close(); }
+});
+
 test('the bundle asks to pair again when its device was disconnected', { skip: !chromium }, async () => {
   const b = await chromium.launch();
   try {
