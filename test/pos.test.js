@@ -465,6 +465,9 @@ test('register notices: none lost to a late commit, an order finished again is a
     // and nothing is announced twice
     await new Promise((r) => setTimeout(r, 1500));
     assert.deepEqual(await notes(), ['Стол 6 готов', 'Стол 6 готов', 'Стол 7 готов']);
+    // the register told the server which notices it showed
+    const acked = (await s.db.query(`SELECT t.table_name, tk.notified_at IS NOT NULL AS shown, tk.notified_device FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id WHERE tk.account_id = $1 ORDER BY t.table_name`, [v.acc.id])).rows;
+    assert.deepEqual(acked.map((r) => [r.table_name, r.shown, r.notified_device]), [['6', true, d.id], ['7', true, d.id]]);
     await page.close();
   } finally { await br.close(); }
 });
@@ -531,15 +534,33 @@ test('kitchen answers the waiter: delay, out-of (stop list), ask; a ready order 
   assert.deepEqual((await pos(`/api/pos/ready-events?since=${since}`)).data.stale, []);
 });
 
-test('screen telemetry: quiet snapshots are just acknowledged, bad ones are logged for the venue', async () => {
+test('screen telemetry: a problem is logged when it starts and when it ends; idle counts per station, not per mirror screen', async () => {
   const v = await s.venue();
-  const scr = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня-1' } })).data.token);
-  assert.deepEqual((await scr('/api/kds/telemetry', { method: 'POST', body: { cards: 3, hidden: 0 } })).data, { ok: true, noted: 0 });
-  const r = (await scr('/api/kds/telemetry', { method: 'POST', body: { cards: 9, hidden: 3, hiddenSec: 120, scale: 150, viewport: '1280x800', errors: ['TypeError: x is undefined @ kds.js:10'] } })).data;
-  assert.equal(r.noted, 2);
-  // the log line is written in the background: wait for it
-  const log = await pollUntil(async () => (await s.db.query(`SELECT level, source, message FROM sync_log WHERE account_id = $1 AND source LIKE 'screen:%' ORDER BY id DESC LIMIT 1`, [v.acc.id])).rows[0]);
-  assert.equal(log.level, 'warn'); assert.equal(log.source, 'screen:Кухня-1');
-  assert.match(log.message, /3 карточек не видно уже 2 мин/); assert.match(log.message, /TypeError/);
+  const st = v.stations[0].id;
+  const one = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня-1', station_id: st } })).data.token);
+  const two = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня-2', station_id: st } })).data.token);
+  const logs = async () => (await s.db.query(`SELECT level, source, message FROM sync_log WHERE account_id = $1 AND (source LIKE 'screen:%' OR source LIKE 'station:%') ORDER BY id`, [v.acc.id])).rows;
+  assert.deepEqual((await one('/api/kds/telemetry', { method: 'POST', body: { cards: 3, hidden: 0 } })).data, { ok: true, noted: 0 });
+  const bad = { cards: 9, hidden: 3, hiddenSec: 120, scale: 150, viewport: '1280x800', errors: ['TypeError: x is undefined @ kds.js:10'] };
+  assert.equal((await one('/api/kds/telemetry', { method: 'POST', body: bad })).data.noted, 2);
+  await pollUntil(async () => (await logs()).length === 2);
+  // the same problems a minute later: nothing new in the log
+  await one('/api/kds/telemetry', { method: 'POST', body: { ...bad, hiddenSec: 180 } });
+  await new Promise((r) => setTimeout(r, 200));
+  let l = await logs();
+  assert.equal(l.length, 2);
+  assert.ok(l.every((x) => x.level === 'warn' && x.source === 'screen:Кухня-1' && /^началось/.test(x.message)));
+  assert.match(l.map((x) => x.message).join(' '), /не помещаются на экран \(шрифт 150%, экран 1280x800\)/);
+  // they go away: one line each
+  await one('/api/kds/telemetry', { method: 'POST', body: { cards: 3 } });
+  await pollUntil(async () => (await logs()).length === 4);
+  l = await logs();
+  assert.ok(l.slice(2).every((x) => x.level === 'info' && /^прошло через/.test(x.message)));
+  // overdue orders: the mirror screen nobody touches is not idle while the first one is used
+  await two('/api/kds/telemetry', { method: 'POST', body: { overdue: 4, idleSec: 3600 } });
+  await one('/api/kds/telemetry', { method: 'POST', body: { overdue: 4, idleSec: 20 } });
+  await two('/api/kds/telemetry', { method: 'POST', body: { overdue: 4, idleSec: 3660 } });
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal((await logs()).filter((x) => x.source.startsWith('station:')).length, 0, 'the station is being worked');
   assert.equal((await s.client()('/api/kds/telemetry', { method: 'POST', body: {} })).status, 401, 'devices only');
 });

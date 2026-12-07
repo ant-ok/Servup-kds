@@ -197,7 +197,16 @@ export async function reconcileTransaction(client, accountId, t, opts) {
       released = t.sentCount > (prev?.released_sent ?? 0);
     }
   }
-  const mayCreate = createUnits && !tooOld && released;
+  // A point of a chain with no screen at all (LIT Magistral) gets no portions: nobody
+  // would mark them, and they would only sit in the counts until they expire. A venue
+  // that has not connected any screen yet is not filtered, so setup works as before.
+  const spotServed = !createUnits || t.spotId == null || (await client.query(
+    `SELECT NOT EXISTS (SELECT 1 FROM devices WHERE account_id = $1 AND active AND last_seen_at IS NOT NULL)
+         OR EXISTS (SELECT 1 FROM devices d LEFT JOIN stations s ON s.id = d.station_id
+                    WHERE d.account_id = $1 AND d.active AND d.last_seen_at IS NOT NULL
+                      AND (COALESCE(d.spot_id, s.spot_id) IS NULL OR COALESCE(d.spot_id, s.spot_id) = $2)) AS served`,
+    [accountId, Number(t.spotId)])).rows[0].served;
+  const mayCreate = createUnits && !tooOld && released && spotServed;
 
   const toCreate = [];
   const toCancel = [];

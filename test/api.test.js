@@ -1037,3 +1037,24 @@ test('a card whose check was closed in Poster before today leaves the screens; a
   // nothing was changed: the portion is still open in the data and in the reports
   assert.equal((await s.db.query(`SELECT status FROM units WHERE transaction_id = $1`, [await tx(old)])).rows[0].status, 'new');
 });
+
+test('a point of a chain with no screen gets no portions; a venue with no screen connected yet is not filtered (LIT Magistral)', async () => {
+  const v = await s.venue({ preset: 'restaurant', accounting: 'off' });
+  v.fake.spots = [{ spot_id: '1', name: 'Magistral' }, { spot_id: '7', name: 'Tondiraba' }];
+  await v.engine.syncCatalog();
+  const count = async (id) => (await s.db.query('SELECT count(*)::int AS n FROM units u JOIN transactions t ON t.id = u.transaction_id WHERE t.poster_transaction_id = $1 AND t.account_id = $2', [id, v.acc.id])).rows[0].n;
+  // no screen has ever connected: both points get portions, as during setup
+  const early = v.fake.open({ table: '1', spot: 1 }); v.fake.add(early, 20, 1);
+  await v.engine.pollOpen();
+  assert.equal(await count(early), 1);
+  // a screen at Tondiraba connects
+  const d = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня', station_id: v.stations.find((x) => x.name === 'Кухня').id, spot_id: 7 } })).data;
+  await s.client({ headers: { 'x-device-token': d.token } })('/api/kds/board');
+  const magistral = v.fake.open({ table: '2', spot: 1 }); v.fake.add(magistral, 20, 1);
+  const tondiraba = v.fake.open({ table: '3', spot: 7 }); v.fake.add(tondiraba, 20, 1);
+  await v.engine.pollOpen();
+  assert.equal(await count(magistral), 0, 'the point without a screen gets nothing');
+  assert.equal(await count(tondiraba), 1);
+  // the check itself is still recorded for the reports
+  assert.equal((await s.db.query('SELECT count(*)::int AS n FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2', [magistral, v.acc.id])).rows[0].n, 1);
+});
