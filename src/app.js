@@ -443,23 +443,49 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     idleSec: Number(b?.idleSec) || 0, overdue: Number(b?.overdue) || 0, queue: Number(b?.queue) || 0, online: b?.online !== false,
     errors: (Array.isArray(b?.errors) ? b.errors : []).slice(0, 20).map((e) => String(e).slice(0, 300)),
   });
+  // Problems are tracked as states: one line in the venue's log when a problem starts
+  // and one when it ends, not one a minute while it lasts. "Nobody touched the screen"
+  // is a station's state: mirror screens nobody uses are not idle while a cook works
+  // on the first one.
+  const screenState = new Map();  // `${scope}|${kind}` -> { since, text }
+  const stationTouch = new Map(); // `${account}:${station}` -> last touch on any screen of it (ms)
+  const telemetryFrom = Date.now(); // after a restart every screen reports once before a station counts as idle
+  const transition = async (a, scope, kind, text, label) => {
+    const key = `${scope}|${kind}`;
+    const was = screenState.get(key);
+    if (text && !was) {
+      screenState.set(key, { since: Date.now(), text });
+      logEvent(a, 'warn', label, `началось: ${text}`);
+      if (telegram && config.telegram.platformChatId && Date.now() - (screenAlertAt.get(key) ?? 0) > 10 * 60000) {
+        screenAlertAt.set(key, Date.now());
+        telegram.send(config.telegram.platformChatId, `🖥 ${await venueName(a)} · ${label.replace(/^screen:/, '')}: ${text}`).catch((err) => console.error('[telemetry] telegram:', err.message));
+      }
+    } else if (!text && was) {
+      screenState.delete(key);
+      logEvent(a, 'info', label, `прошло через ${Math.max(1, Math.round((Date.now() - was.since) / 60000))} мин: ${was.text}`);
+    }
+    if (screenState.size > 5000) screenState.clear();
+  };
   kds.post('/telemetry', async (req, res) => {
     const a = req.device.account_id;
     const snap = snapshotOf(req.body);
-    const bad = [];
-    if (snap.errors.length) bad.push(`ошибки на экране: ${snap.errors.slice(0, 3).join(' | ')}`);
-    if (snap.hiddenSec >= 60) bad.push(`${snap.hidden} карточек не видно уже ${Math.round(snap.hiddenSec / 60)} мин (шрифт ${snap.scale}%, экран ${snap.viewport})`);
-    if (snap.overdue && snap.idleSec >= 300) bad.push(`просрочено ${snap.overdue}, экран не трогали ${Math.round(snap.idleSec / 60)} мин`);
-    if (snap.queue >= 5) bad.push(`не отправлено касаний: ${snap.queue}`);
-    if (bad.length) {
-      logEvent(a, 'warn', `screen:${req.device.name}`, bad.join('; '));
-      const key = `${req.device.id}`;
-      if (telegram && config.telegram.platformChatId && Date.now() - (screenAlertAt.get(key) ?? 0) > 10 * 60000) {
-        screenAlertAt.set(key, Date.now());
-        telegram.send(config.telegram.platformChatId, `🖥 ${await venueName(a)} · ${req.device.name}: ${bad.join('; ')}`).catch((err) => console.error('[telemetry] telegram:', err.message));
-      }
-    }
-    res.json({ ok: true, noted: bad.length });
+    const now = Date.now();
+    const stKey = `${a}:${req.device.station_id ?? 'all'}`;
+    stationTouch.set(stKey, Math.max(stationTouch.get(stKey) ?? 0, now - snap.idleSec * 1000));
+    const stationIdleSec = Math.round((now - stationTouch.get(stKey)) / 1000);
+    const screen = `screen:${req.device.name}`;
+    const problems = [
+      ['errors', snap.errors.length ? `ошибки на экране: ${snap.errors.slice(0, 3).join(' | ')}` : null],
+      ['hidden', snap.hiddenSec >= 60 ? `карточки не помещаются на экран (шрифт ${snap.scale}%, экран ${snap.viewport})` : null],
+      ['queue', snap.queue >= 5 ? 'касания не отправляются на сервер' : null],
+    ];
+    for (const [kind, text] of problems) await transition(a, `dev${req.device.id}`, kind, text, screen);
+    // the station: overdue orders and no screen of it touched for five minutes
+    const idle = snap.overdue && stationIdleSec >= 300 && now - telemetryFrom > 90000;
+    await transition(a, `st${stKey}`, 'idle', idle ? 'есть просроченные заказы, а экраны станции никто не трогает' : null,
+      `station:${req.device.station_id ? (await query('SELECT name FROM stations WHERE id = $1', [req.device.station_id])).rows[0]?.name ?? req.device.name : 'все станции'}`);
+    const noted = problems.filter(([, x]) => x).length + (idle ? 1 : 0);
+    res.json({ ok: true, noted });
   });
   // "Report a problem" from the tablet itself: one tap, the state of the screen rides along.
   kds.post('/report', async (req, res) => {
@@ -608,6 +634,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const spotId = req.device.spot_id ?? null;
     const feed = await kitchenFeed(req.device.account_id, { since: from, spotId });
     res.json({ events: await readyEvents(req.device.account_id, { since: from, spotId }), ...feed, now: new Date().toISOString() });
+  });
+  // The register showed "Table N ready": remember when and on which register.
+  pos.post('/notified', async (req, res) => {
+    const ids = (Array.isArray(req.body?.ticket_ids) ? req.body.ticket_ids : []).slice(0, 100).map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0);
+    const r = ids.length ? await query('UPDATE tickets SET notified_at = now(), notified_device = $3 WHERE account_id = $1 AND id = ANY($2::bigint[])', [req.device.account_id, ids, req.device.id]) : { rowCount: 0 };
+    res.json({ ok: true, noted: r.rowCount });
   });
   pos.post('/stop/:productId/clear', async (req, res) => {
     await clearStopItem(req.device.account_id, idOf(req.params.productId, 'product'), 'касса');
@@ -1352,6 +1384,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
          (SELECT count(*)::int FROM units u WHERE u.account_id = a.id AND u.created_at > now() - interval '1 day') AS portions_24h,
          (SELECT max(t.created_at) FROM tickets t WHERE t.account_id = a.id) AS last_order_at,
          (SELECT count(*)::int FROM tickets t WHERE t.account_id = a.id AND t.served_at IS NULL AND t.created_at > now() - interval '1 day') AS open_tickets,
+         (SELECT count(*)::int FROM tickets t WHERE t.account_id = a.id AND t.notified_at > now() - interval '1 day') AS notices_24h,
+         (SELECT count(*)::int FROM tickets t WHERE t.account_id = a.id AND t.created_at > now() - interval '1 day'
+            AND EXISTS (SELECT 1 FROM units u WHERE u.ticket_id = t.id AND u.status = 'ready')
+            AND NOT EXISTS (SELECT 1 FROM units u WHERE u.ticket_id = t.id AND u.status IN ('new', 'taken'))) AS ready_tickets_24h,
          (SELECT count(*)::int FROM sync_log l WHERE l.account_id = a.id AND l.level = 'error' AND l.at > now() - interval '1 day') AS errors_24h,
          (SELECT count(*)::int FROM webhook_log w WHERE w.account_id = a.id AND w.received_at > now() - interval '1 day') AS webhooks_24h,
          (SELECT count(*)::int FROM employees e WHERE e.account_id = a.id AND e.active AND e.pin_lookup IS NOT NULL) AS staff_with_pin,

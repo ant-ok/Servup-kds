@@ -464,12 +464,16 @@
       readySince = new Date(serverNow - OVERLAP_MS).toISOString();
       // forget keys older than an hour: the feed never goes back that far
       for (var k in notified) if (serverNow - notified[k] > 3600000) delete notified[k];
+      var shown = [];
       (r.events || []).forEach(function (ev) {
         var key = ev.ticket_id + '@' + ev.ready_at;
         if (notified[key]) return;
         notified[key] = serverNow;
         show({ title: t('isReady', { what: whatOf(ev) }), message: t('allReadyMsg') + (ev.waiter_name ? ' (' + ev.waiter_name + ')' : '') }, ev);
+        shown.push(ev.ticket_id);
       });
+      // tell the server which notices this register showed
+      if (shown.length) request('POST', '/api/pos/notified', { ticket_ids: shown }).catch(quiet('notified'));
       // the kitchen's answers: a delay, an item that ran out, a question for the guest
       (r.messages || []).forEach(function (m) {
         if (notifiedMsg[m.id]) return;

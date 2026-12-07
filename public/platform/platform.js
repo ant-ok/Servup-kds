@@ -52,7 +52,7 @@ async function load() {
       <td class="num">${a.errors_24h || '—'}</td>
       <td class="num">${a.devices_online} / ${a.devices}${a.devices && !a.devices_online ? ' <span class="pill bad">все офлайн</span>' : ''}<br><small class="muted">${ago(a.last_screen_at)}</small></td>
       <td>${ago(a.last_order_at)}${a.open_tickets ? `<br><small class="muted">открыто: ${a.open_tickets}</small>` : ''}</td>
-      <td class="num">${a.portions_24h}</td><td class="num">${a.webhooks_24h}</td><td class="num">${a.staff_with_pin}</td>
+      <td class="num">${a.portions_24h}<br><small class="muted" title="уведомлений «готово» показано на кассах из готовых заказов за сутки">✉ ${a.notices_24h}/${a.ready_tickets_24h}</small></td><td class="num">${a.webhooks_24h}</td><td class="num">${a.staff_with_pin}</td>
       <td>${esc(a.partner_name ?? '—')}${a.feedback_new ? ` <span class="pill bad" title="новых сообщений">✉ ${a.feedback_new}</span>` : ''}<br><button class="ghost small" data-partner="${a.id}" data-current="${a.partner_id ?? ''}">Партнёр</button></td>
       <td><button class="light small" data-check="${a.id}">Проверить</button>
           <button class="light small" data-log="${a.id}" data-name="${esc(a.name)}">Ошибки</button>
