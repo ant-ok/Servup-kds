@@ -170,6 +170,23 @@
   function stop() { gen++; if (timer) { clearInterval(timer); timer = null; } }
   P.on('afterPopupClosed', guard(stop, 'afterPopupClosed'));
 
+  // Poster resizes the frame of an open popup but not the area our app draws in: the
+  // board opened right after the 420x420 pairing window stayed a small box in a big
+  // frame (estoniademo, 7 Dec). A popup that has to grow is closed and opened anew.
+  var shownPopup = null;
+  P.on('afterPopupClosed', function () { shownPopup = null; });
+  function openPopup(opts, then) {
+    var grow = shownPopup && (opts.width > shownPopup.width + 20 || opts.height > shownPopup.height + 20);
+    var show = function () { shownPopup = opts; P.interface.popup(opts); if (then) then(); };
+    if (grow && P.interface.closePopup) {
+      try { P.interface.closePopup(); } catch (e) { /* older register */ }
+      shownPopup = null;
+      setTimeout(show, 80);
+      return;
+    }
+    show();
+  }
+
   // ---- pairing -------------------------------------------------------------------------
   function showPairing(then) {
     stop();
@@ -180,7 +197,7 @@
       + '<input id="kdsp-code" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code">'
       + '<p class="muted">' + t('kdsAddr') + '</p><input class="url" id="kdsp-url" value="' + esc(kdsUrl()) + '" placeholder="https://kds.example.com">'
       + '<p class="err" id="kdsp-err"></p><button type="submit">' + t('connect') + '</button></form>';
-    P.interface.popup({ width: 420, height: 420, title: 'KDS' });
+    openPopup({ width: 420, height: 420, title: 'KDS' });
     document.getElementById('kdsp-pair').onsubmit = function (e) {
       e.preventDefault();
       var url = document.getElementById('kdsp-url').value.trim().replace(/\/+$/, '');
@@ -274,7 +291,7 @@
   function showOrderStatus() {
     stop();
     root().innerHTML = '<div class="kdsp"><p class="muted">' + t('loading') + '</p></div>';
-    P.interface.popup({ width: 460, height: 560, title: t('readiness') });
+    openPopup({ width: 460, height: 560, title: t('readiness') });
     var myGen = gen;
     P.orders.getActive().then(function (res) {
       if (myGen !== gen) return; // the window was closed before Poster answered
@@ -318,8 +335,7 @@
     stop();
     var size = popupSize();
     root().innerHTML = '<div class="kdsp"><p class="muted">' + t('loading') + '</p></div>';
-    P.interface.popup({ width: size.width, height: size.height, title: 'KDS' });
-    activeUser().then(function (user) {
+    openPopup({ width: size.width, height: size.height, title: 'KDS' }, function () { activeUser().then(function (user) {
       var src = kdsUrl() + '/kds/?embed=1#pair=' + encodeURIComponent(conn.token)
         + (user ? '&uid=' + encodeURIComponent(user.id) + '&uname=' + encodeURIComponent(user.name) : '');
       root().innerHTML = '<div class="kdsp"><iframe id="kdsp-frame" style="height:' + (size.height - 70) + 'px" allow="autoplay"'
@@ -329,7 +345,7 @@
         + '<button class="link" id="kdsp-unpair">' + t('unpairBtn') + '</button></span></div></div>';
       wireUnpair();
       document.getElementById('kdsp-screens').onclick = showScreens;
-    });
+    }); });
   }
 
   // ---- screens of this venue: switches per workshop, a link check, a test card -------------
@@ -414,7 +430,7 @@
   function showScreens() {
     stop();
     root().innerHTML = '<div class="kdsp"><p class="muted">' + t('loading') + '</p></div>';
-    P.interface.popup({ width: 560, height: 700, title: t('screensTitle') });
+    openPopup({ width: 560, height: 700, title: t('screensTitle') });
     loadScreens().catch(function (err) {
       if (handleAuthError(err, showScreens)) return;
       root().innerHTML = '<div class="kdsp"><h2>' + t('noLink') + '</h2><p class="muted">' + esc(err.message) + '</p></div>';
