@@ -378,7 +378,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   kds.get('/summary', async (req, res) => res.json(await getSummary(req.device, engines.get(req.device.account_id))));
 
   // Archive of what this screen finished today (the strip shows only the last minute).
-  kds.get('/done', async (req, res) => res.json({ ...(await getDoneList(req.device, Number(req.query.limit) || 200)), serverTime: new Date().toISOString() }));
+  kds.get('/done', async (req, res) => res.json({ ...(await getDoneList(req.device, Number(req.query.limit) || 500, Number(req.query.day) || 0)), serverTime: new Date().toISOString() }));
 
   kds.get('/recipe/:productId', async (req, res) => {
     const r = await getRecipe(req.device.account_id, idOf(req.params.productId, 'product'), engines.get(req.device.account_id));
