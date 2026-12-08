@@ -377,21 +377,24 @@ export async function getPickupBoard(accountId) {
 // The archive of what this screen finished since the business day began: a
 // prep station lists cards whose portions here are all made, the pass lists
 // what it handed out. Newest first, capped so a busy day stays light.
-export async function getDoneList(device, limit = 200) {
+// day: 0 = this business day, 1 = yesterday … 6 (a week back): the screen's archive.
+export async function getDoneList(device, limit = 200, day = 0) {
+  const back = Math.min(6, Math.max(0, Math.floor(Number(day) || 0)));
   const s = await getSettings(device.account_id);
   const station = device.station_id
     ? (await query('SELECT id, kind, spot_id FROM stations WHERE id = $1 AND account_id = $2', [device.station_id, device.account_id])).rows[0]
     : null;
   const spotId = station?.spot_id ?? device.spot_id ?? null;
-  const dayStart = dayStartSql('$5', '$6');
+  const dayStart = `(${dayStartSql('$5', '$6')} - make_interval(days => $7))`;
+  const dayEnd = `(${dayStartSql('$5', '$6')} - make_interval(days => $7 - 1))`;
   const args = [device.account_id, station?.kind === 'expo' ? null : (station?.id ?? null), spotId, Math.min(500, Math.max(1, limit)),
-    venueTimeZone(s), Number(s.day_start_hour ?? 6)];
+    venueTimeZone(s), Number(s.day_start_hour ?? 6), back];
   const tickets = station?.kind === 'expo'
     ? (await query(
       `SELECT ${TICKET_FIELDS}, true AS done, tk.served_at AS done_at
        FROM tickets tk JOIN transactions t ON t.id = tk.transaction_id
        LEFT JOIN employees sb ON sb.id = tk.served_by
-       WHERE tk.account_id = $1 AND tk.served_at IS NOT NULL AND tk.served_at >= ${dayStart}
+       WHERE tk.account_id = $1 AND tk.served_at IS NOT NULL AND tk.served_at >= ${dayStart} AND tk.served_at < ${dayEnd}
          AND ($2::int IS NULL) AND ($3::int IS NULL OR t.spot_id = $3)
        ORDER BY tk.served_at DESC LIMIT $4`, args)).rows
     : (await query(
@@ -403,7 +406,7 @@ export async function getDoneList(device, limit = 200) {
                 count(*) FILTER (WHERE u.status = 'ready') AS ready_cnt, max(u.ready_at) AS last_ready
          FROM units u WHERE u.ticket_id = tk.id AND ($2::int IS NULL OR u.station_id = $2)) agg
          ON agg.open_cnt = 0 AND agg.ready_cnt > 0
-       WHERE tk.account_id = $1 AND tk.created_at > now() - interval '36 hours' AND agg.last_ready >= ${dayStart}
+       WHERE tk.account_id = $1 AND tk.created_at > ${dayStart} - interval '12 hours' AND agg.last_ready >= ${dayStart} AND agg.last_ready < ${dayEnd}
          AND ($3::int IS NULL OR t.spot_id = $3)
        ORDER BY agg.last_ready DESC LIMIT $4`, args)).rows;
   for (const t of tickets) t.aggregator = aggregatorOf(t, aggregatorRules(s));

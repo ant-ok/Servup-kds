@@ -760,3 +760,46 @@ test('bar with people: position after PIN, own orders go to the seller\'s column
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('the screen archive: today and yesterday, a filter by person, totals, the seller and who made each portion', async () => {
+  const v = await setupVenue();
+  const page = await openScreen(v, 'Бар');
+  await page.click('#addStaff'); await pin(page, '1111');                // Иван
+  await page.click('#addStaff'); await pin(page, '2222');                // Пётр
+  const a = v.fake.open({ table: '1', waiter: 1 }); v.fake.add(a, 10, 1);
+  const b = v.fake.open({ table: '2', waiter: 1 }); v.fake.add(b, 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2);
+  for (const [table, who] of [['Стол 1', 'Иван'], ['Стол 2', 'Пётр']]) {
+    await page.locator('.ticket', { hasText: table }).locator('.unit').click();
+    await page.click(`#pickGrid button:has-text("${who}")`);
+    await page.locator('.ticket', { hasText: table }).locator('.unit').click();
+  }
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = 'ready'`, [v.acc.id])).rows[0].n === 2);
+  // one more order, made yesterday
+  const c = v.fake.open({ table: '3', waiter: 1 }); v.fake.add(c, 12, 1); await v.engine.pollOpen();
+  await s.db.query(`UPDATE units SET status = 'ready', ready_by = (SELECT id FROM employees WHERE account_id = $1 AND name = 'Иван'), ready_at = now() - interval '1 day', created_at = now() - interval '1 day', fired_at = now() - interval '1 day'
+                    WHERE account_id = $1 AND transaction_id = (SELECT id FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2)`, [v.acc.id, c]);
+  await s.db.query(`UPDATE tickets SET created_at = now() - interval '1 day' WHERE account_id = $1 AND transaction_id = (SELECT id FROM transactions WHERE account_id = $1 AND poster_transaction_id = $2)`, [v.acc.id, c]);
+  await page.click('#doneOpen');
+  await page.waitForSelector('.done-row');
+  assert.equal(await page.locator('.done-row').count(), 2);
+  assert.match(await page.textContent('#doneSum'), /Заказов 2 · порций 2/);
+  assert.equal(await page.locator('.done-row .seller').count(), 2, 'who rang it up');
+  await page.click('#donePeople button:has-text("Пётр")');
+  assert.equal(await page.locator('.done-row').count(), 1);
+  assert.match(await page.textContent('.done-row'), /Стол 2/);
+  await page.fill('#doneSearch', 'иван'); await page.dispatchEvent('#doneSearch', 'input');
+  assert.equal(await page.locator('.done-row').count(), 0, 'Пётр and Иван together: nothing');
+  await page.click('#donePeople button:has-text("Все")');
+  assert.equal(await page.locator('.done-row').count(), 1, 'search by name');
+  await page.fill('#doneSearch', ''); await page.dispatchEvent('#doneSearch', 'input');
+  // yesterday
+  await page.click('#doneDays button:has-text("Вчера")');
+  await page.waitForFunction(() => /Архив: 1/.test(document.querySelector('#doneTitle').textContent));
+  assert.match(await page.textContent('.done-row'), /Стол 3/);
+  await page.click('.done-row');
+  assert.equal(await page.locator('#doneUndo').isDisabled(), true, 'yesterday cannot go back to work');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

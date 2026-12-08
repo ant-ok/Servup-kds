@@ -36,7 +36,7 @@ const LANGS = {
     yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура',
     settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко',
     tone_chime: 'Динь-дон', tone_bell: 'Колокольчик', tone_ding: 'Короткий', tone_triple: 'Тройной', tone_low: 'Низкий', tone_horn: 'Гудок',
-    doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
+    doneOpen: '✓ Сделано', dayToday: 'Сегодня', dayYesterday: 'Вчера', dayBefore: 'Позавчера', allPeople: 'Все', archiveTitle: 'Архив: {n}', doneSum: 'Заказов {n} · порций {p} · в среднем {avg}', doneUndoLate: 'Вернуть в работу можно только сегодняшний заказ', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция, сотрудник', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
     rush: 'СРОЧНО', rushAsk: 'Пометить {what} как срочный? Он встанет первым на всех станциях.', rushOff: 'Снять срочность с {what}?', rushOnBtn: 'Срочно: первым на всех станциях', rushOffBtn: 'Снять срочность', holdForRush: 'Удерживайте шапку карточки, чтобы пометить заказ срочным',
     courseN: 'Подача {n}', held: 'ждёт огня', fire: 'Огонь: подача {n}', fireAsk: 'Дать огонь на подачу {n} для {what}?', startIn: 'старт через {t}', startNow: 'начинай', due: 'к {t}', dueLate: 'опоздание {t}', guest: 'гость {n}',
     batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего',
@@ -55,7 +55,7 @@ const LANGS = {
     yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept',
     settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali',
     tone_chime: 'Kõll-kõll', tone_bell: 'Kelluke', tone_ding: 'Lühike', tone_triple: 'Kolmekordne', tone_low: 'Madal', tone_horn: 'Pasun',
-    doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
+    doneOpen: '✓ Tehtud', dayToday: 'Täna', dayYesterday: 'Eile', dayBefore: 'Üleeile', allPeople: 'Kõik', archiveTitle: 'Arhiiv: {n}', doneSum: 'Tellimusi {n} · portsjoneid {p} · keskmiselt {avg}', doneUndoLate: 'Tööle saab tagasi panna ainult tänase tellimuse', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida, töötaja', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
     rush: 'KIIRE', rushAsk: 'Märkida {what} kiireks? See tõuseb kõigil jaamadel esimeseks.', rushOff: 'Võtta {what} kiire märge maha?', rushOnBtn: 'Kiire: kõigil jaamadel esimeseks', rushOffBtn: 'Võta kiire maha', holdForRush: 'Hoia kaardi päist all, et tellimus kiireks märkida',
     courseN: 'Käik {n}', held: 'ootab käsku', fire: 'Anna käik {n}', fireAsk: 'Anda käik {n} tellimusele {what}?', startIn: 'alusta {t} pärast', startNow: 'alusta', due: 'kell {t}', dueLate: 'hilinemine {t}', guest: 'külaline {n}',
     batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada',
@@ -74,7 +74,7 @@ const LANGS = {
     yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe',
     settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud',
     tone_chime: 'Chime', tone_bell: 'Bell', tone_ding: 'Short', tone_triple: 'Triple', tone_low: 'Low', tone_horn: 'Horn',
-    doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
+    doneOpen: '✓ Done', dayToday: 'Today', dayYesterday: 'Yesterday', dayBefore: 'Day before', allPeople: 'All', archiveTitle: 'Archive: {n}', doneSum: 'Orders {n} · portions {p} · avg {avg}', doneUndoLate: 'Only today’s orders can go back to work', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item, person', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
     rush: 'RUSH', rushAsk: 'Mark {what} as rush? It goes first on every station.', rushOff: 'Remove rush from {what}?', rushOnBtn: 'Rush: first on every station', rushOffBtn: 'Remove rush', holdForRush: 'Hold the card header to mark the order as rush',
     courseN: 'Course {n}', held: 'waiting to fire', fire: 'Fire course {n}', fireAsk: 'Fire course {n} for {what}?', startIn: 'start in {t}', startNow: 'start now', due: 'due {t}', dueLate: 'late by {t}', guest: 'guest {n}',
     batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make',
@@ -93,7 +93,7 @@ const LANGS = {
     yes: 'Da', no: 'Nu', tabItems: 'Poziții', tabIngredients: 'Ingrediente', sumTotal: 'Total de pregătit: {n}', sumDone: 'Totul e pregătit', inWorkN: 'în lucru: {n}', noRecipeData: 'Nu există fișe tehnologice pentru pozițiile deschise.', noRecipeFor: 'Fără fișă în Poster: {list}', noRecipe: 'Poster nu are fișă tehnologică pentru această poziție.', tech: 'Tehnologie (din Poster)', venueNote: 'Notă a localului', norm: 'Normă de preparare: {t}', startShift: 'Apăsați pentru a începe tura', start: 'Începe', connect: 'Conectează', unpaired: 'Ecranul nu este conectat.<br>Introduceți codul din panoul de administrare (secțiunea «Ecrane»):', connecting: 'Conectare…', recipe: 'Rețetă',
     settingsTitle: 'Setările ecranului', textSize: 'Mărimea textului', soundHere: 'Sunet pe acest ecran', on: 'Pornit', off: 'Oprit', forget: 'Deconectează acest ecran', forgetAsk: 'Deconectez acest ecran de la KDS? Va fi nevoie de un cod nou din panoul de administrare.', infoStation: 'Stație', infoVenue: 'Local', infoDevice: 'Ecran', infoServer: 'Server', infoVersion: 'Versiune', tone: 'Semnal comandă nouă', volume: 'Volum', quiet: 'Încet', normal: 'Mediu', loud: 'Tare',
     tone_chime: 'Ding-dong', tone_bell: 'Clopoțel', tone_ding: 'Scurt', tone_triple: 'Triplu', tone_low: 'Jos', tone_horn: 'Claxon',
-    doneOpen: '✓ Făcute', doneTitle: 'Făcute în tură: {n}', doneSearch: 'Caută: masă, nr. comandă, poziție', doneEmpty: 'În această tură nu s-a făcut încă nimic', doneIn: 'în {t}', doneNone: 'Nimic găsit', doneServed: 'a servit: {name}', doneMade: 'a pregătit: {name}', pingMsg: '✓ Legătura cu casa există: ecranul răspunde',
+    doneOpen: '✓ Făcute', dayToday: 'Azi', dayYesterday: 'Ieri', dayBefore: 'Alaltăieri', allPeople: 'Toți', archiveTitle: 'Arhivă: {n}', doneSum: 'Comenzi {n} · porții {p} · în medie {avg}', doneUndoLate: 'Doar comenzile de azi pot fi readuse în lucru', doneTitle: 'Făcute în tură: {n}', doneSearch: 'Caută: masă, nr. comandă, poziție, angajat', doneEmpty: 'În această tură nu s-a făcut încă nimic', doneIn: 'în {t}', doneNone: 'Nimic găsit', doneServed: 'a servit: {name}', doneMade: 'a pregătit: {name}', pingMsg: '✓ Legătura cu casa există: ecranul răspunde',
     rush: 'URGENT', rushAsk: 'Marchez {what} ca urgent? Va trece primul pe toate stațiile.', rushOff: 'Scot urgența de pe {what}?', rushOnBtn: 'Urgent: primul pe toate stațiile', rushOffBtn: 'Scot urgența', holdForRush: 'Țineți apăsat antetul cardului pentru a marca comanda urgentă',
     courseN: 'Felul {n}', held: 'așteaptă comanda', fire: 'Dă drumul: felul {n}', fireAsk: 'Dau drumul felului {n} pentru {what}?', startIn: 'start peste {t}', startNow: 'începe', due: 'la {t}', dueLate: 'întârziere {t}', guest: 'oaspete {n}',
     batchOne: 'Am făcut 1', batchAll: 'Toate ({n})', batchFor: 'pentru: {list}', batchEmpty: 'Nimic de pregătit',
@@ -950,33 +950,62 @@ async function openDone() {
   $('doneTitle').textContent = t('doneTitle', { n: '…' });
   $('doneSearch').placeholder = t('doneSearch');
   $('doneList').innerHTML = '';
+  doneDay = 0; doneWho = null;
   closeDoneCard();
+  renderDoneTools();
   $('doneSheet').classList.remove('hidden');
   await refreshDone();
   if (window.matchMedia?.('(pointer: fine)').matches) $('doneSearch').focus({ preventScroll: true });
 }
+// The archive of the screen: a business day (today, yesterday, the day before), a filter
+// by person, a search, the day's totals, orders grouped by hour.
+let doneDay = 0;
+let doneWho = null;
 async function refreshDone() {
   if (!doneSheetOpen()) return;
-  try { doneCache = (await api('/done')).tickets; } catch (e) { toast(e.message); return; }
+  try { doneCache = (await api(`/done?day=${doneDay}`)).tickets; } catch (e) { toast(e.message); return; }
   renderDone();
+}
+function renderDoneTools() {
+  const days = $('doneDays');
+  days.innerHTML = [t('dayToday'), t('dayYesterday'), t('dayBefore')].map((label, i) => `<button class="${i === doneDay ? 'on' : ''}" data-day="${i}">${esc(label)}</button>`).join('');
+  days.querySelectorAll('[data-day]').forEach((b) => { b.onclick = () => { doneDay = Number(b.dataset.day); doneWho = null; doneCache = []; closeDoneCard(); renderDoneTools(); renderDone(); refreshDone(); }; });
 }
 const hhmm = (iso) => new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : lang === 'et' ? 'et-EE' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
 function renderDone() {
   const q = $('doneSearch').value.trim().toLowerCase();
-  $('doneTitle').textContent = t('doneTitle', { n: doneCache.length });
+  $('doneTitle').textContent = doneDay ? t('archiveTitle', { n: doneCache.length }) : t('doneTitle', { n: doneCache.length });
   const list = $('doneList');
   list.innerHTML = '';
   const expo = state.station?.kind === 'expo';
-  const rows = doneCache.filter((tk) => !q || [ticketTitle(tk), tk.table_name, String(tk.transaction_id), orderNo(tk), tk.client_name, tk.waiter_name,
-    ...tk.units.map((u) => `${u.name} ${u.modifiers ?? ''}`)].some((x) => String(x ?? '').toLowerCase().includes(q)));
+  // people of the day: who made (the pass: who served), each in their colour
+  const people = new Map();
+  for (const tk of doneCache) {
+    if (expo) { if (tk.served_by) people.set(tk.served_by, tk.served_by_name); continue; }
+    for (const u of tk.units) if (u.ready_by && u.status === 'ready') people.set(u.ready_by, u.ready_by_name);
+  }
+  const pe = $('donePeople');
+  pe.innerHTML = people.size > 1 && !CLASSIC() ? [`<button class="${doneWho ? '' : 'on'}" data-who="">${esc(t('allPeople'))}</button>`,
+    ...[...people].map(([id, name]) => `<button class="${doneWho === id ? 'on' : ''}" data-who="${id}" style="--pc:${personColor(id)}">${esc(name ?? '')}</button>`)].join('') : '';
+  pe.querySelectorAll('[data-who]').forEach((b) => { b.onclick = () => { doneWho = b.dataset.who ? Number(b.dataset.who) : null; renderDone(); }; });
+  const mine = (tk) => !doneWho || (expo ? tk.served_by === doneWho : tk.units.some((u) => u.ready_by === doneWho));
+  const rows = doneCache.filter((tk) => mine(tk) && (!q || [ticketTitle(tk), tk.table_name, String(tk.transaction_id), orderNo(tk), tk.client_name, tk.waiter_name, tk.served_by_name,
+    ...tk.units.map((u) => `${u.name} ${u.modifiers ?? ''} ${u.ready_by_name ?? ''} ${u.taken_by_name ?? ''}`)].some((x) => String(x ?? '').toLowerCase().includes(q))));
+  // the totals of what is shown
+  const portions = rows.reduce((n, tk) => n + tk.units.filter((u) => u.status === 'ready' && (!doneWho || expo || u.ready_by === doneWho)).length, 0);
+  const secs = rows.map((tk) => (tk.done_at ? (new Date(tk.done_at) - new Date(tk.created_at)) / 1000 : 0)).filter((x) => x > 0);
+  $('doneSum').textContent = rows.length ? t('doneSum', { n: rows.length, p: portions, avg: fmt(secs.reduce((a, b) => a + b, 0) / Math.max(1, secs.length)) }) : '';
   if (!rows.length) { list.innerHTML = `<div class="done-empty">${esc(t(doneCache.length ? 'doneNone' : 'doneEmpty'))}</div>`; return; }
+  let hour = null;
   for (const tk of rows) {
+    const h = tk.done_at ? hhmm(tk.done_at).slice(0, 2) : null;
+    if (h !== hour) { hour = h; if (h) list.insertAdjacentHTML('beforeend', `<div class="done-hour">${esc(h)}:00</div>`); }
     const b = document.createElement('button');
     b.className = 'done-row';
     const live = tk.units.filter((u) => u.status !== 'cancelled');
-    const names = [...new Set(live.filter((u) => u.ready_by_name).map((u) => u.ready_by_name))];
-    const who = expo ? (tk.served_by_name ? t('doneServed', { name: tk.served_by_name }) : '')
-      : (names.length && !CLASSIC() ? t('doneMade', { name: names.join(', ') }) : '');
+    const makers = [...new Map(live.filter((u) => u.ready_by).map((u) => [u.ready_by, u.ready_by_name])).entries()];
+    const who = expo ? (tk.served_by_name ? `<span class="person" style="--pc:${personColor(tk.served_by)}">${esc(tk.served_by_name)}</span>` : '')
+      : (makers.length && !CLASSIC() ? makers.map(([id, name]) => `<span class="person" style="--pc:${personColor(id)}">${esc(name ?? '')}</span>`).join(' ') : '');
     const tookSec = tk.done_at ? (new Date(tk.done_at) - new Date(tk.created_at)) / 1000 : 0;
     const took = tookSec > 0 ? fmt(tookSec) : '';
     // Portions are stored one per row; the archive reads better as "2× Мохито".
@@ -991,8 +1020,8 @@ function renderDone() {
       ? `<s>${u.qty > 1 ? `${u.qty}× ` : ''}${esc(u.name)}</s>`
       : `<b>${u.qty > 1 ? `${u.qty}× ` : ''}${esc(u.name)}</b>${u.modifiers ? ` <i>${esc(u.modifiers)}</i>` : ''}`).join(' · ');
     b.innerHTML = `<span class="when">${tk.done_at ? hhmm(tk.done_at) : ''}${took ? `<small>${esc(t('doneIn', { t: took }))}</small>` : ''}</span>
-      <span class="ttl">${esc(ticketTitle(tk))}${tk.round > 1 ? ` · ${esc(t('addition'))}` : ''}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''}${tk.waiter_name && !expo ? ` <span class="who">· ${esc(tk.waiter_name)}</span>` : ''}</span>
-      <span class="who">${esc(who)}</span>
+      <span class="ttl">${esc(ticketTitle(tk))}${tk.round > 1 ? ` · ${esc(t('addition'))}` : ''}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''}${tk.waiter_name && !expo ? ` <span class="seller" style="--pc:${personColor(tk.seller_id)}">${esc(tk.waiter_name)}</span>` : ''}</span>
+      <span class="who">${who}</span>
       <span class="items">${items}</span>`;
     b.onclick = () => showDoneCard(tk);
     list.appendChild(b);
@@ -1034,16 +1063,18 @@ function showDoneCard(tk) {
   for (const u of grouped.values()) {
     const li = document.createElement('li');
     li.className = `unit ${u.status}`;
-    const who = u.status === 'ready' && u.ready_by_name && !CLASSIC() ? t('readyBy', { name: u.ready_by_name }) : u.status === 'cancelled' ? t('cancel') : '';
+    const took = u.taken_by && u.taken_by !== u.ready_by && !CLASSIC() ? `${t('took', { name: u.taken_by_name })} · ` : '';
+    const who = u.status === 'ready' && u.ready_by_name && !CLASSIC() ? `${took}${t('readyBy', { name: u.ready_by_name })}${u.position ? ` · ${u.position}` : ''}` : u.status === 'cancelled' ? t('cancel') : '';
     const when = u.status === 'ready' && u.ready_at ? `<span class="when">${esc(u.taken_at && u.taken_at !== u.ready_at && !CLASSIC() ? `${t('takenAt', { t: hhmm(u.taken_at) })} · ` : '')}${esc(t('doneAt', { t: hhmm(u.ready_at) }))}</span>` : '';
     const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
     const mod = modChips(u);
     const n = Number(u.qty) || 1;
-    li.innerHTML = `<span class="box">${u.status === 'ready' ? '✓' : ''}</span><span class="name">${n > 1 ? `<span class="count">${n}×</span>` : ''}<span class="nm">${esc(u.name)}</span>${mod}<span class="umeta">${who ? `<span class="who">${esc(who)}</span>` : ''}${when}${station}</span></span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
+    li.innerHTML = `<span class="box">${u.status === 'ready' ? '✓' : ''}</span><span class="name">${n > 1 ? `<span class="count">${n}×</span>` : ''}<span class="nm">${esc(u.name)}</span>${mod}<span class="umeta">${who ? `<span class="who${u.ready_by ? ' person' : ''}" style="--pc:${personColor(u.ready_by)}">${esc(who)}</span>` : ''}${when}${station}</span></span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
     li.querySelector('.info')?.addEventListener('click', (e) => { e.stopPropagation(); openRecipe(u.product_id, n); });
     ul.appendChild(li);
   }
-  $('doneUndo').disabled = !live.length;
+  $('doneUndo').disabled = !live.length || doneDay > 0;
+  $('doneUndo').title = doneDay > 0 ? t('doneUndoLate') : '';
 }
 function closeDoneCard() {
   doneShown = null;

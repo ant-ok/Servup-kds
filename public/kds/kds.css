@@ -429,3 +429,21 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .lane-row .count { font: 800 1em var(--mono); color: var(--accent); margin-right: 6px; }
 @media (max-width: 900px) { .lanes { width: 220px; } }
 @media (max-width: 600px) { .lanes { display: none; } }
+
+/* ---- the archive («Сделано»): day, people, totals, orders by hour ---- */
+#doneSheet .panel.sheet.wide { width: min(1000px, 100%); max-width: none; max-height: calc(100vh - 24px); }
+.done-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.done-days { flex: none; }
+.done-days button { padding: 10px 16px; font-size: 15px; }
+.done-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.done-people button { padding: 8px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--pc, var(--line)) 70%, var(--line)); background: color-mix(in srgb, var(--pc, transparent) 14%, transparent); color: var(--text); font-weight: 600; font-size: 14px; min-height: 40px; }
+.done-people button.on { background: var(--pc, var(--accent)); color: var(--bg); border-color: var(--pc, var(--accent)); }
+.done-people button:not([style]).on { background: var(--accent); color: var(--accent-ink); }
+.done-sum { color: var(--muted); font: 600 13px var(--mono); }
+.done-sum:empty { display: none; }
+.done-hour { margin: 6px 0 0; padding: 2px 4px; font: 700 12px var(--mono); color: var(--muted); letter-spacing: .06em; border-bottom: 1px solid var(--line); }
+.done-row .seller, .done-row .person, .done-ticket .person { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text); }
+.done-row .seller { margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 13px; background: color-mix(in srgb, var(--pc) 18%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 50%, transparent); }
+.done-row .person::before, .done-ticket .who.person::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); flex: none; }
+.done-row .who { display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: flex-end; }
+#doneUndo:disabled { opacity: .4; }
