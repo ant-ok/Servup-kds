@@ -14,12 +14,15 @@ export class ActionError extends Error {
   }
 }
 
-async function openSession(c, emp, device, action = 'shift_login', position = null) {
+// A screen's own sign-in (classic KDS) lives as long as the screen is used: a month,
+// renewed on every action. People sign in for a shift (KDS_SESSION_HOURS).
+const SCREEN_SESSION_HOURS = 24 * 30;
+async function openSession(c, emp, device, action = 'shift_login', position = null, hours = config.kds.sessionHours) {
   const token = newToken();
   await c.query(
     `INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, position)
      VALUES ($1, $2, $3, now() + make_interval(hours => $4), $5)`,
-    [hmac(token), emp.id, device.id, config.kds.sessionHours, position],
+    [hmac(token), emp.id, device.id, hours, position],
   );
   await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action, details: position ? { position } : null });
   return { token, employee: { id: emp.id, name: emp.name, position } };
@@ -63,7 +66,7 @@ export async function startDeviceSession(device) {
         `INSERT INTO employees (account_id, name, role_name, kds_access, device_id) VALUES ($1, $2, 'screen', true, $3) RETURNING id, name`,
         [device.account_id, `Экран: ${device.name}`.slice(0, 80), device.id])).rows[0];
     }
-    return openSession(c, emp, device, 'screen_login');
+    return openSession(c, emp, device, 'screen_login', null, SCREEN_SESSION_HOURS);
   });
 }
 
@@ -101,6 +104,8 @@ async function sessionEmployee(c, token, accountId) {
   if (row.device_id != null && (await getSettings(accountId)).accounting !== 'off') {
     throw new ActionError('Смена не найдена — войдите по PIN заново', 401); // a screen's own session, but the venue now wants people
   }
+  // a screen working day and night keeps its sign-in
+  if (row.device_id != null) await c.query(`UPDATE kds_sessions SET expires_at = now() + make_interval(hours => $2) WHERE token_hash = $1`, [hmac(token ?? ''), SCREEN_SESSION_HOURS]);
   return { id: row.id, name: row.name, position: row.position ?? null };
 }
 

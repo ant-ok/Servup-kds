@@ -803,3 +803,26 @@ test('the screen archive: today and yesterday, a filter by person, totals, the s
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('regression (LIT, NUBA, 8 Dec): a classic screen whose sign-in ran out signs in again by itself, no PIN pad', async () => {
+  const v = await setupVenue();
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { accounting: 'off' } });
+  const page = await openScreen(v, 'Бар');
+  v.fake.add(v.fake.open({ table: '1' }), 10, 1);
+  v.fake.add(v.fake.open({ table: '2' }), 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2);
+  // the screen ran all night: its sign-in is over
+  await s.db.query(`UPDATE kds_sessions SET expires_at = now() - interval '1 minute' WHERE employee_id IN (SELECT id FROM employees WHERE account_id = $1 AND device_id IS NOT NULL)`, [v.acc.id]);
+  await page.locator('.ticket', { hasText: 'Стол 1' }).locator('.unit').click();
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = 'ready'`, [v.acc.id])).rows[0].n === 1, { timeout: 8000 });
+  // the header of the other order bumps it, still without a PIN
+  await page.locator('.ticket', { hasText: 'Стол 2' }).locator('.t-head').click();
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND status = 'ready'`, [v.acc.id])).rows[0].n === 2, { timeout: 8000 });
+  assert.equal(await page.locator('#pinpad').evaluate((e) => e.classList.contains('hidden')), true, 'no PIN pad');
+  // a screen's sign-in now lasts a month and is renewed by use
+  const left = (await s.db.query(`SELECT max(expires_at) - now() > interval '20 days' AS long FROM kds_sessions s JOIN employees e ON e.id = s.employee_id WHERE e.account_id = $1 AND e.device_id IS NOT NULL`, [v.acc.id])).rows[0].long;
+  assert.equal(left, true);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

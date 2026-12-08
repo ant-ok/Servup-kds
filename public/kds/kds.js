@@ -288,6 +288,18 @@ function renderStaff() {
 }
 
 let pinResolve;
+// Classic KDS: the screen signs in as itself. Also used when that sign-in has expired
+// or was refused, so a classic screen never asks anybody for a PIN.
+async function screenLogin() {
+  if (!CLASSIC() || posUser) return null;
+  try {
+    const sess = await api('/device-login', {});
+    state.staff = [{ id: sess.employee.id, name: sess.employee.name, token: sess.token, screen: true }];
+    state.current = sess.employee.id;
+    saveStaff(); renderStaff();
+    return state.staff[0];
+  } catch (err) { toast(err.message); return null; }
+}
 function askPin() {
   return new Promise((resolve) => {
     pinResolve = resolve;
@@ -349,6 +361,7 @@ async function ensureStaff() {
 // Who is doing this? Nobody on shift: PIN. The person the portion belongs to is
 // on shift here, or only one person is: no question. Otherwise pick a name.
 async function pickStaff(title, preferId = null) {
+  if (!state.staff.length && CLASSIC() && !posUser) return screenLogin();
   if (!state.staff.length) { await askPin(); return currentStaff(); }
   const preferred = state.staff.find((s) => s.id === preferId);
   if (preferred) return preferred;
@@ -496,7 +509,15 @@ async function flush() {
         await api(op.path ?? '/action', op.body ?? op);
       } catch (err) {
         if (!err.status || err.status >= 500) { state.online = false; renderStatus(); break; } // network: keep and retry
-        if (err.status === 401) dropStaff(op.staffId);
+        if (err.status === 401) {
+          const was = state.staff.find((x) => x.id === op.staffId);
+          dropStaff(op.staffId);
+          // the screen's own sign-in ran out: sign in again and send the same tap
+          if (was?.screen) {
+            const me = await screenLogin();
+            if (me) { op.staffId = me.id; if (op.body) op.body.token = me.token; store.set('kds_queue', state.queue); continue; }
+          }
+        }
         toast(err.message);
       }
       state.queue.shift();
@@ -523,7 +544,7 @@ async function onRowTap(group) {
   const what = `«${u.name}»${group.length > 1 ? ` ×${group.length}` : ''}`;
   if (u.status === 'cancelled') return;
   if (CLASSIC()) {
-    const me = currentStaff();
+    const me = currentStaff() ?? await screenLogin();
     if (!me) return toast(t('offline'));
     if (u.status === 'ready') {
       const age = (Date.now() + state.serverOffset - new Date(u.ready_at)) / 1000;
@@ -1498,15 +1519,8 @@ async function start() {
     if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null;
     saveStaff(); renderStaff();
   }
-  if (CLASSIC() && !posUser) {
-    // Classic KDS: no people, no PIN. The screen itself is the maker.
-    try {
-      const sess = await api('/device-login', {});
-      state.staff = [{ id: sess.employee.id, name: sess.employee.name, token: sess.token, screen: true }];
-      state.current = sess.employee.id;
-      saveStaff(); renderStaff();
-    } catch (err) { toast(err.message); }
-  }
+  // Classic KDS: no people, no PIN. The screen itself is the maker.
+  if (CLASSIC() && !posUser) await screenLogin();
   if (posUser && !state.staff.some((x) => String(x.posterUserId) === String(posUser.id))) {
     try {
       const sess = await api('/pos-login', { poster_user_id: posUser.id, name: posUser.name });
