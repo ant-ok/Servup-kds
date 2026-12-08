@@ -701,3 +701,62 @@ test('regression (LIT, 1 Dec): a tablet at 150 % with eight orders hides nothing
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+test('bar with people: position after PIN, own orders go to the seller\'s column, a mate takes one over, the same drink from other orders on offer', async () => {
+  const v = await setupVenue();
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { shift_positions: 'Бар 1, Бар 2' } });
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { own_first: true, offer_same: true, taken_view: 'lane', tap_mode: 'take_ready' } } });
+  const anna = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 1);
+  await v.admin(`/api/admin/employees/${anna.id}`, { method: 'PATCH', body: { pin: '3333', kds_access: true } });
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('#addStaff:not(.hidden)');
+  // Anna starts her shift at «Бар 1»
+  await page.click('#addStaff'); await pin(page, '3333');
+  await page.waitForSelector('#picker:not(.hidden)');
+  assert.match(await page.textContent('#pickTitle'), /где вы сегодня работаете/);
+  await page.click('#pickGrid button:has-text("Бар 1")');
+  await page.waitForSelector('#staff .chip:has-text("Бар 1")');
+  // Иван at «Бар 2»
+  await page.click('#addStaff'); await pin(page, '1111');
+  await page.click('#pickGrid button:has-text("Бар 2")');
+  await page.waitForSelector('#staff .chip:has-text("Иван · Бар 2")');
+  // Anna rings up two mojitos: they are hers at once and wait in her column, not on a card
+  const own = v.fake.open({ table: '3', waiter: 1 }); v.fake.add(own, 10, 2);
+  // someone else's order with a mojito and a negroni
+  const other = v.fake.open({ table: '7', waiter: 2 }); v.fake.add(other, 10, 1); v.fake.add(other, 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForSelector('#lanes .lane');
+  const head = await page.textContent('#lanes .lane h3');
+  assert.ok(head.includes(anna.name) && head.includes('Бар 1'), head);
+  assert.match(await page.textContent('#lanes .lane'), /2×\s*Мохито.*Стол 3/s);
+  assert.equal(await page.locator('.ticket', { hasText: 'Стол 3' }).count(), 0, 'nothing left on the card of table 3');
+  assert.equal(await page.locator('.ticket', { hasText: 'Стол 7' }).locator('.waiter.seller').count(), 1, 'the seller is highlighted');
+  // Иван takes the mojito of table 7: the screen offers nothing else (the other mojitos are taken)
+  await page.locator('.ticket', { hasText: 'Стол 7' }).locator('.unit', { hasText: 'Мохито' }).click();
+  await page.click('#pickGrid button:has-text("Иван")');
+  await page.waitForSelector('#lanes .lane:has-text("Иван")');
+  // Иван takes Anna's mojitos over from her column
+  await page.locator('#lanes .lane', { hasText: anna.name }).locator('.lane-row').click();
+  await page.click('#pickGrid button:has-text("Иван")');
+  await page.waitForSelector('#pickGrid button:has-text("Взять себе (Иван)")');
+  await page.click('#pickGrid button:has-text("Взять себе (Иван)")');
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units u JOIN employees e ON e.id = u.taken_by WHERE u.account_id = $1 AND u.status = 'taken' AND e.name = 'Иван'`, [v.acc.id])).rows[0].n === 3);
+  await page.waitForFunction((name) => ![...document.querySelectorAll('#lanes .lane h3')].some((h) => h.textContent.includes(name)), anna.name);
+  // Anna's own column row marks ready as hers when she picks herself: here Иван finishes his three
+  await page.locator('#lanes .lane', { hasText: 'Иван' }).locator('.lane-row').first().click();
+  await page.click('#pickGrid button:has-text("Иван")');
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units u JOIN employees e ON e.id = u.ready_by WHERE u.account_id = $1 AND e.name = 'Иван'`, [v.acc.id])).rows[0].n >= 1);
+  // a new negroni order: taking one offers the negroni of table 7 too
+  const third = v.fake.open({ table: '9', waiter: 2 }); v.fake.add(third, 11, 1);
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 2);
+  await page.locator('.ticket', { hasText: 'Стол 9' }).locator('.unit').click();
+  await page.click('#pickGrid button:has-text("Иван")');
+  await page.waitForSelector('#confirm:not(.hidden)');
+  assert.match(await page.textContent('#confirmText'), /Взять ещё «Негрони» ×1 из других заказов \(Стол 7\)/);
+  await page.click('#confirmYes');
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND name = 'Негрони' AND status = 'taken' AND position = 'Бар 2'`, [v.acc.id])).rows[0].n === 2);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

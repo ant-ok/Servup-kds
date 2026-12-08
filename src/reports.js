@@ -42,6 +42,9 @@ export async function makers(q) {
         round(avg(extract(epoch FROM u.ready_at - u.taken_at)) FILTER (WHERE ${CREDITED}))   AS avg_make_sec,
         round(avg(extract(epoch FROM u.ready_at - COALESCE(u.fired_at, u.created_at))) FILTER (WHERE ${CREDITED})) AS avg_total_sec,
         count(DISTINCT u.transaction_id) FILTER (WHERE ${CREDITED})      AS checks,
+        count(*) FILTER (WHERE ${CREDITED} AND u.own_sale)               AS own_portions,
+        count(*) FILTER (WHERE ${CREDITED} AND NOT COALESCE(u.own_sale, false)) AS others_portions,
+        string_agg(DISTINCT u.position, ', ')                            AS positions,
         string_agg(DISTINCT s.name, ', ')                                AS stations,
         round(100.0 * count(*) FILTER (WHERE ${CREDITED} AND u.ready_at - u.taken_at <= make_interval(secs => pi.norm_seconds))
               / NULLIF(count(*) FILTER (WHERE ${CREDITED} AND pi.norm_seconds IS NOT NULL), 0)) AS within_norm_pct
@@ -226,7 +229,24 @@ export async function prep(q) {
   return [...items.values()].map((it) => ({ ...it, total: Math.round(it.total * 10) / 10 })).sort((a, b) => b.total - a.total);
 }
 
-export const REPORTS = { makers, sellers, runners, stations, products, details, anomalies, hourly, prep };
+// Extra pay by Poster category: who made how much of what, and what it earned.
+// A portion made from one's own check shows separately (no rate when the venue
+// pays for its own sales once).
+export async function categories(q) {
+  const p = await period(q);
+  const { rows } = await query(
+    `SELECT e.name AS employee, COALESCE(pr.category_name, '—') AS category, string_agg(DISTINCT u.position, ', ') AS positions,
+        count(*) AS portions, count(*) FILTER (WHERE u.own_sale) AS own_portions,
+        COALESCE(sum(u.rate), 0) AS earned, max(u.rate) FILTER (WHERE NOT COALESCE(u.own_sale, false)) AS rate
+     FROM units u JOIN employees e ON e.id = u.ready_by
+     LEFT JOIN products pr ON pr.account_id = u.account_id AND pr.poster_product_id = u.poster_product_id
+     WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.ready_at >= $2 AND u.ready_at < $3 AND ${CREDITED} AND ($5::int IS NULL OR u.station_id = $5)
+     GROUP BY 1, 2 ORDER BY 1, earned DESC, portions DESC`,
+    [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId)]);
+  return rows;
+}
+
+export const REPORTS = { makers, sellers, runners, stations, products, details, anomalies, hourly, prep, categories };
 
 // CSV for Excel in Russian locale: ';' separator and a BOM so Cyrillic opens correctly.
 export function toCsv(rows, columns, timeZone = config.timezone) {

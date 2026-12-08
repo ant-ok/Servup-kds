@@ -281,6 +281,20 @@ export async function reconcileTransaction(client, accountId, t, opts) {
       `SELECT station_id, count(*)::int AS n FROM units WHERE account_id = $1 AND station_id = ANY($2) AND status IN ('new', 'taken') AND fired_at IS NOT NULL
          AND created_at > now() - interval '24 hours' GROUP BY 1`,
       [accountId, overflowIds])).rows.map((r) => [r.station_id, r.n]) : []);
+    // "Own first": a portion rung up by someone on shift at its station is theirs at once.
+    // Another person can still take it over from the screen.
+    const sellerShift = new Map(); // station id -> { id, position } of the seller on shift there, or null
+    const sellerOn = async (stationId) => {
+      if (!t.waiterId || !stations?.get(stationId)?.display?.own_first) return null;
+      if (!sellerShift.has(stationId)) {
+        sellerShift.set(stationId, (await client.query(
+          `SELECT e.id, s.position FROM employees e JOIN kds_sessions s ON s.employee_id = e.id JOIN devices d ON d.id = s.device_id
+           WHERE e.account_id = $1 AND e.poster_user_id = $2 AND e.active AND s.expires_at > now() AND d.active
+             AND (d.station_id = $3 OR d.station_id IS NULL)
+           ORDER BY s.created_at DESC LIMIT 1`, [accountId, Number(t.waiterId), stationId])).rows[0] ?? null);
+      }
+      return sellerShift.get(stationId);
+    };
     for (const u of toCreate) {
       const course = u.course ?? 1;
       // Started course: join it. Lowest open course: start it, unless that course is
@@ -292,10 +306,13 @@ export async function reconcileTransaction(client, accountId, t, opts) {
         u.overflowedFrom = u.stationId;
         u.stationId = Number(d.overflow_to);
       } else if (fire) openCounts.set(u.stationId, (openCounts.get(u.stationId) ?? 0) + 1);
+      const owner = fire ? await sellerOn(u.stationId) : null;
       await client.query(
-        `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, course, fired_at, guest_number, addons, note)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-        [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now, course, fire ? now : null, u.guestNumber ?? null, JSON.stringify(u.addons ?? []), u.note ?? null],
+        `INSERT INTO units (account_id, ticket_id, transaction_id, station_id, item_key, poster_product_id, name, modifiers, qty, created_at, course, fired_at, guest_number, addons, note,
+                            status, taken_by, taken_at, position)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+        [accountId, ticketId, txId, u.stationId, u.key, u.productId, u.name, u.modifiers, u.qty, now, course, fire ? now : null, u.guestNumber ?? null, JSON.stringify(u.addons ?? []), u.note ?? null,
+          owner ? 'taken' : 'new', owner?.id ?? null, owner ? now : null, owner?.position ?? null],
       );
     }
     await audit(client, { accountId, actor: 'poster', action: round === 1 && !merged ? 'order_received' : 'order_added', transactionId: t.id,

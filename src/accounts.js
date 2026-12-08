@@ -22,6 +22,8 @@ export const DEFAULT_SETTINGS = {
   preorder_lead_min: 20,          // a check due later than this many minutes ahead waits in the "preorders" lane and starts by itself
   pass_alert_min: 5,              // an order ready but not served for this long is "dying on the pass": the screen and the register nag; 0 = off
   preorder_min_ahead: 90,         // a check due further ahead than this is a preorder; closer ones are cooked at once
+  shift_positions: '',            // where people work today, asked at the start of a shift: «Бар 1, Бар 2, Касса»; empty = not asked
+  own_sale_pay: 'pay',            // pay: the maker gets the piece rate always; none: not for a portion they rang up themselves
   target_minutes: 0,              // speed-of-service goal for the hourly report; 0 = not set            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
 };
 
@@ -40,8 +42,11 @@ export const STATION_DISPLAY = {
   photos: false,            // a thumbnail of the dish on every row (new staff)
   overflow_to: 0,           // station id that takes new portions when this one is swamped; 0 = never
   overflow_after: 0,        // ...once this many portions are open here; 0 = never
+  taken_view: 'inline',     // a taken portion: inline (stays, marked) | bottom (sinks, grey) | hide (leaves the card) | lane (moves to the taker's column)
+  own_first: false,         // a portion rung up by someone on shift at this station is theirs at once
+  offer_same: false,        // taking an item offers the same item from other orders
 };
-export const STATION_DISPLAY_ENUM = { tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'], mode: ['cards', 'batches', 'split'] };
+export const STATION_DISPLAY_ENUM = { taken_view: ['inline', 'bottom', 'hide', 'lane'], tap_mode: ['take_ready', 'ready'], order: ['oldest', 'late_first'], sound: ['on', 'off'], wait_display: ['guest', 'norm'], columns: ['auto', '2', '3', '4', '5', '6', '7', '8'], mode: ['cards', 'batches', 'split'] };
 export function cleanStationDisplay(raw = {}) {
   const out = {};
   for (const [k, def] of Object.entries(STATION_DISPLAY)) {
