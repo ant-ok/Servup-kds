@@ -226,9 +226,9 @@ test('delivery services are recognised by comment, employee or client; the first
   assert.equal(aggregatorOf({ comment: 'wolt' }, []), null, 'rules switched off');
 });
 
-test('POS adapters: Poster is registered; an unknown POS is refused', async () => {
+test('POS adapters: Poster and Paprika OS are registered; an unknown POS is refused', async () => {
   const { posAdapter, POS_KINDS, posLabel } = await import('../src/pos/index.js');
-  assert.deepEqual(POS_KINDS, ['poster']);
+  assert.deepEqual(POS_KINDS, ['poster', 'paprika']);
   const a = posAdapter('poster');
   for (const f of ['createClient', 'normalizeTransaction', 'normalizeCatalogProduct', 'normalizeRecipe', 'cookingSeconds']) assert.equal(typeof a[f], 'function', f);
   assert.equal(posLabel('poster'), 'Poster');

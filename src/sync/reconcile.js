@@ -90,13 +90,16 @@ export function desiredUnits(t, { catalog, stationFor, includeUnknown, settings 
     const stationId = stationFor(line.workshopId ?? product?.workshopId ?? null, t.spotId ?? null);
     if (!stationId) continue;
 
+    // A POS that names a line's add-ons itself (line.addons) is taken at its word;
+    // otherwise they are read from the catalog by the line's modification ids.
+    const addons = Array.isArray(line.addons) ? line.addons : modifierList(product, line.modJson ?? line.modKey, line.modName);
     const entry = wanted.get(line.key) ?? {
       productId: line.productId,
       stationId,
       name: product?.name ?? line.name ?? `Товар #${line.productId}`,
-      addons: modifierList(product, line.modJson ?? line.modKey, line.modName),
+      addons,
       note: line.comment ?? line.histComment ?? null,
-      modifiers: [modifierList(product, line.modJson ?? line.modKey, line.modName).join(', '), line.comment ?? line.histComment].filter(Boolean).join(' · ') || null,
+      modifiers: [addons.join(', '), line.comment ?? line.histComment].filter(Boolean).join(' · ') || null,
       // the course the waiter picked on the register wins over the category map
       course: t.courses?.[line.productId] ?? courseOf(product, settings),
       guestNumber: line.guestNumber ?? null,
