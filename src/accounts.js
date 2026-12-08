@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   preorder_min_ahead: 90,         // a check due further ahead than this is a preorder; closer ones are cooked at once
   shift_positions: '',            // where people work today, asked at the start of a shift: «Бар 1, Бар 2, Касса»; empty = not asked
   own_sale_pay: 'pay',            // pay: the maker gets the piece rate always; none: not for a portion they rang up themselves
+  poster_shift: false,            // who signs in to Poster at a paired register is on the KDS shift at once, no PIN
   target_minutes: 0,              // speed-of-service goal for the hourly report; 0 = not set            // items added to a check within this many seconds of its last card join that card; 0 = every poll is a new card
 };
 

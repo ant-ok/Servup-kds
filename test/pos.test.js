@@ -585,3 +585,38 @@ test('screen telemetry: a problem is logged when it starts and when it ends; idl
   assert.equal((await logs()).filter((x) => x.source.startsWith('station:')).length, 0, 'the station is being worked');
   assert.equal((await s.client()('/api/kds/telemetry', { method: 'POST', body: {} })).status, 401, 'devices only');
 });
+
+test('Poster sign-in = on the KDS shift: the register says who is in, every screen gets them without a PIN, own orders go to them; off by default', async () => {
+  const v = await s.venue({ preset: 'bar' });
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  const reg = await pairedRegister(v);
+  const scr = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Бар', station_id: bar.id } })).data.token);
+  // off: nothing happens
+  assert.deepEqual((await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data, { on: false });
+  assert.deepEqual((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data, { staff: [], gone: [] });
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true } });
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { own_first: true } } });
+  assert.equal((await scr('/api/kds/me')).data.settings.posterShift, true);
+  // Анна signs in to Poster at the register
+  const p = (await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data;
+  assert.equal(p.on, true);
+  await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } }); // the 30-second repeat changes nothing
+  assert.equal((await s.db.query(`SELECT count(*)::int AS n FROM kds_sessions WHERE source = 'poster' AND employee_id = $1`, [p.employee.id])).rows[0].n, 1);
+  const st = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data;
+  assert.equal(st.staff.length, 1);
+  assert.equal(st.staff[0].id, p.employee.id);
+  assert.ok(st.staff[0].token, 'the screen gets a sign-in for her');
+  // she can mark with it; her own order is hers at once
+  const id = v.fake.open({ table: '2', waiter: 1 }); v.fake.add(id, 10, 1); await v.engine.pollOpen();
+  const u = (await scr('/api/kds/board')).data.tickets[0].units[0];
+  assert.equal(u.taken_by, p.employee.id, 'own order taken by the Poster user on shift');
+  assert.equal((await scr('/api/kds/action', { method: 'POST', body: { op_id: 'ps1', token: st.staff[0].token, action: 'ready', unit_ids: [u.id] } })).status, 200);
+  // the screen already has her: no new sign-in
+  const again = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data;
+  assert.equal(again.staff[0].token, undefined);
+  // she ends her shift on the screen: gone everywhere
+  await scr('/api/kds/logout', { method: 'POST', body: { token: st.staff[0].token, poster_shift_of: p.employee.id } });
+  assert.deepEqual((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data, { staff: [], gone: [p.employee.id] });
+  // a screen is not a register
+  assert.equal((await scr('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1 } })).data.on, false);
+});

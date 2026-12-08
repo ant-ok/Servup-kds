@@ -290,7 +290,7 @@ export async function reconcileTransaction(client, accountId, t, opts) {
         sellerShift.set(stationId, (await client.query(
           `SELECT e.id, s.position FROM employees e JOIN kds_sessions s ON s.employee_id = e.id JOIN devices d ON d.id = s.device_id
            WHERE e.account_id = $1 AND e.poster_user_id = $2 AND e.active AND s.expires_at > now() AND d.active
-             AND (d.station_id = $3 OR d.station_id IS NULL)
+             AND (d.station_id = $3 OR d.station_id IS NULL OR s.source = 'poster')
            ORDER BY s.created_at DESC LIMIT 1`, [accountId, Number(t.waiterId), stationId])).rows[0] ?? null);
       }
       return sellerShift.get(stationId);

@@ -14,7 +14,7 @@ import {
 import { recordError, listErrors, resolveError } from './errors.js';
 import { orderStatus, findCheck } from './pos.js';
 import { POS_KINDS, keyToStore } from './pos/index.js';
-import { setSessionPosition, applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
+import { posterPresence, shiftStaff, endPosterShift, setSessionPosition, applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -356,7 +356,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
         undoWindowSec: config.kds.undoWindowSec, makerTitle: s.maker_title ?? DEFAULT_SETTINGS.maker_title,
         accounting: s.accounting === 'off' ? 'off' : 'staff', preorderLeadMin: Number(s.preorder_lead_min ?? 20), passAlertMin: Number(s.pass_alert_min ?? 5),
         hideModifiers: String(s.hide_modifiers ?? DEFAULT_SETTINGS.hide_modifiers).split(',').map((w) => w.trim().toLowerCase()).filter(Boolean),
-        shiftPositions: String(s.shift_positions ?? '').split(',').map((w) => w.trim()).filter(Boolean).slice(0, 20) },
+        shiftPositions: String(s.shift_positions ?? '').split(',').map((w) => w.trim()).filter(Boolean).slice(0, 20),
+        posterShift: s.poster_shift === true && s.accounting !== 'off' },
       // Prep stations this screen may hand a portion to.
       stations: (await query(
         `SELECT id, name FROM stations WHERE account_id = $1 AND active AND kind = 'prep' AND ($2::int IS NULL OR spot_id IS NULL OR spot_id = $2) ORDER BY sort, id`,
@@ -409,8 +410,11 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   kds.post('/logout', async (req, res) => {
     await endSession(req.body?.token);
+    if (req.body?.poster_shift_of) await endPosterShift(req.device.account_id, req.body.poster_shift_of);
     res.json({ ok: true });
   });
+  // People on shift through their Poster sign-in (setting poster_shift).
+  kds.post('/shift-staff', async (req, res) => res.json(await shiftStaff(req.device, req.body?.have)));
 
   kds.post('/action', async (req, res) => {
     const b = req.body ?? {};
@@ -650,6 +654,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     notify(req.device.account_id);
     res.json({ ok: true });
   });
+  // The register says who is signed in to Poster here: with poster_shift on, they are on the KDS shift.
+  pos.post('/presence', async (req, res) => res.json(await posterPresence(req.device, { posterUserId: req.body?.poster_user_id, name: req.body?.name })));
   pos.get('/screens', async (req, res) => res.json({ screens: await screensOf(req.device) }));
   pos.put('/screens/:id/workshops', async (req, res) => {
     if (!Array.isArray(req.body?.workshop_ids)) throw new ActionError('workshop_ids: список цехов', 400);
@@ -900,7 +906,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   });
 
   const EDITABLE = ['setup_done', 'accounting', 'credit_made_then_removed', 'warn_minutes', 'critical_minutes', 'ready_visible_seconds', 'day_start_hour', 'maker_title',
-    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'hide_modifiers', 'shift_positions', 'own_sale_pay', 'preorder_lead_min', 'preorder_min_ahead', 'pass_alert_min', 'target_minutes'];
+    'release_mode', 'quick_service', 'pickup_minutes', 'aggregators', 'round_merge_sec', 'courses', 'course_auto_fire_min', 'rush_words', 'hide_modifiers', 'shift_positions', 'own_sale_pay', 'poster_shift', 'preorder_lead_min', 'preorder_min_ahead', 'pass_alert_min', 'target_minutes'];
   const withVenue = (s) => ({ ...s, currency: venueCurrency(s), timezone: venueTimeZone(s), aggregators: aggregatorRules(s) });
   // Delivery-service rules from the admin: name, words to look for, badge colour.
   function cleanAggregators(list) {
@@ -955,6 +961,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     if (req.body?.hide_modifiers !== undefined) req.body.hide_modifiers = String(req.body.hide_modifiers).slice(0, 500);
     if (req.body?.shift_positions !== undefined) req.body.shift_positions = String(req.body.shift_positions).slice(0, 300);
     if (req.body?.own_sale_pay !== undefined && !['pay', 'none'].includes(req.body.own_sale_pay)) return res.status(400).json({ error: 'own_sale_pay: pay или none' });
+    if (req.body?.poster_shift !== undefined) req.body.poster_shift = req.body.poster_shift === true || req.body.poster_shift === 'true';
     for (const [k, max, label] of [['preorder_lead_min', 240, 'Предзаказы: старт за 0–240 минут'], ['preorder_min_ahead', 1440, 'Предзаказ: срок дальше чем 0–1440 минут'], ['pass_alert_min', 60, 'Ждёт выдачи: 0–60 минут'], ['target_minutes', 120, 'Цель выдачи: 0–120 минут']]) {
       if (req.body?.[k] === undefined) continue;
       const n = Number(req.body[k]);
