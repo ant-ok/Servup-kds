@@ -14,15 +14,29 @@ export class ActionError extends Error {
   }
 }
 
-async function openSession(c, emp, device, action = 'shift_login') {
+async function openSession(c, emp, device, action = 'shift_login', position = null) {
   const token = newToken();
   await c.query(
-    `INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at)
-     VALUES ($1, $2, $3, now() + make_interval(hours => $4))`,
-    [hmac(token), emp.id, device.id, config.kds.sessionHours],
+    `INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, position)
+     VALUES ($1, $2, $3, now() + make_interval(hours => $4), $5)`,
+    [hmac(token), emp.id, device.id, config.kds.sessionHours, position],
   );
-  await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action });
-  return { token, employee: { id: emp.id, name: emp.name } };
+  await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action, details: position ? { position } : null });
+  return { token, employee: { id: emp.id, name: emp.name, position } };
+}
+
+// Where a person works today, picked at the start of the shift (or changed later).
+export async function setSessionPosition(token, accountId, position) {
+  const p = position == null ? null : String(position).trim().slice(0, 40) || null;
+  return tx(async (c) => {
+    const { rows } = await c.query(
+      `UPDATE kds_sessions s SET position = $3 FROM employees e
+       WHERE s.token_hash = $1 AND e.id = s.employee_id AND e.account_id = $2 AND s.expires_at > now() RETURNING e.id, e.name, s.device_id`,
+      [hmac(token ?? ''), accountId, p]);
+    if (!rows.length) throw new ActionError('Смена не найдена — войдите по PIN заново', 401);
+    await audit(c, { accountId, actor: 'employee', employeeId: rows[0].id, deviceId: rows[0].device_id, action: 'shift_position', details: { position: p } });
+    return { employee: { id: rows[0].id, name: rows[0].name, position: p } };
+  });
 }
 
 export async function startSession(pin, device) {
@@ -80,14 +94,14 @@ export async function endSession(token) {
 
 async function sessionEmployee(c, token, accountId) {
   const row = (await c.query(
-    `SELECT e.id, e.name, e.device_id FROM kds_sessions s JOIN employees e ON e.id = s.employee_id
+    `SELECT e.id, e.name, e.device_id, s.position FROM kds_sessions s JOIN employees e ON e.id = s.employee_id
      WHERE s.token_hash = $1 AND s.expires_at > now() AND e.active AND e.account_id = $2`, [hmac(token ?? ''), accountId],
   )).rows[0];
   if (!row) throw new ActionError('Смена не найдена — войдите по PIN заново', 401);
   if (row.device_id != null && (await getSettings(accountId)).accounting !== 'off') {
     throw new ActionError('Смена не найдена — войдите по PIN заново', 401); // a screen's own session, but the venue now wants people
   }
-  return { id: row.id, name: row.name };
+  return { id: row.id, name: row.name, position: row.position ?? null };
 }
 
 const ACTIONS = {
@@ -96,17 +110,25 @@ const ACTIONS = {
     if (u.status === 'taken' && u.taken_by === emp.id) return false;
     if (u.status === 'taken' && !force) throw new ActionError('Уже взято другим сотрудником', 409);
     if (u.status !== 'new' && u.status !== 'taken') return false;
-    await c.query(`UPDATE units SET status='taken', taken_by=$2, taken_at=now(), fired_at=COALESCE(fired_at, now()) WHERE id=$1`, [u.id, emp.id]);
+    await c.query(`UPDATE units SET status='taken', taken_by=$2, taken_at=now(), fired_at=COALESCE(fired_at, now()), position=COALESCE($3, position) WHERE id=$1`, [u.id, emp.id, emp.position ?? null]);
     return u.status === 'taken' ? { prevTakenBy: u.taken_by } : true;
   },
   // new|taken -> ready. Credit goes to whoever marks it ready.
   async ready(c, u, emp) {
     if (u.status !== 'new' && u.status !== 'taken') return false;
+    // The rate: the product's own, else its Poster category's. A portion the maker rang up
+    // themselves gets none when the venue pays for its own sales once (own_sale_pay = none).
     await c.query(
-      `UPDATE units SET status='ready', ready_by=$2, ready_at=now(), fired_at=COALESCE(fired_at, now()),
-         taken_by=COALESCE(taken_by, $2), taken_at=COALESCE(taken_at, now()),
-         rate=(SELECT rate FROM product_rates r WHERE r.account_id = units.account_id AND r.poster_product_id = units.poster_product_id)
-       WHERE id=$1`, [u.id, emp.id]);
+      `WITH own AS (SELECT EXISTS (SELECT 1 FROM transactions t JOIN employees se ON se.account_id = t.account_id AND se.poster_user_id = t.waiter_poster_id
+                                   WHERE t.id = (SELECT transaction_id FROM units WHERE id = $1) AND se.id = $2) AS yes)
+       UPDATE units SET status='ready', ready_by=$2, ready_at=now(), fired_at=COALESCE(fired_at, now()),
+         taken_by=COALESCE(taken_by, $2), taken_at=COALESCE(taken_at, now()), position=COALESCE($3, position),
+         own_sale=(SELECT yes FROM own),
+         rate=CASE WHEN (SELECT yes FROM own) AND $4 THEN 0 ELSE COALESCE(
+           (SELECT rate FROM product_rates r WHERE r.account_id = units.account_id AND r.poster_product_id = units.poster_product_id),
+           (SELECT cr.rate FROM category_rates cr JOIN products p ON p.account_id = cr.account_id AND p.category_name = cr.category_name
+            WHERE cr.account_id = units.account_id AND p.poster_product_id = units.poster_product_id)) END
+       WHERE id=$1`, [u.id, emp.id, emp.position ?? null, emp.ownSaleUnpaid === true]);
     return u.status === 'taken' && u.taken_by !== emp.id ? { prevTakenBy: u.taken_by } : true;
   },
   // taken -> new: "I can't do it, give it back".
@@ -150,8 +172,9 @@ export async function applyAction({ opId, token, action, unitIds, force = false,
   if (!Array.isArray(unitIds) || !unitIds.length) throw new ActionError('Не выбраны позиции', 400);
   const accountId = device.account_id;
 
+  const ownSaleUnpaid = action === 'ready' && (await getSettings(accountId)).own_sale_pay === 'none';
   return tx((c) => once(c, opId, accountId, async () => {
-    const emp = await sessionEmployee(c, token, accountId);
+    const emp = { ...(await sessionEmployee(c, token, accountId)), ownSaleUnpaid };
     const units = (await c.query(
       'SELECT * FROM units WHERE id = ANY($1::bigint[]) AND account_id = $2 ORDER BY id FOR UPDATE', [unitIds, accountId],
     )).rows;
@@ -169,7 +192,7 @@ export async function applyAction({ opId, token, action, unitIds, force = false,
       await audit(c, { accountId, actor: 'employee', employeeId: emp.id, deviceId: device.id, action,
         unitId: u.id, transactionId: checks.get(u.transaction_id), details: typeof r === 'object' ? r : null });
     }
-    return { ok: true, changed, employee: emp };
+    return { ok: true, changed, employee: { id: emp.id, name: emp.name, position: emp.position } };
   }));
 }
 
@@ -244,6 +267,7 @@ const CLIENT_NAME = `NULLIF(trim(concat_ws(' ', t.raw->>'client_firstname', t.ra
 const TICKET_FIELDS = `tk.id, tk.round, tk.created_at, tk.served_at, tk.served_by, sb.name AS served_by_name,
   t.poster_transaction_id AS transaction_id, t.id AS tx_id, t.table_name, t.hall_name, t.waiter_name, t.guests, t.comment,
   t.status AS check_status, t.tablet_id, t.rush, t.rush_by, t.due_at, tk.notified_at,
+  (SELECT se.id FROM employees se WHERE se.account_id = t.account_id AND se.poster_user_id = t.waiter_poster_id LIMIT 1) AS seller_id,
   (SELECT jsonb_build_object('kind', m.kind, 'minutes', m.minutes, 'product', m.product_name, 'at', m.at) FROM kitchen_messages m
      WHERE m.ticket_id = tk.id AND m.at > now() - interval '2 hours' ORDER BY m.at DESC LIMIT 1) AS last_message,
   CASE WHEN t.raw->>'service_mode' ~ '^[0-9]+$' THEN (t.raw->>'service_mode')::int END AS service_mode, ${CLIENT_NAME}`;
@@ -253,7 +277,7 @@ async function unitsFor(ticketIds, stationId) {
   return (await query(
     `SELECT u.id, u.ticket_id, u.station_id, s.name AS station_name, u.item_key, u.name, u.modifiers, u.addons, u.note, u.qty, u.status,
             u.created_at, u.taken_at, u.ready_at, u.cancelled_at, u.cancel_ack, u.made_then_removed, u.course, u.fired_at, u.guest_number,
-            u.taken_by, tb.name AS taken_by_name, u.ready_by, rb.name AS ready_by_name,
+            u.taken_by, tb.name AS taken_by_name, u.ready_by, rb.name AS ready_by_name, u.position, u.own_sale,
             u.poster_product_id AS product_id, COALESCE(pi.norm_seconds, pr.cooking_seconds) AS norm_seconds,
             (jsonb_array_length(COALESCE(pr.recipe, '[]')) > 0 OR COALESCE(pr.photo, '') <> '' OR COALESCE(pi.recipe_note, '') <> '' OR COALESCE(pr.description, '') <> '') AS has_info,
             CASE WHEN pr.photo IS NULL OR pr.photo = '' THEN NULL WHEN pr.photo ~ '^https?://' THEN pr.photo

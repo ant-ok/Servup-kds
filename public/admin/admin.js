@@ -437,7 +437,9 @@ views.reports = async () => {
   c1.appendChild(table([
     { key: 'name', title: 'Сотрудник' },
     ...(prepStations().length > 1 ? [{ key: 'stations', title: 'Станции' }] : []),
+    ...(bart.some((r) => r.positions) ? [{ key: 'positions', title: 'Позиция в смене' }] : []),
     { key: 'portions', title: 'Порций', num: true },
+    ...(bart.some((r) => Number(r.own_portions) > 0) ? [{ key: 'own_portions', title: 'Из своих чеков', num: true }, { key: 'others_portions', title: 'Из чужих', num: true }] : []),
     { key: 'earned', title: 'Начислено', num: true, fmt: money },
     { key: 'checks', title: 'Чеков', num: true },
     { key: 'avg_make_sec', title: 'Ср. приготовление', num: true, fmt: dur },
@@ -453,6 +455,19 @@ views.reports = async () => {
     c1.insertAdjacentHTML('beforeend', '<p class="muted">Есть порции без ставки — задайте ставки во вкладке «Ставки». Новые ставки действуют только на будущие порции.</p>');
   }
   view.appendChild(c1);
+
+  // Extra pay by category: who made what and what it earned.
+  const cats = await api(`/reports/categories?${qs()}`);
+  if (cats.some((r) => Number(r.earned) > 0 || r.positions)) {
+    const cc = card('Доплата по категориям', csvLink('categories'));
+    cc.appendChild(table([
+      { key: 'employee', title: 'Сотрудник' }, { key: 'category', title: 'Категория' },
+      ...(cats.some((r) => r.positions) ? [{ key: 'positions', title: 'Позиция в смене' }] : []),
+      { key: 'portions', title: 'Порций', num: true }, { key: 'own_portions', title: 'Из своих чеков', num: true },
+      { key: 'rate', title: 'Ставка', num: true, fmt: money }, { key: 'earned', title: 'Начислено', num: true, fmt: money },
+    ], cats, { foot: { employee: 'Итого', portions: sum(cats, 'portions'), earned: money(sum(cats, 'earned')) } }));
+    view.appendChild(cc);
+  }
 
   if (stats.length > 1 || runs.length) {
     const cs = card('Станции', csvLink('stations'));
@@ -655,6 +670,20 @@ views.rates = async () => {
     { key: 'recipe_note', title: 'Заметка', html: (r) => `<button class="light small" data-note="${r.id}" title="${esc(r.recipe_note ?? '')}">${r.recipe_note ? 'изменить' : '+ добавить'}</button>` },
   ], list));
   view.appendChild(c);
+  // Rates per category: for products without a rate of their own; reports show the category of every extra pay.
+  const catRates = await api('/category-rates');
+  if (catRates.length) {
+    const cr = card('Ставки по категориям');
+    cr.insertAdjacentHTML('beforeend', '<p class="muted">Ставка за порцию для всей категории. Действует для позиций без своей ставки; своя ставка позиции важнее. В отчёте «Доплата по категориям» видно, за какую категорию начислено.</p>');
+    cr.appendChild(table([
+      { key: 'name', title: 'Категория' }, { key: 'products', title: 'Позиций', num: true },
+      { key: 'rate', title: 'Ставка за порцию', html: (r) => `<input type="number" min="0" step="0.01" inputmode="decimal" style="width:90px" data-catrate="${esc(r.name)}" value="${r.rate ?? ''}" placeholder="—">` },
+    ], catRates));
+    view.appendChild(cr);
+    cr.querySelectorAll('[data-catrate]').forEach((el) => {
+      el.onchange = run(async () => { await api('/category-rates', { method: 'PUT', body: { name: el.dataset.catrate, rate: el.value === '' ? null : Number(el.value) } }); toast('Ставка категории сохранена'); });
+    });
+  }
   c.querySelectorAll('[data-rate]').forEach((el) => {
     el.onchange = run(async () => { await api(`/rates/${el.dataset.rate}`, { method: 'PUT', body: { rate: Number(el.value || 0) } }); toast('Ставка сохранена'); });
   });
@@ -868,6 +897,8 @@ views.settings = async () => {
       ${field('Учёт по сотрудникам', `<select id="accounting">${opt('off', st.accounting === 'off' ? 'off' : 'staff', 'Классический KDS: одно касание = готово, без PIN')}${opt('staff', st.accounting === 'off' ? 'off' : 'staff', 'С учётом: кто взял и кто приготовил, вход по PIN')}</select>`,
         'Классический режим подходит большинству. Учёт нужен, если платите за порции или хотите видеть, кто что сделал.')}
       ${field('Как экран называет сотрудников', `<input id="maker" value="${esc(st.maker_title ?? 'Сотрудник')}" placeholder="Бармен / Повар / Сотрудник">`, 'Слово на кнопке «+ Сотрудник» и в вопросах «кто приготовил».')}
+      ${field('Где работают сегодня', `<input id="shiftPos" value="${esc(st.shift_positions ?? '')}" placeholder="Бар 1, Бар 2, Касса">`, 'Через запятую. После PIN экран спросит, где человек сегодня работает; позиция видна на экране и в отчётах. Пусто — не спрашивать.')}
+      ${field('Своя продажа', `<select id="ownSale">${opt('pay', st.own_sale_pay ?? 'pay', 'Ставка за порцию всегда, кто бы ни пробил')}${opt('none', st.own_sale_pay ?? 'pay', 'Пробил сам и сам сделал — без ставки (оплата одна, с продажи)')}</select>`, 'Ставка за чужие чеки начисляется в обоих случаях. В отчётах видно, сколько сделано из своих чеков и сколько из чужих.')}
       ${field('', `<label class="inline"><input type="checkbox" id="credit" ${st.credit_made_then_removed !== false ? 'checked' : ''}> Начислять сотруднику, если позиция приготовлена, а потом удалена из чека</label>`,
         'Такие случаи отдельно видны в «Контроле потерь».', 'wide')}
     `)}
@@ -881,6 +912,7 @@ views.settings = async () => {
     await api('/settings', { method: 'PUT', body: {
       warn_minutes: Number(c.querySelector('#warn').value), critical_minutes: Number(c.querySelector('#crit').value),
       ready_visible_seconds: Number(c.querySelector('#vis').value), day_start_hour: Number(c.querySelector('#dsh').value),
+      shift_positions: c.querySelector('#shiftPos').value.trim(), own_sale_pay: c.querySelector('#ownSale').value,
       credit_made_then_removed: c.querySelector('#credit').checked, maker_title: c.querySelector('#maker').value.trim() || 'Сотрудник',
       accounting: c.querySelector('#accounting').value,
       release_mode: c.querySelector('#release').value, quick_service: c.querySelector('#quick').value === '1',
@@ -936,6 +968,7 @@ function displayForm(stn) {
         ${sel('overflow_after', [[0, '—'], [5, 'когда открыто 5 порций'], [8, '8 порций'], [12, '12 порций'], [16, '16 порций'], [20, '20 порций'], [30, '30 порций']])}</span>
       <span>Колонок карточек</span>${sel('columns', [['auto', 'По ширине экрана'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ['8', '8']])}
       <span>Отметка позиции</span>${sel('tap_mode', [['take_ready', 'Два касания: «взял», потом «готово» (кухня)'], ['ready', 'Одно касание = «готово» (фри, напитки)']])}
+      <span>Взятая позиция</span>${sel('taken_view', [['inline', 'Остаётся в карточке с именем'], ['bottom', 'Уходит вниз карточки, серая'], ['hide', 'Пропадает из карточки'], ['lane', 'Переезжает в колонку того, кто взял']])}
       <span>Порядок заказов</span>${sel('order', [['oldest', 'По времени прихода'], ['late_first', 'Просроченные первыми']])}
       <span>Время на карточке</span>${sel('wait_display', [['guest', 'Одна цифра: сколько ждёт гость'], ['norm', 'Плюс таймер позиции к норме']])}
       <span>Повтор сигнала</span>${sel('alert_repeat_min', [[0, 'Выключен'], [1, 'Каждую минуту, пока заказ просрочен'], [2, 'Каждые 2 минуты'], [5, 'Каждые 5 минут']])}
@@ -943,6 +976,8 @@ function displayForm(stn) {
     </div>
     <p>${chk('stagger', 'Подсказка «старт через m:ss» у коротких позиций, чтобы всё в заказе было готово вместе (по нормам времени)')}<br>
        ${chk('photos', 'Фото блюда из Poster на каждой строке (для новых сотрудников)')}<br>
+       ${chk('own_first', 'Пробил сам — сразу моё: позиции чека того, кто на смене у этой станции, сразу взяты им (другой может забрать)')}<br>
+       ${chk('offer_same', 'Взял позицию — предложить такую же из других заказов')}<br>
        ${chk('quick_first', 'Быстрые позиции сверху (пиво над коктейлями — по норме времени)')}<br>
        ${chk('summary_open', 'Сводка «сколько всего сделать» открыта всегда')}</p>
     <p class="muted">Язык, размер текста и звук выбираются на каждом экране отдельно (кнопка «⚙» в его шапке). Цвета таймера: жёлтый и красный — во вкладке «Настройки». В классическом режиме (без учёта по сотрудникам) любая позиция отмечается одним касанием, а касание по шапке карточки закрывает весь заказ.</p>
