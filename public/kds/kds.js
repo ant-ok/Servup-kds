@@ -274,11 +274,18 @@ function renderStaff() {
     b.className = 'chip';
     b.style.setProperty('--pc', personColor(s.id));
     b.textContent = s.position ? `${s.name} · ${s.position}` : s.name;
-    b.onclick = () => toast(t('holdToEnd'), 'info');
+    // a tap picks where the person works today (when the venue lists positions)
+    b.onclick = async () => {
+      const positions = state.settings.shiftPositions ?? [];
+      if (!positions.length) return toast(t('holdToEnd'), 'info');
+      const pick = await pickOption(t('positionAsk', { name: s.name }), [...positions.map((p) => ({ id: p, name: p })), { id: '', name: t('positionNone') }]);
+      if (!pick) return;
+      try { await api('/position', { token: s.token, position: pick.id || null }); s.position = pick.id || null; saveStaff(); renderStaff(); } catch (err) { toast(err.message); }
+    };
     let hold;
     b.onpointerdown = () => { hold = setTimeout(async () => {
       if (await confirmBox(t('endShift', { name: s.name }))) {
-        api('/logout', { token: s.token }).catch(() => {});
+        api('/logout', { token: s.token, ...(s.auto ? { poster_shift_of: s.id } : {}) }).catch(() => {});
         dropStaff(s.id);
       }
     }, 800); };
@@ -288,6 +295,27 @@ function renderStaff() {
 }
 
 let pinResolve;
+// «Poster sign-in = on shift»: whoever signed in to Poster at a register appears here
+// with a sign-in of this screen, and leaves when their Poster shift is over.
+async function syncShiftStaff() {
+  if (CLASSIC() || !state.settings.posterShift) return;
+  const auto = state.staff.filter((x) => x.auto);
+  let r;
+  try { r = await api('/shift-staff', { have: auto.map((x) => x.id) }); } catch { return; }
+  let changed = false;
+  for (const p of r.staff ?? []) {
+    if (!p.token || state.staff.some((x) => x.id === p.id)) continue;
+    state.staff.push({ id: p.id, name: p.name, token: p.token, auto: true, position: null });
+    if (!state.current) state.current = p.id;
+    changed = true;
+  }
+  for (const id of r.gone ?? []) {
+    if (state.staff.some((x) => x.id === id && x.auto)) { state.staff = state.staff.filter((x) => !(x.id === id && x.auto)); changed = true; }
+  }
+  if (changed) { if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null; saveStaff(); renderStaff(); }
+}
+setInterval(() => { if (state.started) syncShiftStaff(); }, 15000);
+
 // Classic KDS: the screen signs in as itself. Also used when that sign-in has expired
 // or was refused, so a classic screen never asks anybody for a PIN.
 async function screenLogin() {
@@ -1521,6 +1549,7 @@ async function start() {
   }
   // Classic KDS: no people, no PIN. The screen itself is the maker.
   if (CLASSIC() && !posUser) await screenLogin();
+  await syncShiftStaff();
   if (posUser && !state.staff.some((x) => String(x.posterUserId) === String(posUser.id))) {
     try {
       const sess = await api('/pos-login', { poster_user_id: posUser.id, name: posUser.name });

@@ -897,6 +897,8 @@ views.settings = async () => {
       ${field('Учёт по сотрудникам', `<select id="accounting">${opt('off', st.accounting === 'off' ? 'off' : 'staff', 'Классический KDS: одно касание = готово, без PIN')}${opt('staff', st.accounting === 'off' ? 'off' : 'staff', 'С учётом: кто взял и кто приготовил, вход по PIN')}</select>`,
         'Классический режим подходит большинству. Учёт нужен, если платите за порции или хотите видеть, кто что сделал.')}
       ${field('Как экран называет сотрудников', `<input id="maker" value="${esc(st.maker_title ?? 'Сотрудник')}" placeholder="Бармен / Повар / Сотрудник">`, 'Слово на кнопке «+ Сотрудник» и в вопросах «кто приготовил».')}
+      ${field('', `<label class="inline"><input type="checkbox" id="posterShift" ${st.poster_shift ? 'checked' : ''}> Вошёл в кассу Poster — сразу на смене в KDS, без PIN</label>`,
+        'Кассовое приложение KDS сообщает, кто вошёл в Poster. Этот человек появляется на экранах заведения и остаётся на смене до начала следующего рабочего дня или пока его не снимут долгим нажатием на имя. Работает при учёте по сотрудникам.', 'wide')}
       ${field('Где работают сегодня', `<input id="shiftPos" value="${esc(st.shift_positions ?? '')}" placeholder="Бар 1, Бар 2, Касса">`, 'Через запятую. После PIN экран спросит, где человек сегодня работает; позиция видна на экране и в отчётах. Пусто — не спрашивать.')}
       ${field('Своя продажа', `<select id="ownSale">${opt('pay', st.own_sale_pay ?? 'pay', 'Ставка за порцию всегда, кто бы ни пробил')}${opt('none', st.own_sale_pay ?? 'pay', 'Пробил сам и сам сделал — без ставки (оплата одна, с продажи)')}</select>`, 'Ставка за чужие чеки начисляется в обоих случаях. В отчётах видно, сколько сделано из своих чеков и сколько из чужих.')}
       ${field('', `<label class="inline"><input type="checkbox" id="credit" ${st.credit_made_then_removed !== false ? 'checked' : ''}> Начислять сотруднику, если позиция приготовлена, а потом удалена из чека</label>`,
@@ -912,7 +914,7 @@ views.settings = async () => {
     await api('/settings', { method: 'PUT', body: {
       warn_minutes: Number(c.querySelector('#warn').value), critical_minutes: Number(c.querySelector('#crit').value),
       ready_visible_seconds: Number(c.querySelector('#vis').value), day_start_hour: Number(c.querySelector('#dsh').value),
-      shift_positions: c.querySelector('#shiftPos').value.trim(), own_sale_pay: c.querySelector('#ownSale').value,
+      shift_positions: c.querySelector('#shiftPos').value.trim(), own_sale_pay: c.querySelector('#ownSale').value, poster_shift: c.querySelector('#posterShift').checked,
       credit_made_then_removed: c.querySelector('#credit').checked, maker_title: c.querySelector('#maker').value.trim() || 'Сотрудник',
       accounting: c.querySelector('#accounting').value,
       release_mode: c.querySelector('#release').value, quick_service: c.querySelector('#quick').value === '1',

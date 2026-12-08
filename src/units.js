@@ -28,6 +28,66 @@ async function openSession(c, emp, device, action = 'shift_login', position = nu
   return { token, employee: { id: emp.id, name: emp.name, position } };
 }
 
+// ---- Poster sign-in = on the KDS shift (setting poster_shift) ---------------------------------
+// The paired register says who is signed in to Poster there. That person is on shift
+// until the next business day starts (or until they end it on a screen); every screen
+// of the venue gets its own sign-in for them, no PIN.
+const nextDayStart = (tz, hour) => `(${dayStartSql(tz, hour)} + interval '1 day')`;
+export async function posterPresence(device, { posterUserId, name }) {
+  const s = await getSettings(device.account_id);
+  if (!s.poster_shift || s.accounting === 'off' || device.kind !== 'pos') return { on: false };
+  const uid = Number(posterUserId);
+  if (!Number.isInteger(uid) || uid <= 0) throw new ActionError('Нет пользователя кассы', 400);
+  return tx(async (c) => {
+    let emp = (await c.query('SELECT id, name, active FROM employees WHERE account_id = $1 AND poster_user_id = $2', [device.account_id, uid])).rows[0];
+    if (!emp) {
+      emp = (await c.query(`INSERT INTO employees (account_id, poster_user_id, name, kds_access) VALUES ($1, $2, $3, true) RETURNING id, name, active`,
+        [device.account_id, uid, String(name || `Сотрудник #${uid}`).slice(0, 80)])).rows[0];
+    }
+    if (!emp.active) return { on: false };
+    const tz = venueTimeZone(s); const hour = Number(s.day_start_hour ?? 6);
+    const kept = await c.query(`UPDATE kds_sessions SET expires_at = ${nextDayStart('$3', '$4')}
+      WHERE employee_id = $1 AND device_id = $2 AND source = 'poster' RETURNING token_hash`, [emp.id, device.id, tz, hour]);
+    if (!kept.rowCount) {
+      await c.query(`INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, source) VALUES ($1, $2, $3, ${nextDayStart('$4', '$5')}, 'poster')`,
+        [hmac(newToken()), emp.id, device.id, tz, hour]);
+      await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action: 'poster_shift' });
+    }
+    return { on: true, employee: { id: emp.id, name: emp.name } };
+  });
+}
+
+// For a screen: who is on shift through Poster, with a sign-in of this screen for each
+// one it has not got yet, and who of those it has is no longer on shift.
+export async function shiftStaff(device, have = []) {
+  const s = await getSettings(device.account_id);
+  const known = new Set((Array.isArray(have) ? have : []).map(Number).filter(Number.isInteger));
+  if (!s.poster_shift || s.accounting === 'off' || device.kind === 'pos') return { staff: [], gone: [...known] };
+  return tx(async (c) => {
+    const present = (await c.query(
+      `SELECT e.id, e.name, max(p.expires_at) AS until FROM kds_sessions p JOIN employees e ON e.id = p.employee_id JOIN devices rd ON rd.id = p.device_id
+       WHERE e.account_id = $1 AND p.source = 'poster' AND p.expires_at > now() AND e.active AND rd.active
+         AND ($2::int IS NULL OR rd.spot_id IS NULL OR rd.spot_id = $2)
+       GROUP BY e.id, e.name ORDER BY min(p.created_at)`, [device.account_id, device.spot_id ?? null])).rows;
+    const staff = [];
+    for (const p of present) {
+      if (known.has(p.id)) { staff.push({ id: p.id, name: p.name }); continue; }
+      const token = newToken();
+      await c.query(`INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, source) VALUES ($1, $2, $3, $4, 'auto')`,
+        [hmac(token), p.id, device.id, p.until]);
+      staff.push({ id: p.id, name: p.name, token });
+    }
+    const ids = new Set(present.map((p) => p.id));
+    return { staff, gone: [...known].filter((id) => !ids.has(id)) };
+  });
+}
+
+// Ending the shift on a screen ends the Poster presence too (it comes back if they sign in to Poster again).
+export async function endPosterShift(accountId, employeeId) {
+  await query(`DELETE FROM kds_sessions s USING employees e WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source IN ('poster', 'auto')`,
+    [accountId, Number(employeeId)]);
+}
+
 // Where a person works today, picked at the start of the shift (or changed later).
 export async function setSessionPosition(token, accountId, position) {
   const p = position == null ? null : String(position).trim().slice(0, 40) || null;

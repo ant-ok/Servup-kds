@@ -826,3 +826,29 @@ test('regression (LIT, NUBA, 8 Dec): a classic screen whose sign-in ran out sign
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('Poster sign-in = on shift: the person signed in at the register is on the screen without a PIN and marks as themselves', async () => {
+  const v = await setupVenue();
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true, shift_positions: 'Бар 1, Бар 2' } });
+  const pos = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Касса', kind: 'pos' } })).data;
+  const reg = (await s.client()('/api/pair', { method: 'POST', body: { code: pos.pair_code } })).data.token;
+  await s.client({ headers: { 'x-device-token': reg } })('/api/pos/presence', { method: 'POST', body: { poster_user_id: 2, name: 'Олег' } });
+  v.fake.add(v.fake.open({ table: '5' }), 10, 1);
+  await v.engine.pollOpen();
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('#staff .chip');
+  const oleg = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 2);
+  assert.equal((await page.textContent('#staff .chip')).trim(), oleg.name);
+  // a tap on the chip picks the position
+  await page.click('#staff .chip');
+  await page.click('#pickGrid button:has-text("Бар 2")');
+  await page.waitForSelector(`#staff .chip:has-text("Бар 2")`);
+  // he marks without a PIN
+  await page.click('.ticket .unit');
+  await page.click('.ticket .unit');
+  await pollUntil(async () => (await s.db.query(`SELECT ready_by, position FROM units WHERE account_id = $1`, [v.acc.id])).rows[0]?.ready_by === oleg.id);
+  assert.equal((await s.db.query(`SELECT position FROM units WHERE account_id = $1`, [v.acc.id])).rows[0].position, 'Бар 2');
+  assert.equal(await page.locator('#pinpad').evaluate((e) => e.classList.contains('hidden')), true, 'no PIN pad');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
