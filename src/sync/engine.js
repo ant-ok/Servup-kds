@@ -8,6 +8,7 @@ import { EventEmitter } from 'node:events';
 import { config } from '../config.js';
 import { query, tx, getSettings } from '../db.js';
 import { posAdapter } from '../pos/index.js';
+import { openKey } from '../sealed.js';
 import { reconcileTransaction, stationResolver } from './reconcile.js';
 
 export const isTimeZone = (tz) => {
@@ -456,8 +457,11 @@ export class EngineManager extends EventEmitter {
     this.engines.delete(accountId);
     const acc = (await query('SELECT poster_token, active, pos_kind FROM accounts WHERE id = $1', [accountId])).rows[0];
     if (!acc?.active || !acc.poster_token) return null;
+    // The key is stored sealed. One that no longer opens leaves the venue not connected, and its log says why.
+    let key;
+    try { key = openKey(acc.poster_token); } catch (err) { logEvent(accountId, 'error', 'start', err.message); return null; }
     const adapter = posAdapter(acc.pos_kind);
-    const engine = new SyncEngine({ accountId, poster: (this.posterFor ?? adapter.createClient)(acc.poster_token), adapter });
+    const engine = new SyncEngine({ accountId, poster: (this.posterFor ?? adapter.createClient)(key), adapter });
     engine.on('changed', (e) => this.emit('changed', { accountId, ...e }));
     engine.on('health', (h) => this.emit('health', { accountId, health: h }));
     this.engines.set(accountId, engine);

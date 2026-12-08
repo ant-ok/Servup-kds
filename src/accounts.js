@@ -1,6 +1,8 @@
 // Venues (tenants). Creating one also creates its default settings and stations.
-import { tx, audit } from './db.js';
+import { tx, audit, query } from './db.js';
 import { hashPassword } from './auth.js';
+import { sealKey, isKey } from './sealed.js';
+import { keyToStore, SEALED_KEY_KINDS } from './pos/index.js';
 
 export const DEFAULT_SETTINGS = {
   credit_made_then_removed: true, // pay for a portion made and later removed from the check
@@ -61,7 +63,7 @@ export async function createAccount({ name, posterAccount = null, token = null, 
   const run = async (c) => {
     const acc = (await c.query(
       `INSERT INTO accounts (name, poster_account, poster_token, admin_password, pos_kind) VALUES ($1,$2,$3,$4,$5) RETURNING id, name`,
-      [name, posterAccount, token, password ? await hashPassword(password) : null, posKind])).rows[0];
+      [name, posterAccount, keyToStore(posKind, token), password ? await hashPassword(password) : null, posKind])).rows[0];
     const settings = { ...DEFAULT_SETTINGS, kds_started_at: new Date().toISOString(),
       maker_title: { restaurant: 'Сотрудник', fastfood: 'Повар' }[preset] ?? 'Бармен',
       quick_service: preset === 'fastfood' };
@@ -80,4 +82,19 @@ export async function createAccount({ name, posterAccount = null, token = null, 
     return acc;
   };
   return client ? run(client) : tx(run);
+}
+
+// Keys of sealed-key POS kinds written before sealing existed are sealed at start;
+// run again, it finds nothing to do. Poster tokens are not touched.
+export async function sealStoredKeys() {
+  const { rows } = await query(`SELECT id, poster_token FROM accounts
+     WHERE poster_token IS NOT NULL AND poster_token NOT LIKE 'sealed:v1:%' AND pos_kind = ANY($1)`, [SEALED_KEY_KINDS]);
+  for (const r of rows) await query('UPDATE accounts SET poster_token = $2 WHERE id = $1 AND poster_token = $3', [r.id, sealKey(r.poster_token), r.poster_token]);
+  return rows.length;
+}
+
+// The venue that holds this POS key, or is named by this POS account (single-venue setup from .env).
+export async function accountWithKey(key, posterAccount = '') {
+  const { rows } = await query('SELECT id, poster_token, poster_account FROM accounts ORDER BY id');
+  return rows.find((r) => isKey(r.poster_token, key) || (posterAccount !== '' && r.poster_account === posterAccount))?.id ?? null;
 }

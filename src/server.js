@@ -1,6 +1,6 @@
 import { config } from './config.js';
 import { migrate, query, pool } from './db.js';
-import { createAccount } from './accounts.js';
+import { createAccount, sealStoredKeys, accountWithKey } from './accounts.js';
 import { EngineManager } from './sync/engine.js';
 import { createTelegram, startBotPolling, AlertMonitor } from './alerts.js';
 import { createRuntime } from './runtime.js';
@@ -38,12 +38,13 @@ for (let attempt = 1; ; attempt++) {
   }
 }
 await migrate();
+// POS keys are kept sealed; the ones written by an earlier version are sealed now.
+const sealedNow = await sealStoredKeys();
+if (sealedNow) console.log(`[kds] ключи касс запечатаны в базе: ${sealedNow}`);
 
 // Single-venue setup straight from .env: the first start creates the account.
 if (config.poster.bootstrapToken) {
-  const { rows } = await query('SELECT id FROM accounts WHERE poster_token = $1 OR ($2 <> \'\' AND poster_account = $2)',
-    [config.poster.bootstrapToken, config.poster.bootstrapAccount]);
-  if (!rows.length) {
+  if (!(await accountWithKey(config.poster.bootstrapToken, config.poster.bootstrapAccount))) {
     const acc = await createAccount({
       name: config.poster.bootstrapAccount || 'Моё заведение', posterAccount: config.poster.bootstrapAccount || null,
       token: config.poster.bootstrapToken, password: config.poster.bootstrapAdminPassword || null,

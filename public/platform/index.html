@@ -27,9 +27,9 @@
         <p class="muted">Заведения на Poster подключаются сами через «Подключить через Poster» на главной странице. Вручную — если токен выдан из «Доступ → Интеграция» или касса другая.</p>
         <form id="createForm" class="toolbar">
           <input name="name" placeholder="Название" required>
-          <select name="pos_kind" title="Касса заведения"><option value="poster">Касса: Poster</option></select>
+          <select name="pos_kind" title="Касса заведения"><option value="poster">Касса: Poster</option><option value="paprika">Касса: Paprika OS</option></select>
           <input name="poster_account" placeholder="Аккаунт в кассе (поддомен)">
-          <input name="token" placeholder="Токен API кассы">
+          <input name="token" placeholder="Токен API кассы" title="Poster: токен из «Доступ → Интеграция». Paprika OS: строка https://АККАУНТ:PIN@сервер/?venues=1,2&amp;lang=et (PIN отдельного сотрудника «Экран кухни»; поле «Аккаунт в кассе» оставьте пустым)">
           <input name="password" type="password" placeholder="Пароль админки" autocomplete="new-password">
           <select name="preset"><option value="restaurant">Ресторан: кухня + бар + раздача</option><option value="bar">Бар: один экран</option><option value="fastfood">Фастфуд: кухня + выдача + экран для гостей</option></select>
           <button>Создать</button>

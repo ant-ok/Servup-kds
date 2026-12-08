@@ -13,7 +13,7 @@ import {
 } from './auth.js';
 import { recordError, listErrors, resolveError } from './errors.js';
 import { orderStatus, findCheck } from './pos.js';
-import { POS_KINDS } from './pos/index.js';
+import { POS_KINDS, keyToStore } from './pos/index.js';
 import { applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
@@ -1440,7 +1440,10 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     const id = idOf(req.params.id);
     const b = req.body ?? {};
     if (b.active !== undefined) await query('UPDATE accounts SET active = $2, updated_at = now() WHERE id = $1', [id, !!b.active]);
-    if (b.token) await query('UPDATE accounts SET poster_token = $2, updated_at = now() WHERE id = $1', [id, String(b.token)]);
+    if (b.token) {
+      const kind = (await query('SELECT pos_kind FROM accounts WHERE id = $1', [id])).rows[0]?.pos_kind;
+      await query('UPDATE accounts SET poster_token = $2, updated_at = now() WHERE id = $1', [id, keyToStore(kind, String(b.token))]);
+    }
     if (b.password) await query('UPDATE accounts SET admin_password = $2 WHERE id = $1', [id, await hashPassword(String(b.password))]);
     if (b.partner_id !== undefined) {
       const pid = b.partner_id === null || b.partner_id === '' ? null : idOf(b.partner_id, 'partner_id');
