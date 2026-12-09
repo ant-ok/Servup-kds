@@ -33,6 +33,7 @@
     <div class="main-col">
       <main id="board" class="board"></main>
     </div>
+    <aside id="lanes" class="lanes hidden"></aside>
     <aside id="summary" class="summary hidden">
       <div class="sum-head">
         <div class="sum-tabs"><button data-st="items" class="active">Позиции</button><button data-st="ingredients">Ингредиенты</button></div>
@@ -63,7 +64,9 @@
   <div id="doneSheet" class="overlay hidden">
     <div class="panel sheet wide">
       <div class="sheet-head"><h2 id="doneTitle"></h2><button class="sum-close" id="doneClose">✕</button></div>
+      <div class="done-tools"><div class="seg done-days" id="doneDays"></div><div class="done-people" id="donePeople"></div></div>
       <input id="doneSearch" class="search" autocomplete="off">
+      <div class="done-sum" id="doneSum"></div>
       <div id="doneList" class="done-list"></div>
       <div id="doneCard" class="done-card hidden">
         <button class="link back" id="doneBackList"></button>

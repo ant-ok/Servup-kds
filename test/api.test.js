@@ -494,7 +494,7 @@ test('devices: token shown once, revocation, foreign station refused', async () 
 
 test('reports: every kind answers, bad period is 400, unknown kind 404, CSV is Excel-friendly', async () => {
   const v = await s.venue();
-  for (const kind of ['makers', 'sellers', 'runners', 'stations', 'products', 'details', 'anomalies']) {
+  for (const kind of ['makers', 'sellers', 'runners', 'stations', 'products', 'details', 'anomalies', 'categories']) {
     const r = await v.admin(`/api/admin/reports/${kind}?from=${today()}&to=${today()}`);
     assert.equal(r.status, 200, kind);
   }
@@ -507,7 +507,7 @@ test('reports: every kind answers, bad period is 400, unknown kind 404, CSV is E
   const csv = await v.admin(`/api/admin/reports/makers?from=${today()}&to=${today()}&format=csv`, { raw: true });
   assert.match(csv.headers.get('content-type'), /text\/csv/);
   assert.match(csv.headers.get('content-disposition'), /attachment; filename="makers_/);
-  assert.match(csv.data, /^﻿?Сотрудник;Станции;Порций сделано;/);
+  assert.match(csv.data, /^﻿?Сотрудник;Позиция в смене;Станции;Порций сделано;Из своих чеков;Из чужих чеков;/);
   // fetch().text() strips a BOM, so check the bytes.
   const bytes = new Uint8Array(await (await v.adminFetch(`/api/admin/reports/makers?from=${today()}&to=${today()}&format=csv`)).arrayBuffer());
   assert.deepEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF], 'BOM for Cyrillic in Excel');
@@ -1057,4 +1057,56 @@ test('a point of a chain with no screen gets no portions; a venue with no screen
   assert.equal(await count(tondiraba), 1);
   // the check itself is still recorded for the reports
   assert.equal((await s.db.query('SELECT count(*)::int AS n FROM transactions WHERE poster_transaction_id = $1 AND account_id = $2', [magistral, v.acc.id])).rows[0].n, 1);
+});
+
+test('bar: the shift position is stamped on the work, category rates fill in, no rate for one\'s own sale, own orders go to the seller on shift', async () => {
+  const v = await s.venue({ preset: 'bar' });
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { shift_positions: 'Бар 1, Бар 2', own_sale_pay: 'none' } });
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { own_first: true, tap_mode: 'take_ready', taken_view: 'lane', offer_same: true } } });
+  assert.equal((await v.admin('/api/admin/settings', { method: 'PUT', body: { own_sale_pay: 'maybe' } })).status, 400);
+  // Anna rings up in Poster (user 1); Ivan only makes drinks
+  const anna = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 1);
+  await v.admin(`/api/admin/employees/${anna.id}`, { method: 'PATCH', body: { pin: '1111', kds_access: true } });
+  const ivan = await staff(v, 'Иван', '2222');
+  const cocktails = (await v.admin('/api/admin/category-rates')).data.find((c) => c.name === 'Коктейли');
+  assert.ok(cocktails, 'categories come from the menu');
+  await v.admin('/api/admin/category-rates', { method: 'PUT', body: { name: 'Коктейли', rate: 0.5 } });
+  const d = await screen(v, 'Бар');
+  assert.deepEqual((await d.kds('/api/kds/me')).data.settings.shiftPositions, ['Бар 1', 'Бар 2']);
+  const annaT = (await d.kds('/api/kds/login', { method: 'POST', body: { pin: '1111' } })).data.token;
+  assert.equal((await d.kds('/api/kds/position', { method: 'POST', body: { token: annaT, position: 'Бар 1' } })).data.employee.position, 'Бар 1');
+  const ivanT = (await d.kds('/api/kds/login', { method: 'POST', body: { pin: '2222' } })).data.token;
+  await d.kds('/api/kds/position', { method: 'POST', body: { token: ivanT, position: 'Бар 2' } });
+  // Anna is on shift at the bar: what she rings up is hers at once
+  const id = v.fake.open({ table: '3', waiter: 1 }); v.fake.add(id, 10, 2); await v.engine.pollOpen();
+  let units = (await d.kds('/api/kds/board')).data.tickets[0].units;
+  assert.ok(units.every((u) => u.status === 'taken' && u.taken_by === anna.id && u.position === 'Бар 1'), 'own order taken by the seller');
+  assert.equal((await d.kds('/api/kds/board')).data.tickets[0].seller_id, anna.id);
+  // Ivan takes one over and makes it; Anna makes the other
+  await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'b1', token: ivanT, action: 'take', unit_ids: [units[0].id], force: true } });
+  await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'b2', token: ivanT, action: 'ready', unit_ids: [units[0].id] } });
+  await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'b3', token: annaT, action: 'ready', unit_ids: [units[1].id] } });
+  const rows = (await s.db.query('SELECT ready_by, own_sale, rate::float AS rate, position FROM units WHERE id = ANY($1) ORDER BY id', [units.map((u) => u.id)])).rows;
+  assert.deepEqual(rows, [
+    { ready_by: ivan.id, own_sale: false, rate: 0.5, position: 'Бар 2' },
+    { ready_by: anna.id, own_sale: true, rate: 0, position: 'Бар 1' },
+  ]);
+  const makers = (await v.admin(`/api/admin/reports/makers?from=${today()}&to=${today()}`)).data;
+  const by = Object.fromEntries(makers.map((m) => [m.name, m]));
+  assert.deepEqual([Number(by['Иван'].own_portions), Number(by['Иван'].others_portions), Number(by['Иван'].earned), by['Иван'].positions], [0, 1, 0.5, 'Бар 2']);
+  assert.deepEqual([Number(by[anna.name].own_portions), Number(by[anna.name].earned)], [1, 0]);
+  const cats = (await v.admin(`/api/admin/reports/categories?from=${today()}&to=${today()}`)).data;
+  assert.deepEqual(cats.map((c) => [c.employee, c.category, Number(c.portions), Number(c.earned)]).sort(), [[anna.name, 'Коктейли', 1, 0], ['Иван', 'Коктейли', 1, 0.5]].sort());
+  // a product rate wins over the category rate; paying own sales again gives Anna her rate
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { own_sale_pay: 'pay' } });
+  await v.admin('/api/admin/rates/10', { method: 'PUT', body: { rate: 1.2 } });
+  const id2 = v.fake.open({ table: '4', waiter: 1 }); v.fake.add(id2, 10, 1); await v.engine.pollOpen();
+  const u2 = (await d.kds('/api/kds/board')).data.tickets.find((t) => t.table_name === '4').units[0];
+  await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'b4', token: annaT, action: 'ready', unit_ids: [u2.id] } });
+  assert.equal((await s.db.query('SELECT rate::float AS r FROM units WHERE id = $1', [u2.id])).rows[0].r, 1.2);
+  // nobody on shift who rang it up: the portion is free for anyone
+  await d.kds('/api/kds/logout', { method: 'POST', body: { token: annaT } });
+  const id3 = v.fake.open({ table: '5', waiter: 1 }); v.fake.add(id3, 10, 1); await v.engine.pollOpen();
+  assert.equal((await d.kds('/api/kds/board')).data.tickets.find((t) => t.table_name === '5').units[0].status, 'new');
 });

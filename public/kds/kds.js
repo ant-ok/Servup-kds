@@ -23,7 +23,7 @@ if (EMBED) document.documentElement.classList.add('embed');
 
 // ---- language: every device chooses its own (Estonian kitchens, Russian bars, trainees) ----
 const LANGS = {
-  ru: { takeWho: 'Кто берёт {what}?', madeWho: 'Кто приготовил {what}?', madeRest: 'Кто приготовил остальные ({n})?', made: 'Кто приготовил?',
+  ru: { positionAsk: '{name}, где вы сегодня работаете?', positionNone: 'Без позиции', sameAsk: 'Взять ещё «{what}» ×{n} из других заказов ({where})?', takenByAsk: '«{what}» взял(а) {name}. Что сделать?', takeOver: 'Взять себе ({me})', readyAsMe: 'Отметить готовым ({me})', lanesEmpty: 'Взятых нет', takeWho: 'Кто берёт {what}?', madeWho: 'Кто приготовил {what}?', madeRest: 'Кто приготовил остальные ({n})?', made: 'Кто приготовил?',
     tookOther: 'Взял {name}. Отметить готовым от имени «{me}»?', back: 'Вернуть {what} в работу?', ready: 'Готово', allReady: 'Всё готово ({n})',
     served: 'Отдано', cancelledRemove: 'Позиции отменены — убрать', orderCancelled: 'Заказ отменён — убрать', took: 'взял: {name}', readyBy: 'готово: {name}', readyOf: 'готово {a}/{b}',
     cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'в работе', overdue: 'просрочено',
@@ -36,13 +36,13 @@ const LANGS = {
     yes: 'Да', no: 'Нет', tabItems: 'Позиции', tabIngredients: 'Ингредиенты', sumTotal: 'Всего к приготовлению: {n}', sumDone: 'Всё приготовлено', inWorkN: 'в работе: {n}', noRecipeData: 'Нет данных техкарт для открытых позиций.', noRecipeFor: 'Без техкарты в Poster: {list}', noRecipe: 'В Poster нет техкарты для этой позиции.', tech: 'Технология (из Poster)', venueNote: 'Заметка заведения', norm: 'Норма приготовления: {t}', startShift: 'Нажмите, чтобы начать смену', start: 'Начать', connect: 'Подключить', unpaired: 'Экран не подключён.<br>Введите код из админки (раздел «Экраны»):', connecting: 'Подключение…', recipe: 'Рецептура',
     settingsTitle: 'Настройки экрана', textSize: 'Размер текста', soundHere: 'Звук на этом экране', on: 'Вкл', off: 'Выкл', forget: 'Отключить этот экран', forgetAsk: 'Отключить этот экран от KDS? Понадобится новый код из админки.', infoStation: 'Станция', infoVenue: 'Заведение', infoDevice: 'Экран', infoServer: 'Сервер', infoVersion: 'Версия', tone: 'Сигнал нового заказа', volume: 'Громкость', quiet: 'Тихо', normal: 'Средне', loud: 'Громко',
     tone_chime: 'Динь-дон', tone_bell: 'Колокольчик', tone_ding: 'Короткий', tone_triple: 'Тройной', tone_low: 'Низкий', tone_horn: 'Гудок',
-    doneOpen: '✓ Сделано', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
+    doneOpen: '✓ Сделано', dayToday: 'Сегодня', dayYesterday: 'Вчера', dayBefore: 'Позавчера', allPeople: 'Все', archiveTitle: 'Архив: {n}', doneSum: 'Заказов {n} · порций {p} · в среднем {avg}', doneUndoLate: 'Вернуть в работу можно только сегодняшний заказ', doneTitle: 'Сделано за смену: {n}', doneSearch: 'Поиск: стол, номер заказа, позиция, сотрудник', doneEmpty: 'За эту смену ещё ничего не сделано', doneIn: 'за {t}', doneNone: 'Ничего не найдено', doneServed: 'отдал(а): {name}', doneMade: 'приготовил(а): {name}', pingMsg: '✓ Связь с кассой есть: экран на связи',
     rush: 'СРОЧНО', rushAsk: 'Пометить {what} как срочный? Он встанет первым на всех станциях.', rushOff: 'Снять срочность с {what}?', rushOnBtn: 'Срочно: первым на всех станциях', rushOffBtn: 'Снять срочность', holdForRush: 'Удерживайте шапку карточки, чтобы пометить заказ срочным',
     courseN: 'Подача {n}', held: 'ждёт огня', fire: 'Огонь: подача {n}', fireAsk: 'Дать огонь на подачу {n} для {what}?', startIn: 'старт через {t}', startNow: 'начинай', due: 'к {t}', dueLate: 'опоздание {t}', guest: 'гость {n}',
     batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего',
     preorders: 'Предзаказы', startsAt: 'старт {t}', startNowBtn: 'Начать сейчас', startNowAsk: 'Начать готовить {what} сейчас?', itemsN: 'позиций: {n}',
     transferAsk: 'Передать {what} на другую станцию?', transferTo: 'Куда передать {what}?', transferred: 'Передано: {station}', holdForTransfer: 'Удерживайте строку, чтобы передать позицию на другую станцию', guestHead: 'Гость {n}', emptyHint: 'Подключено: {venue} · {station}. Пробейте чек на кассе или отправьте пробный заказ из админки (Обзор → Мастер настройки → Проверка).', doneBackList: '← К списку', doneUndo: 'Вернуть в работу', doneUndoPass: 'Вернуть на раздачу', doneAt: 'готово {t}', takenAt: 'взял {t}', servedAt: 'отдано {t}', openedAt: 'пробит {t}', notifiedAt: 'официант уведомлён {t}' },
-  et: { takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
+  et: { positionAsk: '{name}, kus sa täna töötad?', positionNone: 'Ilma kohata', sameAsk: 'Võtta veel «{what}» ×{n} teistest tellimustest ({where})?', takenByAsk: '«{what}» võttis {name}. Mida teha?', takeOver: 'Võta endale ({me})', readyAsMe: 'Märgi valmis ({me})', lanesEmpty: 'Võetuid pole', takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
     cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'töös', overdue: 'hilinenud',
@@ -55,13 +55,13 @@ const LANGS = {
     yes: 'Jah', no: 'Ei', tabItems: 'Read', tabIngredients: 'Koostisosad', sumTotal: 'Kokku valmistada: {n}', sumDone: 'Kõik valmis', inWorkN: 'töös: {n}', noRecipeData: 'Avatud ridadel pole tehnoloogilisi kaarte.', noRecipeFor: 'Posteris kaardita: {list}', noRecipe: 'Posteris pole sellel real tehnoloogilist kaarti.', tech: 'Tehnoloogia (Posterist)', venueNote: 'Asutuse märkus', norm: 'Valmistamise norm: {t}', startShift: 'Vajuta, et vahetust alustada', start: 'Alusta', connect: 'Ühenda', unpaired: 'Ekraan pole ühendatud.<br>Sisesta kood halduspaneelist (jaotis «Ekraanid»):', connecting: 'Ühendamine…', recipe: 'Retsept',
     settingsTitle: 'Ekraani seaded', textSize: 'Teksti suurus', soundHere: 'Heli sellel ekraanil', on: 'Sees', off: 'Väljas', forget: 'Ühenda see ekraan lahti', forgetAsk: 'Ühendada see ekraan KDS-ist lahti? Vaja läheb uut koodi halduspaneelist.', infoStation: 'Jaam', infoVenue: 'Asutus', infoDevice: 'Ekraan', infoServer: 'Server', infoVersion: 'Versioon', tone: 'Uue tellimuse signaal', volume: 'Helitugevus', quiet: 'Vaikne', normal: 'Keskmine', loud: 'Vali',
     tone_chime: 'Kõll-kõll', tone_bell: 'Kelluke', tone_ding: 'Lühike', tone_triple: 'Kolmekordne', tone_low: 'Madal', tone_horn: 'Pasun',
-    doneOpen: '✓ Tehtud', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
+    doneOpen: '✓ Tehtud', dayToday: 'Täna', dayYesterday: 'Eile', dayBefore: 'Üleeile', allPeople: 'Kõik', archiveTitle: 'Arhiiv: {n}', doneSum: 'Tellimusi {n} · portsjoneid {p} · keskmiselt {avg}', doneUndoLate: 'Tööle saab tagasi panna ainult tänase tellimuse', doneTitle: 'Vahetuses tehtud: {n}', doneSearch: 'Otsi: laud, tellimuse nr, rida, töötaja', doneEmpty: 'Selles vahetuses pole veel midagi tehtud', doneIn: '{t} jooksul', doneNone: 'Midagi ei leitud', doneServed: 'väljastas: {name}', doneMade: 'valmistas: {name}', pingMsg: '✓ Ühendus kassaga on olemas: ekraan vastab',
     rush: 'KIIRE', rushAsk: 'Märkida {what} kiireks? See tõuseb kõigil jaamadel esimeseks.', rushOff: 'Võtta {what} kiire märge maha?', rushOnBtn: 'Kiire: kõigil jaamadel esimeseks', rushOffBtn: 'Võta kiire maha', holdForRush: 'Hoia kaardi päist all, et tellimus kiireks märkida',
     courseN: 'Käik {n}', held: 'ootab käsku', fire: 'Anna käik {n}', fireAsk: 'Anda käik {n} tellimusele {what}?', startIn: 'alusta {t} pärast', startNow: 'alusta', due: 'kell {t}', dueLate: 'hilinemine {t}', guest: 'külaline {n}',
     batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada',
     preorders: 'Ettetellimused', startsAt: 'algus {t}', startNowBtn: 'Alusta kohe', startNowAsk: 'Alustada {what} valmistamist kohe?', itemsN: 'ridu: {n}',
     transferAsk: 'Anda {what} teisele jaamale?', transferTo: 'Kuhu anda {what}?', transferred: 'Antud: {station}', holdForTransfer: 'Hoia rida all, et anda see teisele jaamale', guestHead: 'Külaline {n}', emptyHint: 'Ühendatud: {venue} · {station}. Sisesta tšekk kassas või saada halduspaneelist proovitellimus (Ülevaade → Seadistusabi → Kontroll).', doneBackList: '← Nimekirja', doneUndo: 'Tagasi töösse', doneUndoPass: 'Tagasi väljastusse', doneAt: 'valmis {t}', takenAt: 'võttis {t}', servedAt: 'väljastatud {t}', openedAt: 'sisestatud {t}', notifiedAt: 'kelnerile teatatud {t}' },
-  en: { takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
+  en: {  positionAsk: '{name}, where do you work today?', positionNone: 'No position', sameAsk: 'Take {n} more «{what}» from other orders ({where})?', takenByAsk: '{name} took «{what}». What to do?', takeOver: 'Take it ({me})', readyAsMe: 'Mark ready ({me})', lanesEmpty: 'Nothing taken', takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
     cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'in progress', overdue: 'overdue',
@@ -74,13 +74,13 @@ const LANGS = {
     yes: 'Yes', no: 'No', tabItems: 'Items', tabIngredients: 'Ingredients', sumTotal: 'Total to make: {n}', sumDone: 'All made', inWorkN: 'in progress: {n}', noRecipeData: 'No recipe data for the open items.', noRecipeFor: 'No recipe in Poster: {list}', noRecipe: 'Poster has no recipe for this item.', tech: 'Method (from Poster)', venueNote: 'Venue note', norm: 'Time norm: {t}', startShift: 'Tap to start the shift', start: 'Start', connect: 'Connect', unpaired: 'Screen not paired.<br>Enter the code from the admin panel («Screens»):', connecting: 'Connecting…', recipe: 'Recipe',
     settingsTitle: 'Screen settings', textSize: 'Text size', soundHere: 'Sound on this screen', on: 'On', off: 'Off', forget: 'Disconnect this screen', forgetAsk: 'Disconnect this screen from KDS? You will need a new code from the admin panel.', infoStation: 'Station', infoVenue: 'Venue', infoDevice: 'Screen', infoServer: 'Server', infoVersion: 'Version', tone: 'New order sound', volume: 'Volume', quiet: 'Quiet', normal: 'Normal', loud: 'Loud',
     tone_chime: 'Chime', tone_bell: 'Bell', tone_ding: 'Short', tone_triple: 'Triple', tone_low: 'Low', tone_horn: 'Horn',
-    doneOpen: '✓ Done', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
+    doneOpen: '✓ Done', dayToday: 'Today', dayYesterday: 'Yesterday', dayBefore: 'Day before', allPeople: 'All', archiveTitle: 'Archive: {n}', doneSum: 'Orders {n} · portions {p} · avg {avg}', doneUndoLate: 'Only today’s orders can go back to work', doneTitle: 'Done this shift: {n}', doneSearch: 'Search: table, order no., item, person', doneEmpty: 'Nothing done yet this shift', doneIn: 'in {t}', doneNone: 'Nothing found', doneServed: 'served by {name}', doneMade: 'made by {name}', pingMsg: '✓ Link to the register is fine: this screen answers',
     rush: 'RUSH', rushAsk: 'Mark {what} as rush? It goes first on every station.', rushOff: 'Remove rush from {what}?', rushOnBtn: 'Rush: first on every station', rushOffBtn: 'Remove rush', holdForRush: 'Hold the card header to mark the order as rush',
     courseN: 'Course {n}', held: 'waiting to fire', fire: 'Fire course {n}', fireAsk: 'Fire course {n} for {what}?', startIn: 'start in {t}', startNow: 'start now', due: 'due {t}', dueLate: 'late by {t}', guest: 'guest {n}',
     batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make',
     preorders: 'Scheduled', startsAt: 'starts {t}', startNowBtn: 'Start now', startNowAsk: 'Start {what} now?', itemsN: 'items: {n}',
     transferAsk: 'Hand {what} to another station?', transferTo: 'Where to send {what}?', transferred: 'Sent to {station}', holdForTransfer: 'Hold a row to hand it to another station', guestHead: 'Guest {n}', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}', notifiedAt: 'waiter notified {t}' },
-  ro: { takeWho: 'Cine ia {what}?', madeWho: 'Cine a pregătit {what}?', madeRest: 'Cine a pregătit restul ({n})?', made: 'Cine a pregătit?',
+  ro: {  positionAsk: '{name}, unde lucrezi azi?', positionNone: 'Fără post', sameAsk: 'Iei încă «{what}» ×{n} din alte comenzi ({where})?', takenByAsk: '«{what}» a luat {name}. Ce facem?', takeOver: 'Iau eu ({me})', readyAsMe: 'Marchez gata ({me})', lanesEmpty: 'Nimic luat', takeWho: 'Cine ia {what}?', madeWho: 'Cine a pregătit {what}?', madeRest: 'Cine a pregătit restul ({n})?', made: 'Cine a pregătit?',
     tookOther: '{name} a luat. Marchez gata în numele «{me}»?', back: 'Readuc {what} în lucru?', ready: 'Gata', allReady: 'Totul gata ({n})',
     served: 'Servit', cancelledRemove: 'Poziții anulate — elimină', orderCancelled: 'Comandă anulată — elimină', took: 'a luat: {name}', readyBy: 'gata: {name}', readyOf: 'gata {a}/{b}',
     cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'în lucru', overdue: 'întârziat',
@@ -93,7 +93,7 @@ const LANGS = {
     yes: 'Da', no: 'Nu', tabItems: 'Poziții', tabIngredients: 'Ingrediente', sumTotal: 'Total de pregătit: {n}', sumDone: 'Totul e pregătit', inWorkN: 'în lucru: {n}', noRecipeData: 'Nu există fișe tehnologice pentru pozițiile deschise.', noRecipeFor: 'Fără fișă în Poster: {list}', noRecipe: 'Poster nu are fișă tehnologică pentru această poziție.', tech: 'Tehnologie (din Poster)', venueNote: 'Notă a localului', norm: 'Normă de preparare: {t}', startShift: 'Apăsați pentru a începe tura', start: 'Începe', connect: 'Conectează', unpaired: 'Ecranul nu este conectat.<br>Introduceți codul din panoul de administrare (secțiunea «Ecrane»):', connecting: 'Conectare…', recipe: 'Rețetă',
     settingsTitle: 'Setările ecranului', textSize: 'Mărimea textului', soundHere: 'Sunet pe acest ecran', on: 'Pornit', off: 'Oprit', forget: 'Deconectează acest ecran', forgetAsk: 'Deconectez acest ecran de la KDS? Va fi nevoie de un cod nou din panoul de administrare.', infoStation: 'Stație', infoVenue: 'Local', infoDevice: 'Ecran', infoServer: 'Server', infoVersion: 'Versiune', tone: 'Semnal comandă nouă', volume: 'Volum', quiet: 'Încet', normal: 'Mediu', loud: 'Tare',
     tone_chime: 'Ding-dong', tone_bell: 'Clopoțel', tone_ding: 'Scurt', tone_triple: 'Triplu', tone_low: 'Jos', tone_horn: 'Claxon',
-    doneOpen: '✓ Făcute', doneTitle: 'Făcute în tură: {n}', doneSearch: 'Caută: masă, nr. comandă, poziție', doneEmpty: 'În această tură nu s-a făcut încă nimic', doneIn: 'în {t}', doneNone: 'Nimic găsit', doneServed: 'a servit: {name}', doneMade: 'a pregătit: {name}', pingMsg: '✓ Legătura cu casa există: ecranul răspunde',
+    doneOpen: '✓ Făcute', dayToday: 'Azi', dayYesterday: 'Ieri', dayBefore: 'Alaltăieri', allPeople: 'Toți', archiveTitle: 'Arhivă: {n}', doneSum: 'Comenzi {n} · porții {p} · în medie {avg}', doneUndoLate: 'Doar comenzile de azi pot fi readuse în lucru', doneTitle: 'Făcute în tură: {n}', doneSearch: 'Caută: masă, nr. comandă, poziție, angajat', doneEmpty: 'În această tură nu s-a făcut încă nimic', doneIn: 'în {t}', doneNone: 'Nimic găsit', doneServed: 'a servit: {name}', doneMade: 'a pregătit: {name}', pingMsg: '✓ Legătura cu casa există: ecranul răspunde',
     rush: 'URGENT', rushAsk: 'Marchez {what} ca urgent? Va trece primul pe toate stațiile.', rushOff: 'Scot urgența de pe {what}?', rushOnBtn: 'Urgent: primul pe toate stațiile', rushOffBtn: 'Scot urgența', holdForRush: 'Țineți apăsat antetul cardului pentru a marca comanda urgentă',
     courseN: 'Felul {n}', held: 'așteaptă comanda', fire: 'Dă drumul: felul {n}', fireAsk: 'Dau drumul felului {n} pentru {what}?', startIn: 'start peste {t}', startNow: 'începe', due: 'la {t}', dueLate: 'întârziere {t}', guest: 'oaspete {n}',
     batchOne: 'Am făcut 1', batchAll: 'Toate ({n})', batchFor: 'pentru: {list}', batchEmpty: 'Nimic de pregătit',
@@ -264,18 +264,28 @@ function dropStaff(id) {
   renderStaff();
 }
 
+// Every person has a colour of their own: on the chip, on what they took, on the order they rang up.
+const personColor = (id) => (id ? `hsl(${(Number(id) * 137) % 360} 70% 62%)` : 'var(--muted)');
 function renderStaff() {
   const el = $('staff');
   el.innerHTML = '';
   for (const s of state.staff) {
     const b = document.createElement('button');
     b.className = 'chip';
-    b.textContent = s.name;
-    b.onclick = () => toast(t('holdToEnd'), 'info');
+    b.style.setProperty('--pc', personColor(s.id));
+    b.textContent = s.position ? `${s.name} · ${s.position}` : s.name;
+    // a tap picks where the person works today (when the venue lists positions)
+    b.onclick = async () => {
+      const positions = state.settings.shiftPositions ?? [];
+      if (!positions.length) return toast(t('holdToEnd'), 'info');
+      const pick = await pickOption(t('positionAsk', { name: s.name }), [...positions.map((p) => ({ id: p, name: p })), { id: '', name: t('positionNone') }]);
+      if (!pick) return;
+      try { await api('/position', { token: s.token, position: pick.id || null }); s.position = pick.id || null; saveStaff(); renderStaff(); } catch (err) { toast(err.message); }
+    };
     let hold;
     b.onpointerdown = () => { hold = setTimeout(async () => {
       if (await confirmBox(t('endShift', { name: s.name }))) {
-        api('/logout', { token: s.token }).catch(() => {});
+        api('/logout', { token: s.token, ...(s.auto ? { poster_shift_of: s.id } : {}) }).catch(() => {});
         dropStaff(s.id);
       }
     }, 800); };
@@ -285,6 +295,39 @@ function renderStaff() {
 }
 
 let pinResolve;
+// «Poster sign-in = on shift»: whoever signed in to Poster at a register appears here
+// with a sign-in of this screen, and leaves when their Poster shift is over.
+async function syncShiftStaff() {
+  if (CLASSIC() || !state.settings.posterShift) return;
+  const auto = state.staff.filter((x) => x.auto);
+  let r;
+  try { r = await api('/shift-staff', { have: auto.map((x) => x.id) }); } catch { return; }
+  let changed = false;
+  for (const p of r.staff ?? []) {
+    if (!p.token || state.staff.some((x) => x.id === p.id)) continue;
+    state.staff.push({ id: p.id, name: p.name, token: p.token, auto: true, position: null });
+    if (!state.current) state.current = p.id;
+    changed = true;
+  }
+  for (const id of r.gone ?? []) {
+    if (state.staff.some((x) => x.id === id && x.auto)) { state.staff = state.staff.filter((x) => !(x.id === id && x.auto)); changed = true; }
+  }
+  if (changed) { if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null; saveStaff(); renderStaff(); }
+}
+setInterval(() => { if (state.started) syncShiftStaff(); }, 15000);
+
+// Classic KDS: the screen signs in as itself. Also used when that sign-in has expired
+// or was refused, so a classic screen never asks anybody for a PIN.
+async function screenLogin() {
+  if (!CLASSIC() || posUser) return null;
+  try {
+    const sess = await api('/device-login', {});
+    state.staff = [{ id: sess.employee.id, name: sess.employee.name, token: sess.token, screen: true }];
+    state.current = sess.employee.id;
+    saveStaff(); renderStaff();
+    return state.staff[0];
+  } catch (err) { toast(err.message); return null; }
+}
 function askPin() {
   return new Promise((resolve) => {
     pinResolve = resolve;
@@ -315,11 +358,20 @@ async function submitPin() {
   if (pinValue.length < 4) return;
   try {
     const s = await api('/login', { pin: pinValue });
-    state.staff = [...state.staff.filter((x) => x.id !== s.employee.id), { id: s.employee.id, name: s.employee.name, token: s.token }];
+    const entry = { id: s.employee.id, name: s.employee.name, token: s.token, position: null };
+    state.staff = [...state.staff.filter((x) => x.id !== s.employee.id), entry];
     state.current = s.employee.id;
     saveStaff();
     renderStaff();
     $('pinpad').classList.add('hidden');
+    // Where they work today: the venue's list, asked once at the start of the shift.
+    const positions = state.settings.shiftPositions ?? [];
+    if (positions.length) {
+      const pick = await pickOption(t('positionAsk', { name: entry.name }), [...positions.map((p) => ({ id: p, name: p })), { id: '', name: t('positionNone') }]);
+      if (pick?.id) {
+        try { await api('/position', { token: entry.token, position: pick.id }); entry.position = pick.id; saveStaff(); renderStaff(); } catch (err) { toast(err.message); }
+      }
+    }
     pinResolve?.(s.employee.id);
   } catch (err) {
     pinValue = '';
@@ -337,6 +389,7 @@ async function ensureStaff() {
 // Who is doing this? Nobody on shift: PIN. The person the portion belongs to is
 // on shift here, or only one person is: no question. Otherwise pick a name.
 async function pickStaff(title, preferId = null) {
+  if (!state.staff.length && CLASSIC() && !posUser) return screenLogin();
   if (!state.staff.length) { await askPin(); return currentStaff(); }
   const preferred = state.staff.find((s) => s.id === preferId);
   if (preferred) return preferred;
@@ -484,7 +537,15 @@ async function flush() {
         await api(op.path ?? '/action', op.body ?? op);
       } catch (err) {
         if (!err.status || err.status >= 500) { state.online = false; renderStatus(); break; } // network: keep and retry
-        if (err.status === 401) dropStaff(op.staffId);
+        if (err.status === 401) {
+          const was = state.staff.find((x) => x.id === op.staffId);
+          dropStaff(op.staffId);
+          // the screen's own sign-in ran out: sign in again and send the same tap
+          if (was?.screen) {
+            const me = await screenLogin();
+            if (me) { op.staffId = me.id; if (op.body) op.body.token = me.token; store.set('kds_queue', state.queue); continue; }
+          }
+        }
         toast(err.message);
       }
       state.queue.shift();
@@ -511,7 +572,7 @@ async function onRowTap(group) {
   const what = `«${u.name}»${group.length > 1 ? ` ×${group.length}` : ''}`;
   if (u.status === 'cancelled') return;
   if (CLASSIC()) {
-    const me = currentStaff();
+    const me = currentStaff() ?? await screenLogin();
     if (!me) return toast(t('offline'));
     if (u.status === 'ready') {
       const age = (Date.now() + state.serverOffset - new Date(u.ready_at)) / 1000;
@@ -524,18 +585,26 @@ async function onRowTap(group) {
     // Fry, drinks: one tap is "ready". Long dishes: first tap is "took it".
     if (state.station.display?.tap_mode === 'ready') {
       const who = await pickStaff(t('madeWho', { what }));
-      if (who) enqueue('ready', ids, who);
+      if (who) { enqueue('ready', ids, who); offerSame(group, 'ready', who); }
       return;
     }
     const who = await pickStaff(t('takeWho', { what }));
-    if (who) enqueue('take', ids, who);
+    if (who) { enqueue('take', ids, who); offerSame(group, 'take', who); }
     return;
   }
   if (u.status === 'taken') {
-    // Ready goes to whoever took it; asked only if they've left this screen.
-    const who = await pickStaff(t('madeWho', { what }), u.taken_by);
+    // Ready goes to whoever took it, without a question. On a station where orders go
+    // to whoever rang them up (own_first) anyone on shift may pick themselves instead:
+    // then they take it over or mark it ready as theirs.
+    const askAnyone = state.station.display?.own_first && state.staff.length > 1;
+    const who = await pickStaff(t('madeWho', { what }), askAnyone ? null : u.taken_by);
     if (!who) return;
-    if (who.id !== u.taken_by && !(await confirmBox(t('tookOther', { name: u.taken_by_name, me: who.name })))) return;
+    if (who.id !== u.taken_by) {
+      const o = await pickOption(t('takenByAsk', { what, name: u.taken_by_name }), [{ id: 'take', name: t('takeOver', { me: who.name }) }, { id: 'ready', name: t('readyAsMe', { me: who.name }) }]);
+      if (o?.id === 'take') enqueueOp('/action', { action: 'take', unit_ids: ids, force: true }, who);
+      else if (o?.id === 'ready') enqueue('ready', ids, who);
+      return;
+    }
     enqueue('ready', ids, who);
     return;
   }
@@ -548,10 +617,57 @@ async function onRowTap(group) {
   }
 }
 
+// The taker's column (station option taken_view = lane): what each person has taken,
+// in their colour; a tap marks it ready as theirs.
+function renderLanes(active) {
+  const el = $('lanes');
+  if (!el) return;
+  if (!active) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const byTaker = new Map();
+  for (const tk of active) for (const g of groupUnits(tk.units)) {
+    const u = g[0];
+    if (u.status !== 'taken') continue;
+    if (!byTaker.has(u.taken_by)) byTaker.set(u.taken_by, { id: u.taken_by, name: u.taken_by_name, position: u.position, rows: [] });
+    byTaker.get(u.taken_by).rows.push({ tk, g });
+  }
+  el.classList.remove('hidden');
+  el.innerHTML = byTaker.size ? '' : `<p class="lanes-empty">${esc(t('lanesEmpty'))}</p>`;
+  for (const lane of byTaker.values()) {
+    const sec = document.createElement('section');
+    sec.className = 'lane';
+    sec.style.setProperty('--pc', personColor(lane.id));
+    sec.innerHTML = `<h3>${esc(lane.name ?? '')}${lane.position ? `<small>${esc(lane.position)}</small>` : ''}<b>${lane.rows.reduce((n, r) => n + r.g.length, 0)}</b></h3>`;
+    for (const { tk, g } of lane.rows) {
+      const u = g[0];
+      const b = document.createElement('button');
+      b.className = 'lane-row';
+      b.innerHTML = `<span class="nm">${g.length > 1 ? `<span class="count">${g.length}×</span>` : ''}${esc(u.name)}</span>${modChips(u)}<small>${esc(ticketTitle(tk))}</small>`;
+      // same as a taken row on a card: ready as the taker's, or (own_first) a mate takes it over
+      b.onclick = () => onRowTap(g);
+      sec.appendChild(b);
+    }
+    el.appendChild(sec);
+  }
+}
+
+// Taking a drink offers the same drink from the other orders (station option offer_same).
+async function offerSame(group, action, who) {
+  if (!state.station.display?.offer_same) return;
+  const ids = new Set(group.map((x) => x.id));
+  const others = [];
+  for (const tk of state.tickets) for (const u of tk.units) {
+    if (!ids.has(u.id) && u.item_key === group[0].item_key && u.status === 'new' && isActive(u)) others.push([tk, u]);
+  }
+  if (!others.length) return;
+  const where = [...new Set(others.map(([tk]) => ticketTitle(tk)))].slice(0, 4).join(', ');
+  if (await confirmBox(t('sameAsk', { what: group[0].name, n: others.length, where }))) enqueue(action, others.map(([, u]) => u.id), who);
+}
+
 // Taken portions go to whoever took them (if they're on shift here);
 // everything else to the person picked once for the whole card.
-async function onAllReady(tk) {
-  const open = tk.units.filter(isActive);
+async function onAllReady(tk, { skipTaken = false } = {}) {
+  // with taken portions moved off the card (hide / lane) the card closes only what it shows
+  const open = tk.units.filter((u) => isActive(u) && !(skipTaken && u.status === 'taken'));
   const byTaker = new Map();
   const rest = [];
   for (const u of open) {
@@ -777,7 +893,8 @@ function unitRow(group, opts = {}) {
   const guest = u.guest_number ? `<span class="guest">${esc(t('guest', { n: u.guest_number }))}</span>` : '';
   // "start in m:ss": a short item waits so that it is ready together with the longest one in the card.
   const startIn = !expo && !held && u.status === 'new' && group.startAt ? `<span class="start-in" data-start="${esc(group.startAt)}"></span>` : '';
-  const meta = `${who && !(CLASSIC() && u.status !== 'cancelled' && !held) ? `<span class="who">${esc(who)}</span>` : ''}${startIn}${timer}${guest}${station}`;
+  const whoId = u.status === 'ready' ? u.ready_by : u.status === 'taken' ? u.taken_by : null;
+  const meta = `${who && !(CLASSIC() && u.status !== 'cancelled' && !held) ? `<span class="who${whoId ? ' person' : ''}" style="--pc:${personColor(whoId)}">${esc(who)}${u.position && whoId ? ` · ${esc(u.position)}` : ''}</span>` : ''}${startIn}${timer}${guest}${station}`;
   const thumb = state.station.display?.photos && u.photo ? `<img class="thumb" src="${esc(u.photo)}" alt="" loading="lazy">` : '';
   li.innerHTML = `<span class="box"></span>${thumb}<span class="name">${count}<span class="nm">${esc(u.name)}${qty}</span>${mod}${meta ? `<span class="umeta">${meta}</span>` : ''}</span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
   // Hold a row: hand the portion to another station (the bar is swamped).
@@ -882,33 +999,62 @@ async function openDone() {
   $('doneTitle').textContent = t('doneTitle', { n: '…' });
   $('doneSearch').placeholder = t('doneSearch');
   $('doneList').innerHTML = '';
+  doneDay = 0; doneWho = null;
   closeDoneCard();
+  renderDoneTools();
   $('doneSheet').classList.remove('hidden');
   await refreshDone();
   if (window.matchMedia?.('(pointer: fine)').matches) $('doneSearch').focus({ preventScroll: true });
 }
+// The archive of the screen: a business day (today, yesterday, the day before), a filter
+// by person, a search, the day's totals, orders grouped by hour.
+let doneDay = 0;
+let doneWho = null;
 async function refreshDone() {
   if (!doneSheetOpen()) return;
-  try { doneCache = (await api('/done')).tickets; } catch (e) { toast(e.message); return; }
+  try { doneCache = (await api(`/done?day=${doneDay}`)).tickets; } catch (e) { toast(e.message); return; }
   renderDone();
+}
+function renderDoneTools() {
+  const days = $('doneDays');
+  days.innerHTML = [t('dayToday'), t('dayYesterday'), t('dayBefore')].map((label, i) => `<button class="${i === doneDay ? 'on' : ''}" data-day="${i}">${esc(label)}</button>`).join('');
+  days.querySelectorAll('[data-day]').forEach((b) => { b.onclick = () => { doneDay = Number(b.dataset.day); doneWho = null; doneCache = []; closeDoneCard(); renderDoneTools(); renderDone(); refreshDone(); }; });
 }
 const hhmm = (iso) => new Date(iso).toLocaleTimeString(lang === 'en' ? 'en-GB' : lang === 'et' ? 'et-EE' : 'ru-RU', { hour: '2-digit', minute: '2-digit' });
 function renderDone() {
   const q = $('doneSearch').value.trim().toLowerCase();
-  $('doneTitle').textContent = t('doneTitle', { n: doneCache.length });
+  $('doneTitle').textContent = doneDay ? t('archiveTitle', { n: doneCache.length }) : t('doneTitle', { n: doneCache.length });
   const list = $('doneList');
   list.innerHTML = '';
   const expo = state.station?.kind === 'expo';
-  const rows = doneCache.filter((tk) => !q || [ticketTitle(tk), tk.table_name, String(tk.transaction_id), orderNo(tk), tk.client_name, tk.waiter_name,
-    ...tk.units.map((u) => `${u.name} ${u.modifiers ?? ''}`)].some((x) => String(x ?? '').toLowerCase().includes(q)));
+  // people of the day: who made (the pass: who served), each in their colour
+  const people = new Map();
+  for (const tk of doneCache) {
+    if (expo) { if (tk.served_by) people.set(tk.served_by, tk.served_by_name); continue; }
+    for (const u of tk.units) if (u.ready_by && u.status === 'ready') people.set(u.ready_by, u.ready_by_name);
+  }
+  const pe = $('donePeople');
+  pe.innerHTML = people.size > 1 && !CLASSIC() ? [`<button class="${doneWho ? '' : 'on'}" data-who="">${esc(t('allPeople'))}</button>`,
+    ...[...people].map(([id, name]) => `<button class="${doneWho === id ? 'on' : ''}" data-who="${id}" style="--pc:${personColor(id)}">${esc(name ?? '')}</button>`)].join('') : '';
+  pe.querySelectorAll('[data-who]').forEach((b) => { b.onclick = () => { doneWho = b.dataset.who ? Number(b.dataset.who) : null; renderDone(); }; });
+  const mine = (tk) => !doneWho || (expo ? tk.served_by === doneWho : tk.units.some((u) => u.ready_by === doneWho));
+  const rows = doneCache.filter((tk) => mine(tk) && (!q || [ticketTitle(tk), tk.table_name, String(tk.transaction_id), orderNo(tk), tk.client_name, tk.waiter_name, tk.served_by_name,
+    ...tk.units.map((u) => `${u.name} ${u.modifiers ?? ''} ${u.ready_by_name ?? ''} ${u.taken_by_name ?? ''}`)].some((x) => String(x ?? '').toLowerCase().includes(q))));
+  // the totals of what is shown
+  const portions = rows.reduce((n, tk) => n + tk.units.filter((u) => u.status === 'ready' && (!doneWho || expo || u.ready_by === doneWho)).length, 0);
+  const secs = rows.map((tk) => (tk.done_at ? (new Date(tk.done_at) - new Date(tk.created_at)) / 1000 : 0)).filter((x) => x > 0);
+  $('doneSum').textContent = rows.length ? t('doneSum', { n: rows.length, p: portions, avg: fmt(secs.reduce((a, b) => a + b, 0) / Math.max(1, secs.length)) }) : '';
   if (!rows.length) { list.innerHTML = `<div class="done-empty">${esc(t(doneCache.length ? 'doneNone' : 'doneEmpty'))}</div>`; return; }
+  let hour = null;
   for (const tk of rows) {
+    const h = tk.done_at ? hhmm(tk.done_at).slice(0, 2) : null;
+    if (h !== hour) { hour = h; if (h) list.insertAdjacentHTML('beforeend', `<div class="done-hour">${esc(h)}:00</div>`); }
     const b = document.createElement('button');
     b.className = 'done-row';
     const live = tk.units.filter((u) => u.status !== 'cancelled');
-    const names = [...new Set(live.filter((u) => u.ready_by_name).map((u) => u.ready_by_name))];
-    const who = expo ? (tk.served_by_name ? t('doneServed', { name: tk.served_by_name }) : '')
-      : (names.length && !CLASSIC() ? t('doneMade', { name: names.join(', ') }) : '');
+    const makers = [...new Map(live.filter((u) => u.ready_by).map((u) => [u.ready_by, u.ready_by_name])).entries()];
+    const who = expo ? (tk.served_by_name ? `<span class="person" style="--pc:${personColor(tk.served_by)}">${esc(tk.served_by_name)}</span>` : '')
+      : (makers.length && !CLASSIC() ? makers.map(([id, name]) => `<span class="person" style="--pc:${personColor(id)}">${esc(name ?? '')}</span>`).join(' ') : '');
     const tookSec = tk.done_at ? (new Date(tk.done_at) - new Date(tk.created_at)) / 1000 : 0;
     const took = tookSec > 0 ? fmt(tookSec) : '';
     // Portions are stored one per row; the archive reads better as "2× Мохито".
@@ -923,8 +1069,8 @@ function renderDone() {
       ? `<s>${u.qty > 1 ? `${u.qty}× ` : ''}${esc(u.name)}</s>`
       : `<b>${u.qty > 1 ? `${u.qty}× ` : ''}${esc(u.name)}</b>${u.modifiers ? ` <i>${esc(u.modifiers)}</i>` : ''}`).join(' · ');
     b.innerHTML = `<span class="when">${tk.done_at ? hhmm(tk.done_at) : ''}${took ? `<small>${esc(t('doneIn', { t: took }))}</small>` : ''}</span>
-      <span class="ttl">${esc(ticketTitle(tk))}${tk.round > 1 ? ` · ${esc(t('addition'))}` : ''}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''}${tk.waiter_name && !expo ? ` <span class="who">· ${esc(tk.waiter_name)}</span>` : ''}</span>
-      <span class="who">${esc(who)}</span>
+      <span class="ttl">${esc(ticketTitle(tk))}${tk.round > 1 ? ` · ${esc(t('addition'))}` : ''}${tk.aggregator ? ` · ${esc(tk.aggregator.name)}` : ''}${tk.waiter_name && !expo ? ` <span class="seller" style="--pc:${personColor(tk.seller_id)}">${esc(tk.waiter_name)}</span>` : ''}</span>
+      <span class="who">${who}</span>
       <span class="items">${items}</span>`;
     b.onclick = () => showDoneCard(tk);
     list.appendChild(b);
@@ -966,16 +1112,18 @@ function showDoneCard(tk) {
   for (const u of grouped.values()) {
     const li = document.createElement('li');
     li.className = `unit ${u.status}`;
-    const who = u.status === 'ready' && u.ready_by_name && !CLASSIC() ? t('readyBy', { name: u.ready_by_name }) : u.status === 'cancelled' ? t('cancel') : '';
+    const took = u.taken_by && u.taken_by !== u.ready_by && !CLASSIC() ? `${t('took', { name: u.taken_by_name })} · ` : '';
+    const who = u.status === 'ready' && u.ready_by_name && !CLASSIC() ? `${took}${t('readyBy', { name: u.ready_by_name })}${u.position ? ` · ${u.position}` : ''}` : u.status === 'cancelled' ? t('cancel') : '';
     const when = u.status === 'ready' && u.ready_at ? `<span class="when">${esc(u.taken_at && u.taken_at !== u.ready_at && !CLASSIC() ? `${t('takenAt', { t: hhmm(u.taken_at) })} · ` : '')}${esc(t('doneAt', { t: hhmm(u.ready_at) }))}</span>` : '';
     const station = expo && u.station_name ? `<span class="station">${esc(u.station_name)}</span>` : '';
     const mod = modChips(u);
     const n = Number(u.qty) || 1;
-    li.innerHTML = `<span class="box">${u.status === 'ready' ? '✓' : ''}</span><span class="name">${n > 1 ? `<span class="count">${n}×</span>` : ''}<span class="nm">${esc(u.name)}</span>${mod}<span class="umeta">${who ? `<span class="who">${esc(who)}</span>` : ''}${when}${station}</span></span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
+    li.innerHTML = `<span class="box">${u.status === 'ready' ? '✓' : ''}</span><span class="name">${n > 1 ? `<span class="count">${n}×</span>` : ''}<span class="nm">${esc(u.name)}</span>${mod}<span class="umeta">${who ? `<span class="who${u.ready_by ? ' person' : ''}" style="--pc:${personColor(u.ready_by)}">${esc(who)}</span>` : ''}${when}${station}</span></span>${u.has_info ? `<button class="info has" title="${esc(t('recipe'))}" aria-label="${esc(t('recipe'))}">i</button>` : ''}`;
     li.querySelector('.info')?.addEventListener('click', (e) => { e.stopPropagation(); openRecipe(u.product_id, n); });
     ul.appendChild(li);
   }
-  $('doneUndo').disabled = !live.length;
+  $('doneUndo').disabled = !live.length || doneDay > 0;
+  $('doneUndo').title = doneDay > 0 ? t('doneUndoLate') : '';
 }
 function closeDoneCard() {
   doneShown = null;
@@ -1036,7 +1184,13 @@ function render() {
   }
   // Fixed columns when the venue chose a number; otherwise as many as fit the width.
   cards.style.gridTemplateColumns = d.columns && d.columns !== 'auto' ? `repeat(${Number(d.columns)}, minmax(0, 1fr))` : '';
+  // A taken portion, by the station's choice: stays (inline), sinks grey (bottom),
+  // leaves the card (hide) or moves to the taker's column (lane).
+  const takenView = expo ? 'inline' : (d.taken_view ?? 'inline');
+  const takenAway = takenView === 'hide' || takenView === 'lane';
+  renderLanes(takenView === 'lane' ? active : null);
   for (const tk of active) {
+    if (takenAway && !tk.units.some((u) => (isActive(u) && u.status !== 'taken') || isHeld(u) || (u.status === 'cancelled' && !u.cancel_ack))) continue;
     const open = tk.units.filter(isActive);
     const heldUnits = tk.units.filter(isHeld);
     const live = tk.units.filter((u) => u.status !== 'cancelled');
@@ -1054,6 +1208,7 @@ function render() {
       if (readyAt) card.dataset.readyAt = readyAt;
     }
     if (state.flash.has(tk.id)) card.classList.add('flash');
+    if (takenView === 'bottom') card.classList.add('taken-bottom');
     if (state.filterKey && !tk.units.some((u) => u.item_key === state.filterKey && isOpen(u))) card.classList.add('dim');
     else if (!open.length && !heldUnits.length && !expo) card.classList.add('cancelled');
     // Header: what the cook reads from across the kitchen. Check number, register and
@@ -1065,7 +1220,7 @@ function render() {
       state.quickService && tk.table_name ? esc(t('table', { t: tk.table_name })) : null,
       tk.aggregator ? sourceStrip(tk) : null,
       !tk.aggregator && svc && (state.quickService || Number(tk.service_mode) > 1) ? `<span class="badge svc s${tk.service_mode}">${esc(svc)}</span>` : null,
-      tk.aggregator ? null : tk.waiter_name ? `<span class="waiter">${esc(tk.waiter_name)}</span>` : null,
+      tk.aggregator ? null : tk.waiter_name ? `<span class="waiter${tk.seller_id ? ' seller' : ''}" style="--pc:${personColor(tk.seller_id)}">${esc(tk.waiter_name)}</span>` : null,
       !tk.aggregator && tk.client_name ? esc(tk.client_name) : null,
       !state.quickService && tk.guests ? esc(t('guests', { n: tk.guests })) : null,
       expo ? esc(t('readyOf', { a: readyCnt, b: live.length })) : null,
@@ -1080,7 +1235,12 @@ function render() {
       <ul class="units"></ul>
       <div class="t-actions"></div>`;
     const ul = card.querySelector('.units');
-    const groups = groupUnits(expo ? live : tk.units);
+    let groups = groupUnits(expo ? live : tk.units);
+    if (takenAway) groups = groups.filter((g) => g[0].status !== 'taken');
+    else if (takenView === 'bottom') {
+      const rank = (g) => (g[0].status === 'taken' ? 1 : g[0].status === 'ready' ? 2 : 0);
+      groups = groups.map((g, i) => [g, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([g]) => g);
+    }
     // Stagger: the longest open item starts now; shorter ones start later so all finish together.
     if (!expo && d.stagger !== false) {
       const timed = groups.filter((g) => isActive(g[0]) && g[0].norm_seconds > 0);
@@ -1143,8 +1303,9 @@ function render() {
       b.className = readyCnt === live.length ? 'primary' : 'secondary';
       b.onclick = () => onServe(tk);
     } else if (open.length) {
-      b.textContent = open.length > 1 ? t('allReady', { n: open.length }) : t('ready');
-      b.onclick = () => onAllReady(tk);
+      const shown = takenAway ? open.filter((u) => u.status !== 'taken') : open;
+      b.textContent = shown.length > 1 ? t('allReady', { n: shown.length }) : t('ready');
+      b.onclick = () => onAllReady(tk, { skipTaken: takenAway });
     } else if (nextCourse) {
       b.textContent = t('fire', { n: nextCourse });
       b.className = 'fire';
@@ -1386,15 +1547,9 @@ async function start() {
     if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null;
     saveStaff(); renderStaff();
   }
-  if (CLASSIC() && !posUser) {
-    // Classic KDS: no people, no PIN. The screen itself is the maker.
-    try {
-      const sess = await api('/device-login', {});
-      state.staff = [{ id: sess.employee.id, name: sess.employee.name, token: sess.token, screen: true }];
-      state.current = sess.employee.id;
-      saveStaff(); renderStaff();
-    } catch (err) { toast(err.message); }
-  }
+  // Classic KDS: no people, no PIN. The screen itself is the maker.
+  if (CLASSIC() && !posUser) await screenLogin();
+  await syncShiftStaff();
   if (posUser && !state.staff.some((x) => String(x.posterUserId) === String(posUser.id))) {
     try {
       const sess = await api('/pos-login', { poster_user_id: posUser.id, name: posUser.name });

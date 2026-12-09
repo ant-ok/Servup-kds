@@ -528,6 +528,17 @@
   }
   setInterval(guard(pollReady, 'pollReady'), window.__kdsPollMs || 10000);
 
+  // Who is signed in to Poster here: with the venue's «Poster sign-in = on shift» they
+  // appear on the KDS screens at once, no PIN. Sent now and every 30 seconds.
+  function sendPresence() {
+    if (!conn.token || !kdsUrl()) return;
+    activeUser().then(function (u) {
+      if (u) request('POST', '/api/pos/presence', { poster_user_id: u.id, name: u.name }).catch(quiet('presence'));
+    });
+  }
+  setTimeout(guard(sendPresence, 'presence'), 1500);
+  setInterval(guard(sendPresence, 'presence'), window.__kdsPresenceMs || 30000);
+
   // Every change to an open order on this register goes straight to the server:
   // the screens see a new line within a second, the polling is only a backstop.
   var pendingPush = {};
