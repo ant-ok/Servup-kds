@@ -15,6 +15,9 @@
 #   restart           docker compose restart app
 #   nginx-site <host> nginx server block for <host> → 127.0.0.1:KDS_PORT, certbot, reload
 #   env-keys          which keys .env has (never the values)
+#   venue <account> [json]  show a venue's settings; with JSON {settings, stations} apply them
+#                     through the admin panel's own checks (src/cli/venue.mjs)
+#   pos-upload        put the register app into Poster (as the platform page button does)
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-${*:-status}}"
@@ -74,6 +77,13 @@ case "$TASK" in
     git checkout -q --detach "$prev"
     ./install.sh
     ;;
+  venue)
+    acc="${ARGS[1]:-}"; [[ "$acc" =~ ^[a-z0-9][a-z0-9._-]{0,62}$ ]] || { echo "venue: укажите аккаунт Poster"; exit 2; }
+    json="${ARGS[*]:2}"
+    if [ -z "$json" ]; then docker compose exec -T app node src/cli/venue.mjs show "$acc"
+    else printf '%s' "$json" | docker compose exec -T app node src/cli/venue.mjs config "$acc"; fi
+    ;;
+  pos-upload) docker compose exec -T app node src/cli/venue.mjs pos-upload ;;
   restart) docker compose restart app && sleep 5 && docker compose ps app ;;
   nginx-site)
     host="${ARGS[1]:-}"; [[ "$host" =~ ^[a-z0-9.-]+$ ]] || { echo "nginx-site: укажите домен"; exit 2; }
