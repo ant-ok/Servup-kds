@@ -1137,3 +1137,37 @@ test('server task "venue": applies settings and station options through the admi
   assert.equal(wrong.code, 2, 'the admin route validation applies');
   assert.equal((await s.db.query(`SELECT count(*)::int n FROM audit_log WHERE account_id = $1 AND action = 'venue_config'`, [v.acc.id])).rows[0].n, 1);
 });
+
+test('report «who worked where»: a row per day, person and position, with the work done there; a pick with nothing made still shows; CSV', async () => {
+  const v = await s.venue({ preset: 'bar' });
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { shift_positions: 'Bar, Saal, BarBack' } });
+  const anna = await staff(v, 'Анна', '1111');
+  const ivan = await staff(v, 'Иван', '2222');
+  const d = await screen(v, 'Бар');
+  const annaT = (await d.kds('/api/kds/login', { method: 'POST', body: { pin: '1111' } })).data.token;
+  await d.kds('/api/kds/position', { method: 'POST', body: { token: annaT, position: 'Bar' } });
+  const ivanT = (await d.kds('/api/kds/login', { method: 'POST', body: { pin: '2222' } })).data.token;
+  await d.kds('/api/kds/position', { method: 'POST', body: { token: ivanT, position: 'Saal' } });
+  const id = v.fake.open({ table: '7' }); v.fake.add(id, 10, 2); await v.engine.pollOpen();
+  const units = (await d.kds('/api/kds/board')).data.tickets[0].units;
+  await d.kds('/api/kds/action', { method: 'POST', body: { op_id: 'sh1', token: annaT, action: 'ready', unit_ids: units.map((u) => u.id) } });
+  // Anna moves to BarBack later the same day and makes nothing there
+  await d.kds('/api/kds/position', { method: 'POST', body: { token: annaT, position: 'BarBack' } });
+  const rows = (await v.admin(`/api/admin/reports/shifts?from=${today()}&to=${today()}`)).data;
+  const pick = (name, pos) => rows.find((r) => r.employee === name && r.position === pos);
+  assert.equal(rows.length, 3, JSON.stringify(rows));
+  assert.ok(rows.every((r) => r.day === today()));
+  assert.equal(Number(pick('Анна', 'Bar').portions), 2);
+  assert.match(pick('Анна', 'Bar').started, /^\d\d:\d\d$/);
+  assert.match(pick('Анна', 'Bar').ended, /^\d\d:\d\d$/);
+  assert.equal(Number(pick('Анна', 'BarBack').portions), 0);
+  assert.equal(Number(pick('Иван', 'Saal').portions), 0);
+  assert.equal(pick('Иван', 'Saal').ended, null);
+  // one person only
+  const only = (await v.admin(`/api/admin/reports/shifts?from=${today()}&to=${today()}&employee_id=${ivan.id}`)).data;
+  assert.deepEqual(only.map((r) => r.position), ['Saal']);
+  assert.ok(anna.id);
+  const csv = (await v.admin(`/api/admin/reports/shifts?from=${today()}&to=${today()}&format=csv`)).data;
+  assert.match(csv, /День;Сотрудник;Позиция;Начало;Последняя отметка;Порций/);
+  assert.match(csv, /Иван;Saal/);
+});

@@ -1312,6 +1312,8 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   // -- reports
   const REPORT_COLUMNS = {
+    shifts: [['day', 'День'], ['employee', 'Сотрудник'], ['position', 'Позиция'], ['started', 'Начало'], ['ended', 'Последняя отметка'],
+      ['portions', 'Порций'], ['own_portions', 'Из своих чеков'], ['earned', 'Начислено'], ['stations', 'Станции']],
     categories: [['employee', 'Сотрудник'], ['category', 'Категория'], ['positions', 'Позиция в смене'], ['portions', 'Порций'],
       ['own_portions', 'Из своих чеков'], ['rate', 'Ставка'], ['earned', 'Начислено']],
     makers: [['name', 'Сотрудник'], ['positions', 'Позиция в смене'], ['stations', 'Станции'], ['portions', 'Порций сделано'],
