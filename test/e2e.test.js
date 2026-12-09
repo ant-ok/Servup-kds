@@ -687,7 +687,8 @@ test('regression (LIT, 1 Dec): a tablet at 150 % with eight orders hides nothing
     const b = document.querySelector('#board').getBoundingClientRect(); const r = document.querySelector('#board [data-tid]:last-child, #board .cards .ticket:last-child').getBoundingClientRect();
     return { off: r.top >= b.bottom - 8, banner: document.querySelector('#below').classList.contains('hidden') ? null : document.querySelector('#below').textContent };
   });
-  if (below.off) assert.match(below.banner ?? '', /Стол 99/, 'the banner names the unseen order');
+  // one unseen order is named; when several are below the fold the banner counts them
+  if (below.off) assert.match(below.banner ?? "", /Стол 99|Новых заказов ниже: \d+/, `the banner announces the unseen order ${JSON.stringify(below)}`);
   // the tablet reports a problem from its settings sheet
   await page.click('#settingsBtn');
   await page.click('#setReport');

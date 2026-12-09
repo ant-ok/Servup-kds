@@ -14,9 +14,9 @@ on:
         type: choice
         required: true
         default: status
-        options: [status, doctor, logs, errors, venues, sql, update, rollback, restart, nginx-site, env-keys]
+        options: [status, doctor, logs, errors, venues, sql, update, rollback, restart, nginx-site, env-keys, venue, pos-upload]
       arg:
-        description: "Argument: line count for logs; branch/tag for update (develop = test build); host for nginx-site; query for sql"
+        description: "Argument: line count for logs; branch/tag for update (develop = test build); host for nginx-site; query for sql; for venue: account and optional JSON"
         type: string
         required: false
         default: ""
