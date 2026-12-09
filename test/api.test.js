@@ -1110,3 +1110,30 @@ test('bar: the shift position is stamped on the work, category rates fill in, no
   const id3 = v.fake.open({ table: '5', waiter: 1 }); v.fake.add(id3, 10, 1); await v.engine.pollOpen();
   assert.equal((await d.kds('/api/kds/board')).data.tickets.find((t) => t.table_name === '5').units[0].status, 'new');
 });
+
+test('server task "venue": applies settings and station options through the admin checks, rejects a bad station before writing', async () => {
+  const { execFile } = await import('node:child_process');
+  const run = (args, input) => new Promise((resolve) => {
+    const p = execFile(process.execPath, ['src/cli/venue.mjs', ...args], { env: { ...process.env, PORT: new URL(s.base).port } },
+      (err, stdout, stderr) => resolve({ code: err?.code ?? 0, out: stdout + stderr }));
+    p.stdin.end(input ?? '');
+  });
+  const v = await s.venue();
+  const acc = (await v.admin('/api/admin/account')).data.poster_account;
+  const bar = v.stations[0];
+  const bad = await run(['config', acc], JSON.stringify({ settings: { poster_shift: true }, stations: { 'Нет такой': { display: { own_first: true } } } }));
+  assert.equal(bad.code, 2); assert.match(bad.out, /нет станции/);
+  assert.notEqual((await v.admin('/api/admin/settings')).data.poster_shift, true, 'nothing written');
+  const ok = await run(['config', acc], JSON.stringify({
+    settings: { poster_shift: true, shift_positions: 'Бар 1, Бар 2', own_sale_pay: 'none' },
+    stations: { [bar.name]: { display: { taken_view: 'lane', own_first: true, offer_same: true } } },
+  }));
+  assert.equal(ok.code, 0, ok.out);
+  const st = (await v.admin('/api/admin/settings')).data;
+  assert.equal(st.poster_shift, true); assert.equal(st.shift_positions, 'Бар 1, Бар 2'); assert.equal(st.own_sale_pay, 'none');
+  const d = (await v.admin('/api/admin/stations')).data.find((x) => x.id === bar.id).display;
+  assert.equal(d.taken_view, 'lane'); assert.equal(d.own_first, true); assert.equal(d.offer_same, true);
+  const wrong = await run(['config', acc], JSON.stringify({ stations: { [bar.name]: { display: { taken_view: 'sideways' } } } }));
+  assert.equal(wrong.code, 2, 'the admin route validation applies');
+  assert.equal((await s.db.query(`SELECT count(*)::int n FROM audit_log WHERE account_id = $1 AND action = 'venue_config'`, [v.acc.id])).rows[0].n, 1);
+});
