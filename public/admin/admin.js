@@ -456,6 +456,21 @@ views.reports = async () => {
   }
   view.appendChild(c1);
 
+  // Who worked where on which day (positions picked at the start of the shift).
+  const shifts = await api(`/reports/shifts?${qs()}`);
+  if (shifts.some((r) => r.position)) {
+    const cw = card('Кто где работал по дням', csvLink('shifts'));
+    cw.appendChild(table([
+      { key: 'day', title: 'День', fmt: (v) => new Date(`${v}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short' }) },
+      { key: 'employee', title: 'Сотрудник' }, { key: 'position', title: 'Позиция', fmt: (v) => v || '—' },
+      { key: 'started', title: 'Начало', fmt: (v) => v || '—' }, { key: 'ended', title: 'Последняя отметка', fmt: (v) => v || '—' },
+      { key: 'portions', title: 'Порций', num: true },
+      ...(shifts.some((r) => Number(r.own_portions) > 0) ? [{ key: 'own_portions', title: 'Из своих чеков', num: true }] : []),
+      { key: 'earned', title: 'Начислено', num: true, fmt: money },
+    ], shifts, { foot: { day: 'Итого', portions: sum(shifts, 'portions'), earned: money(sum(shifts, 'earned')) } }));
+    view.appendChild(cw);
+  }
+
   // Extra pay by category: who made what and what it earned.
   const cats = await api(`/reports/categories?${qs()}`);
   if (cats.some((r) => Number(r.earned) > 0 || r.positions)) {

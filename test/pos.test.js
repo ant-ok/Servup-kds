@@ -614,9 +614,18 @@ test('Poster sign-in = on the KDS shift: the register says who is in, every scre
   // the screen already has her: no new sign-in
   const again = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data;
   assert.equal(again.staff[0].token, undefined);
+  assert.equal(st.staff[0].position, null, 'no position yet: the screen asks');
+  await scr('/api/kds/position', { method: 'POST', body: { token: st.staff[0].token, position: 'Bar' } });
+  // the screen reloads and forgets her: the new sign-in keeps today's position
+  const reloaded = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff[0];
+  assert.equal(reloaded.position, 'Bar');
   // she ends her shift on the screen: gone everywhere
-  await scr('/api/kds/logout', { method: 'POST', body: { token: st.staff[0].token, poster_shift_of: p.employee.id } });
+  await scr('/api/kds/logout', { method: 'POST', body: { token: reloaded.token, poster_shift_of: p.employee.id } });
   assert.deepEqual((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data, { staff: [], gone: [p.employee.id] });
+  assert.equal((await scr('/api/kds/action', { method: 'POST', body: { op_id: 'ps2', token: reloaded.token, action: 'take', unit_ids: [u.id] } })).status, 401, 'the closed sign-in no longer works');
+  // back in Poster the same day: still at the bar
+  await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } });
+  assert.equal((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff[0].position, 'Bar');
   // a screen is not a register
   assert.equal((await scr('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1 } })).data.on, false);
 });

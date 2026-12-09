@@ -246,7 +246,42 @@ export async function categories(q) {
   return rows;
 }
 
-export const REPORTS = { makers, sellers, runners, stations, products, details, anomalies, hourly, prep, categories };
+// Who worked where on which day: one row per business day, person and position picked at the
+// start of the shift (kept in the audit log for good), with what they made there. A pick with
+// nothing made still shows, so the day's roster is complete.
+export async function shifts(q) {
+  const p = await period(q);
+  const s = await getSettings(q.accountId);
+  const day = (col) => `to_char((${col} AT TIME ZONE $6) - make_interval(hours => $7), 'YYYY-MM-DD')`;
+  const hhmm = (col) => `to_char(${col} AT TIME ZONE $6, 'HH24:MI')`;
+  const { rows } = await query(
+    `WITH picks AS (
+       SELECT ${day('l.at')} AS day, l.employee_id, l.details->>'position' AS position, min(l.at) AS started
+       FROM audit_log l
+       WHERE l.account_id = $1 AND l.action = 'shift_position' AND l.at >= $2 AND l.at < $3 AND l.employee_id IS NOT NULL
+         AND COALESCE(l.details->>'position', '') <> ''
+       GROUP BY 1, 2, 3),
+     work AS (
+       SELECT ${day('u.ready_at')} AS day, u.ready_by AS employee_id, u.position,
+         min(COALESCE(u.taken_at, u.ready_at)) AS first_at, max(u.ready_at) AS last_at,
+         count(*) AS portions, count(*) FILTER (WHERE u.own_sale) AS own_portions, COALESCE(sum(u.rate), 0) AS earned,
+         string_agg(DISTINCT st.name, ', ') AS stations
+       FROM units u LEFT JOIN stations st ON st.id = u.station_id
+       WHERE u.account_id = $1 AND u.poster_product_id <> 0 AND u.ready_by IS NOT NULL AND u.ready_at >= $2 AND u.ready_at < $3
+         AND ${CREDITED} AND ($5::int IS NULL OR u.station_id = $5)
+       GROUP BY 1, 2, 3)
+     SELECT COALESCE(w.day, pk.day) AS day, e.id AS employee_id, e.name AS employee, COALESCE(w.position, pk.position) AS position,
+       ${hhmm('least(pk.started, w.first_at)')} AS started, ${hhmm('w.last_at')} AS ended,
+       COALESCE(w.portions, 0) AS portions, COALESCE(w.own_portions, 0) AS own_portions, COALESCE(w.earned, 0) AS earned, w.stations
+     FROM work w FULL JOIN picks pk ON pk.day = w.day AND pk.employee_id = w.employee_id AND pk.position = w.position
+     JOIN employees e ON e.id = COALESCE(w.employee_id, pk.employee_id)
+     WHERE ($8::int IS NULL OR e.id = $8)
+     ORDER BY 1 DESC, e.name, least(pk.started, w.first_at)`,
+    [q.accountId, p.a, p.b, p.creditRemoved, station(q.stationId), venueTimeZone(s), Number(s.day_start_hour ?? 6), station(q.employeeId)]);
+  return rows;
+}
+
+export const REPORTS = { makers, sellers, runners, stations, products, details, anomalies, hourly, prep, categories, shifts };
 
 // CSV for Excel in Russian locale: ';' separator and a BOM so Cyrillic opens correctly.
 export function toCsv(rows, columns, timeZone = config.timezone) {

@@ -73,9 +73,13 @@ export async function shiftStaff(device, have = []) {
     for (const p of present) {
       if (known.has(p.id)) { staff.push({ id: p.id, name: p.name }); continue; }
       const token = newToken();
-      await c.query(`INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, source) VALUES ($1, $2, $3, $4, 'auto')`,
-        [hmac(token), p.id, device.id, p.until]);
-      staff.push({ id: p.id, name: p.name, token });
+      // a position picked earlier today (another screen, a reload, Poster sign-in again) is kept
+      const position = (await c.query(
+        `SELECT position FROM kds_sessions WHERE employee_id = $1 AND position IS NOT NULL AND created_at >= ${dayStartSql('$2', '$3')}
+         ORDER BY created_at DESC LIMIT 1`, [p.id, venueTimeZone(s), Number(s.day_start_hour ?? 6)])).rows[0]?.position ?? null;
+      await c.query(`INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, source, position) VALUES ($1, $2, $3, $4, 'auto', $5)`,
+        [hmac(token), p.id, device.id, p.until, position]);
+      staff.push({ id: p.id, name: p.name, token, position });
     }
     const ids = new Set(present.map((p) => p.id));
     return { staff, gone: [...known].filter((id) => !ids.has(id)) };
@@ -84,8 +88,11 @@ export async function shiftStaff(device, have = []) {
 
 // Ending the shift on a screen ends the Poster presence too (it comes back if they sign in to Poster again).
 export async function endPosterShift(accountId, employeeId) {
-  await query(`DELETE FROM kds_sessions s USING employees e WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source IN ('poster', 'auto')`,
+  await query(`DELETE FROM kds_sessions s USING employees e WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source = 'poster'`,
     [accountId, Number(employeeId)]);
+  // the screens' sign-ins are closed, not deleted: today's position stays for the next sign-in
+  await query(`UPDATE kds_sessions s SET expires_at = least(s.expires_at, now()) FROM employees e
+    WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source = 'auto'`, [accountId, Number(employeeId)]);
 }
 
 // Where a person works today, picked at the start of the shift (or changed later).
