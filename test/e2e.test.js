@@ -840,8 +840,9 @@ test('Poster sign-in = on shift: the person signed in at the register is on the 
   await page.waitForSelector('#staff .chip');
   const oleg = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 2);
   assert.equal((await page.textContent('#staff .chip')).trim(), oleg.name);
-  // a tap on the chip picks the position
-  await page.click('#staff .chip');
+  // the screen asks where he works today by itself
+  await page.waitForSelector('#picker:not(.hidden) #pickGrid button:has-text("Бар 2")');
+  assert.ok((await page.textContent('#pickTitle')).includes(oleg.name), 'the question names him');
   await page.click('#pickGrid button:has-text("Бар 2")');
   await page.waitForSelector(`#staff .chip:has-text("Бар 2")`);
   // he marks without a PIN

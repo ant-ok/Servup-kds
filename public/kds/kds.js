@@ -305,7 +305,7 @@ async function syncShiftStaff() {
   let changed = false;
   for (const p of r.staff ?? []) {
     if (!p.token || state.staff.some((x) => x.id === p.id)) continue;
-    state.staff.push({ id: p.id, name: p.name, token: p.token, auto: true, position: null });
+    state.staff.push({ id: p.id, name: p.name, token: p.token, auto: true, position: p.position ?? null, askedPos: !!p.position });
     if (!state.current) state.current = p.id;
     changed = true;
   }
@@ -313,6 +313,27 @@ async function syncShiftStaff() {
     if (state.staff.some((x) => x.id === id && x.auto)) { state.staff = state.staff.filter((x) => !(x.id === id && x.auto)); changed = true; }
   }
   if (changed) { if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null; saveStaff(); renderStaff(); }
+  askPendingPositions();
+}
+// Where they work today: the venue's list, asked once at the start of the shift.
+async function askPosition(entry) {
+  const positions = state.settings.shiftPositions ?? [];
+  entry.askedPos = true; saveStaff();
+  if (!positions.length || entry.position) return;
+  const pick = await pickOption(t('positionAsk', { name: entry.name }), [...positions.map((p) => ({ id: p, name: p })), { id: '', name: t('positionNone') }]);
+  if (pick?.id && state.staff.includes(entry)) {
+    try { await api('/position', { token: entry.token, position: pick.id }); entry.position = pick.id; saveStaff(); renderStaff(); } catch (err) { toast(err.message); }
+  }
+}
+// People who came from a Poster sign-in are asked one after another, never over another question.
+let posAsking = false;
+async function askPendingPositions() {
+  if (posAsking || !$('picker').classList.contains('hidden') || !$('pinpad').classList.contains('hidden')) return;
+  const next = state.staff.find((x) => x.auto && !x.position && !x.askedPos);
+  if (!next) return;
+  posAsking = true;
+  try { await askPosition(next); } finally { posAsking = false; }
+  askPendingPositions();
 }
 setInterval(() => { if (state.started) syncShiftStaff(); }, 15000);
 
@@ -364,14 +385,8 @@ async function submitPin() {
     saveStaff();
     renderStaff();
     $('pinpad').classList.add('hidden');
-    // Where they work today: the venue's list, asked once at the start of the shift.
-    const positions = state.settings.shiftPositions ?? [];
-    if (positions.length) {
-      const pick = await pickOption(t('positionAsk', { name: entry.name }), [...positions.map((p) => ({ id: p, name: p })), { id: '', name: t('positionNone') }]);
-      if (pick?.id) {
-        try { await api('/position', { token: entry.token, position: pick.id }); entry.position = pick.id; saveStaff(); renderStaff(); } catch (err) { toast(err.message); }
-      }
-    }
+    posAsking = true;
+    try { await askPosition(entry); } finally { posAsking = false; }
     pinResolve?.(s.employee.id);
   } catch (err) {
     pinValue = '';
