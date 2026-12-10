@@ -9,8 +9,21 @@
   --ok: #2EBD72; --ok-ink: #04210F; --warn: #F0B429; --warn-ink: #241A00; --crit: #EF4444; --crit-ink: #fff;
   --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Roboto Mono", monospace;
   --radius: 12px;
+  --soft-crit: #FF9C9C;  /* red text on the page background */
+  --warn-text: #F0B429;  /* amber text on the page background */
   color-scheme: dark;
 }
+/* Light theme for bright rooms and daylight counters. State colours (amber, red, green
+   headers) stay the same: only the page, the cards and the text change. */
+html[data-theme=light] {
+  --bg: #EEF1F5; --surface: #FFFFFF; --surface-2: #F3F5F8; --line: #D3DAE4;
+  --text: #111827; --muted: #4B5563; --dim: #6B7280;
+  --accent: #2563EB; --accent-ink: #FFFFFF;
+  --ok: #138A4B; --ok-ink: #FFFFFF;
+  --soft-crit: #B42318; --warn-text: #8A5A00;
+  color-scheme: light;
+}
+html[data-theme=light] .ticket { box-shadow: 0 1px 3px rgba(15, 23, 42, .08); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* --scale: the device's own size setting (100-175 %); everything on the board follows it. */
 html { --scale: var(--base-scale, 1); }
@@ -43,7 +56,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dim); }
 .status.ok .dot { background: var(--ok); animation: pulse 2.4s infinite; }
 .status.bad .dot { background: var(--crit); animation: blink 1s infinite; }
-.status.bad { color: #FFB3B3; }
+.status.bad { color: var(--soft-crit); }
 @keyframes blink { 50% { opacity: .3; } }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 .staff { display: flex; gap: 6px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; justify-content: flex-end; }
@@ -129,14 +142,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 @keyframes stale { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--crit) 45%, transparent); } }
 /* the stop list in the strip: tap a chip to clear it */
 .strip .stop { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--crit); font-weight: 600; }
-.stop-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--crit); color: #FFB3B3; font-size: 13px; font-weight: 600; min-height: 32px; }
+.stop-chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--crit); color: var(--soft-crit); font-size: 13px; font-weight: 600; min-height: 32px; }
 /* where the order came from: the service's wordmark leads the line under the guest's name; its colour runs down the left edge */
 .meta .src { display: inline-flex; align-items: center; }
 .meta .src .logo { height: 1.5em; min-height: 18px; width: auto; display: block; }
 .meta .src .badge { font-size: 11px; }
 .pre-row .logo { height: 20px; vertical-align: middle; margin-right: 4px; }
 /* the guest's words are the loudest thing on the card */
-.comment { margin: 0; padding: 8px 12px 8px 10px; font-weight: 650; background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn); border-left: 4px solid var(--warn); border-bottom: 1px solid var(--line); }
+.comment { margin: 0; padding: 8px 12px 8px 10px; font-weight: 650; background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn-text); border-left: 4px solid var(--warn); border-bottom: 1px solid var(--line); }
 .comment::before { content: "✎ "; opacity: .7; }
 .comment.alert { background: #FF5A5A; color: #fff; border-left-color: #fff; }
 .comment.alert::before { content: ""; }
@@ -154,14 +167,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .mod i { font-style: normal; font-weight: 800; font-family: var(--mono); color: var(--ok); }
 .mod.minus i { color: inherit; }
 .mod b { font-family: var(--mono); font-weight: 800; margin-left: 2px; }
-.mod.minus { color: #FF8E8E; background: color-mix(in srgb, var(--crit) 16%, transparent); text-transform: uppercase; letter-spacing: .02em; }
-.note { font-size: calc(15px * var(--scale)); font-weight: 650; color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); border: 1.5px solid var(--warn); padding: 1px 7px; border-radius: 5px; line-height: 1.25; }
+.mod.minus { color: var(--soft-crit); background: color-mix(in srgb, var(--crit) 16%, transparent); text-transform: uppercase; letter-spacing: .02em; }
+.note { font-size: calc(15px * var(--scale)); font-weight: 650; color: var(--warn-text); background: color-mix(in srgb, var(--warn) 10%, transparent); border: 1.5px solid var(--warn); padding: 1px 7px; border-radius: 5px; line-height: 1.25; }
 .note::before { content: "✎ "; opacity: .8; }
 .note.alert { background: #FF5A5A; border-color: #FF5A5A; color: #fff; }
 .note.alert::before { content: "⚠ "; opacity: 1; }
 /* the pass: what is on the plate, in one quiet line */
 .unit .mods.short { display: block; margin-top: 2px; color: var(--muted); font-weight: 500; }
-.unit .mods.short .minus { color: #FF8E8E; font-weight: 700; }
+.unit .mods.short .minus { color: var(--soft-crit); font-weight: 700; }
 .unit .note { display: inline-block; margin-top: 3px; }
 .unit .mods .note { margin-top: 1px; }
 .unit.ready .mod, .unit.ready .note, .unit.ready .mods.short { opacity: .55; }
@@ -183,7 +196,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .unit.ready .nm { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ok) 60%, transparent); }
 .unit.ready .count { color: var(--muted); background: transparent; }
 .unit.cancelled { background: color-mix(in srgb, var(--crit) 10%, transparent); cursor: default; }
-.unit.cancelled .name { color: #FF9C9C; }
+.unit.cancelled .name { color: var(--soft-crit); }
 .unit.cancelled .nm { text-decoration: line-through; }
 .unit.cancelled .box { border-color: var(--crit); }
 .unit.cancelled .box::after { content: "✕"; color: var(--crit); }
@@ -199,7 +212,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .t-actions button.primary { background: var(--ok); color: var(--ok-ink); border-color: var(--ok); }
 .t-actions button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--line); }
 .t-actions button.dismiss { background: transparent; color: var(--crit); border: 1px solid var(--crit); }
-.t-actions button.fire { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); }
+.t-actions button.fire { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-text); border: 1px solid color-mix(in srgb, var(--warn) 55%, transparent); }
 .t-actions button.fire.secondary { background: transparent; }
 
 /* ---- a fresh order below the fold: nobody may miss it ---- */
@@ -270,7 +283,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pin-grid button { padding: 18px 0; font: 600 24px var(--mono); border-radius: 12px; background: var(--surface-2); }
 .pin-grid button:active { background: var(--accent); color: var(--accent-ink); }
-.pin-error { color: #FF9C9C; text-align: center; min-height: 20px; margin-top: 8px; }
+.pin-error { color: var(--soft-crit); text-align: center; min-height: 20px; margin-top: 8px; }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .pick-grid button { display: grid; justify-items: center; gap: 10px; padding: 18px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); font-size: 18px; font-weight: 600; }
 .pick-grid button:active { border-color: var(--accent); }
@@ -289,7 +302,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .sum-row.active { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .sum-row .n { min-width: 56px; font: 700 22px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .sum-row .t { flex: 1; min-width: 0; font-weight: 550; }
-.sum-row .t small { display: block; font-weight: 400; color: var(--warn); }
+.sum-row .t small { display: block; font-weight: 400; color: var(--warn-text); }
 .sum-row .t em { display: block; font-style: normal; font-weight: 400; color: var(--accent); font-size: 12px; }
 .sum-note { color: var(--muted); font-size: 12px; margin-top: 10px; }
 
@@ -359,7 +372,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* ---- courses, stagger, due time ---- */
 .unit.held { opacity: .55; cursor: default; }
 .unit.held .box { border-style: dashed; }
-.unit.held .who { color: var(--warn); }
+.unit.held .who { color: var(--warn-text); }
 .unit.later .nm { color: var(--muted); }
 .start-in { font: 600 11px var(--mono); color: var(--muted); padding: 1px 6px; border-radius: 4px; border: 1px dashed var(--line); white-space: nowrap; }
 .start-in.go { color: var(--ok); border-color: var(--ok); border-style: solid; }
