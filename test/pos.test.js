@@ -316,13 +316,13 @@ test('build bakes the KDS address in; upload is signed like Poster expects', asy
 });
 
 // A fake Poster terminal: records icons and popups, fires events on demand.
-const harness = (bundle, { order, tablet = 1, pollMs = null } = {}) => `<!doctype html><html><head></head><body>
+const harness = (bundle, { order, tablet = 1, pollMs = null, lang = 'ru' } = {}) => `<!doctype html><html><head></head><body>
 <div id="app-container"></div>
 <script>${pollMs ? `window.__kdsPollMs = ${pollMs};` : ''}
   window.__calls = { icons: null, popups: [], closed: 0 };
   const handlers = {};
   window.Poster = {
-    settings: { accountUrl: 'testbar', spotTabletId: ${tablet} },
+    settings: { accountUrl: 'testbar', spotTabletId: ${tablet}${lang ? `, lang: '${lang}'` : ''} },
     interface: {
       showApplicationIconAt: (o) => { window.__calls.icons = o; },
       popup: (o) => { window.__calls.popups.push(o); },
@@ -628,4 +628,34 @@ test('Poster sign-in = on the KDS shift: the register says who is in, every scre
   assert.equal((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff[0].position, 'Bar');
   // a screen is not a register
   assert.equal((await scr('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1 } })).data.on, false);
+});
+
+test('register language: an Estonian register (et or ee) gets Estonian notices; with no language from Poster it follows the device, never Russian by default (Bunz, 10 Dec)', { skip: !chromium }, async () => {
+  const br = await chromium.launch();
+  try {
+    const v = await s.venue({ preset: 'restaurant', accounting: 'off' });
+    const d = await posDevice(v);
+    const token = (await pair(d.pair_code, { tablet: 1 })).data.token;
+    const screen = as((await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Кухня', station_id: v.stations.find((x) => x.name === 'Кухня').id } })).data.token);
+    const cook = (await screen('/api/kds/device-login', { method: 'POST', body: {} })).data.token;
+    const run = async (lang, locale, table) => {
+      const page = await br.newPage({ locale });
+      await page.route(`${s.base}/pos-harness`, (route) => route.fulfill({ contentType: 'text/html', body: harness(buildBundle(s.base), { pollMs: 400, lang }) }));
+      await page.goto(`${s.base}/pos-harness`);
+      await page.evaluate((tok) => localStorage.setItem('kds_pos:testbar', JSON.stringify({ url: location.origin, token: tok })), token);
+      await page.reload();
+      const id = v.fake.open({ table, waiter: 1 }); v.fake.add(id, 20, 1); await v.engine.pollOpen();
+      const u = (await screen('/api/kds/board')).data.tickets.find((x) => x.table_name === table).units[0];
+      await screen('/api/kds/action', { method: 'POST', body: { op_id: `lang-${table}`, token: cook, action: 'ready', unit_ids: [u.id] } });
+      let mine;
+      await pollUntil(async () => (mine = (await page.evaluate(() => (window.__calls.notes || []).map((n) => n.title))).find((x) => x.includes(table))), { timeout: 5000 });
+      await page.close();
+      return mine;
+    };
+    assert.equal(await run('et', 'ru-RU', '11'), 'Laud 11 on valmis');
+    assert.equal(await run('ee', 'ru-RU', '12'), 'Laud 12 on valmis');
+    assert.equal(await run('', 'et-EE', '13'), 'Laud 13 on valmis', 'no language from Poster: the device language');
+    assert.equal(await run('', 'lv-LV', '14'), 'Table 14 ready', 'a language we do not have: English');
+    assert.equal(await run('ru', 'et-EE', '15'), 'Стол 15 готов', 'Russian when the register is set to Russian');
+  } finally { await br.close(); }
 });
