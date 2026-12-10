@@ -113,15 +113,22 @@ test('webhooks are routed to the right venue by Poster account', async () => {
   fake.add(id, 10, 1);
   const crypto = await import('node:crypto');
   const sign = (b) => crypto.createHash('md5').update([b.account, b.object, b.object_id, b.action, b.data, b.time, 'poster-secret'].filter((x) => x !== undefined).join(';')).digest('hex');
+  // What reaches the venue's sync engine. The engine also polls Poster by itself, so the check
+  // landing in the database says nothing about the webhook: watch the hint instead.
+  const engine = engines.get(acc.id);
+  const hinted = [];
+  const enqueue = engine.enqueue.bind(engine);
+  engine.enqueue = (txId) => { hinted.push(Number(txId)); return enqueue(txId); };
+  const until = async (fn) => { for (let i = 0; i < 100 && !(await fn()); i++) await new Promise((r) => setTimeout(r, 20)); };
   // with an app secret configured an unsigned hint is ignored (anyone can post here)
   const unsigned = { account: 'bar1', object: 'transaction', object_id: id, action: 'changed', time: '1' };
   await p('/webhooks/poster', { method: 'POST', body: unsigned });
-  await new Promise((r) => setTimeout(r, 200));
-  await engines.get(acc.id).idle();
-  assert.equal((await db.query('SELECT count(*)::int AS n FROM transactions WHERE poster_transaction_id = $1', [id])).rows[0].n, 0, 'unsigned hint ignored');
+  await until(async () => (await db.query('SELECT count(*)::int AS n FROM webhook_log WHERE account_id = $1', [acc.id])).rows[0].n > 0);
+  assert.deepEqual(hinted, [], 'unsigned hint ignored');
   await p('/webhooks/poster', { method: 'POST', body: { ...unsigned, verify: sign(unsigned) } });
-  await new Promise((r) => setTimeout(r, 200));
-  await engines.get(acc.id).idle();
+  await until(() => hinted.includes(id));
+  assert.deepEqual(hinted, [id], 'the signed hint goes to this venue');
+  await engine.idle();
 
   const { rows } = await db.query('SELECT account_id FROM transactions WHERE poster_transaction_id = $1', [id]);
   assert.deepEqual(rows.map((r) => r.account_id), [acc.id]);
