@@ -51,6 +51,16 @@
       noScreens: 'Nu există încă ecrane. Conectați o tabletă cu codul din panoul de administrare.', saving: 'Se salvează…', saved: 'Salvat, tableta se va redesena singură', pinging: 'Întreb tableta… până la 5 secunde', pingOk: '✓ Tableta a răspuns: conexiunea există', pingFail: '✗ Tableta nu răspunde. Verificați Wi-Fi și că aplicația e deschisă',
       sendingTest: 'Trimit cardul de probă…', testDone: '✓ Cardul a ajuns și a fost marcat gata', testTimeout: 'Cardul nu a fost marcat în 3 minute. Rămâne pe ecran, marcați-l mai târziu', testWait: 'Cardul «TEST» e pe ecran: marcați-l gata ({s} s)',
       screensTitle: 'Ecrane KDS', unpairAsk: 'Deconectez această casă de la KDS?', iconOrder: 'Stare', iconFunctions: 'KDS', orderN: 'Comanda {n}', isReady: '{what} e gata', kitchenTitle: 'Bucătăria: {what}', kDelay: 'întârzie {n} min', kOut: 's-a terminat: {p}', kAsk: 'bucătăria cere să întrebați oaspetele', staleTitle: '{what} așteaptă servirea', staleMsg: 'Gata de {n} min, ridicați', stopHead: 'S-a terminat azi', stopClear: 'readu', stopNone: 'Totul e disponibil', allReadyMsg: 'Toate pozițiile sunt gata, se poate ridica', locale: 'ro-RO' },
+    et: { ready: 'valmis', taken: 'valmistamisel', waiting: 'ootab', connectTitle: 'Ühendamine KDS-iga', connectHint: 'Avage KDS-i halduses «Ekraanid ja kassad» → «+ Poster kassa» ja sisestage kood:', kdsAddr: 'KDS-i aadress', connect: 'Ühenda',
+      badUrl: 'Sisestage KDS-i aadress, nt https://kds.example.com või http://192.168.1.10', notYet: 'Tellimus pole veel köögis', notYetHint: 'KDS ei näe seda tšekki veel. Tavaliselt ilmub see mõne sekundi jooksul pärast löömist (või pärast «Saada tsehhi», kui nii on seadistatud).',
+      served: 'Väljastatud', allReady: 'Kõik valmis — võib ära viia', readyOf: 'Valmis {a}/{b}', dueAt: 'Kell {t}', rushOff: '★ Kiire — eemalda', rush: 'Kiire', fireCourse: 'Serveeri {n}. käik ({total})', cooking: 'valmistamisel {n}', waitN: 'ootab {n}',
+      heldCourse: 'ootab {n}. käiku', guest: 'külaline {n}', rushTag: 'KIIRE', table: 'Laud {t}', check: 'Tšekk {n}', sinceOrder: '{t} tellimusest', autoRefresh: 'Uueneb automaatselt', register: 'kassa', loading: 'Laadin…',
+      readiness: 'Tellimuse seis', noLink: 'Ühendus KDS-iga puudub', noOrder: 'Tellimus pole valitud', noOrderHint: 'Avage tellimus ja vajutage uuesti «Seis».', screensBtn: 'Ekraanid ja mis neile läheb', unpairBtn: 'Ühenda see kassa KDS-ist lahti',
+      expo: 'Väljastus: näeb iga tellimust tervikuna.', noWorkshops: 'Posteri tsehhid pole veel laaditud', online: 'võrgus', offline: 'ühendus puudub', justNow: 'Vastas just praegu', lastSeen: 'Viimati ühenduses {t}', never: 'Pole kordagi ühendunud',
+      ping: 'Kontrolli ühendust', testCard: 'Proovikaart', screens: 'Ekraanid', backStation: '← Jaama ekraan', screensHint: 'Iga tahvel näitab tsehhe, mis on sellel sisse lülitatud. Tsehh läheb ühele tahvlile: lülitage see teisel sisse ja esimesel lülitub see välja. Kaks samade tsehhidega tahvlit näitavad sama.',
+      noScreens: 'Ekraane veel pole. Ühendage tahvel halduse koodiga.', saving: 'Salvestan…', saved: 'Salvestatud, tahvel joonistab end ise ümber', pinging: 'Küsin tahvlilt… kuni 5 sekundit', pingOk: '✓ Tahvel vastas: ühendus on olemas', pingFail: '✗ Tahvel ei vasta. Kontrollige WiFi-t ja et rakendus oleks avatud',
+      sendingTest: 'Saadan proovikaardi…', testDone: '✓ Kaart jõudis kohale ja märgiti valmis', testTimeout: 'Kaarti ei märgitud 3 minuti jooksul. See jääb ekraanile, märkige see hiljem', testWait: 'Kaart «TEST» on ekraanil: märkige see valmis ({s} s)',
+      screensTitle: 'KDS-i ekraanid', unpairAsk: 'Ühendan selle kassa KDS-ist lahti?', iconOrder: 'Seis', iconFunctions: 'KDS', orderN: 'Tellimus {n}', isReady: '{what} on valmis', kitchenTitle: 'Köök: {what}', kDelay: 'hilineb {n} min', kOut: 'otsas: {p}', kAsk: 'köök palub külaliselt üle küsida', staleTitle: '{what} ootab väljastamist', staleMsg: 'Valmis juba {n} min, viige ära', stopHead: 'Täna otsas', stopClear: 'tagasi müüki', stopNone: 'Kõik on saadaval', allReadyMsg: 'Kõik read on valmis, võib ära viia', locale: 'et-EE' },
     en: { ready: 'ready', taken: 'cooking', waiting: 'waiting', connectTitle: 'Connect to KDS', connectHint: 'In the KDS admin open «Screens and registers» → «+ Poster register» and enter the code:', kdsAddr: 'KDS address', connect: 'Connect',
       badUrl: 'Enter the KDS address, e.g. https://kds.example.com or http://192.168.1.10', notYet: 'Order not in the kitchen yet', notYetHint: 'KDS does not see this check yet. It usually appears a few seconds after ringing up (or after «Send to kitchen», if set up that way).',
       served: 'Served', allReady: 'All ready — can be picked up', readyOf: 'Ready {a} of {b}', dueAt: 'Due {t}', rushOff: '★ Rush — remove', rush: 'Rush', fireCourse: 'Fire course {n} ({total})', cooking: 'cooking {n}', waitN: 'waiting {n}',
@@ -62,10 +72,14 @@
       sendingTest: 'Sending a test card…', testDone: '✓ Card arrived and was marked ready', testTimeout: 'Card not marked within 3 minutes. It stays on the screen, mark it later', testWait: 'Card «TEST» is on the screen: mark it ready ({s} s)',
       screensTitle: 'KDS screens', unpairAsk: 'Disconnect this register from KDS?', iconOrder: 'Status', iconFunctions: 'KDS', orderN: 'Order {n}', isReady: '{what} ready', kitchenTitle: 'Kitchen: {what}', kDelay: '{n} min late', kOut: 'out of: {p}', kAsk: 'the kitchen asks you to check with the guest', staleTitle: '{what} is waiting on the pass', staleMsg: 'Ready for {n} min, please collect', stopHead: 'Out today', stopClear: 'put back', stopNone: 'Everything available', allReadyMsg: 'All items are ready, can be picked up', locale: 'en-GB' }
   };
-  var lang = String(settings.lang || 'ru').toLowerCase().slice(0, 2);
-  var L = LANGS[lang] || LANGS.ru;
+  // Estonian also arrives as 'ee' (the country code). A language we don't have falls back to
+  // English, not Russian: an Estonian or Latvian register must not speak Russian.
+  var lang = String(settings.lang || settings.language || (window.navigator && window.navigator.language) || '').toLowerCase().slice(0, 2);
+  if (lang === 'ee') lang = 'et';
+  if (lang === 'ua') lang = 'ru';
+  var L = LANGS[lang] || LANGS.en;
   function t(key, vars) {
-    var str = L[key] || LANGS.ru[key] || key;
+    var str = L[key] || LANGS.en[key] || key;
     return str.replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; });
   }
   var kdsUrl = function () { return (conn.url || (BUILD_URL.indexOf('__') === 0 ? '' : BUILD_URL)).replace(/\/+$/, ''); };
