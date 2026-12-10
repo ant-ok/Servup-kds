@@ -854,3 +854,35 @@ test('Poster sign-in = on shift: the person signed in at the register is on the 
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test('screen theme: dark by default, light or the device setting from the settings sheet, kept after a reload', async () => {
+  const v = await setupVenue();
+  for (const [table, n] of [['3', 1], ['8', 2], ['15', 1]]) { const id = v.fake.open({ table, waiter: 1 }); v.fake.add(id, 10, n); }
+  await v.engine.pollOpen();
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('.ticket');
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert.equal(await theme(), 'dark');
+  const darkBg = await bg();
+  if (process.env.THEME_SHOTS) await page.screenshot({ path: `${process.env.THEME_SHOTS}/dark.png` });
+  await page.click('#settingsBtn');
+  await page.click('#themeSeg button[data-theme=light]');
+  assert.equal(await theme(), 'light');
+  assert.notEqual(await bg(), darkBg, 'the page really changed colour');
+  assert.equal(await page.textContent('#themeSeg button.on'), 'Светлая');
+  await page.click('#settingsClose');
+  if (process.env.THEME_SHOTS) await page.screenshot({ path: `${process.env.THEME_SHOTS}/light.png` });
+  await page.reload();
+  assert.equal(await theme(), 'light', 'set before the page draws, after a reload too');
+  // «as on the device» follows the system setting
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.click('#startBtn').catch(() => {});
+  await page.click('#settingsBtn');
+  await page.click('#themeSeg button[data-theme=auto]');
+  assert.equal(await theme(), 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

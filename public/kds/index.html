@@ -14,6 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="KDS">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
+  <script>try { var th = JSON.parse(localStorage.getItem('kds_theme')) || 'dark'; if (th === 'auto') th = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; document.documentElement.dataset.theme = th === 'light' ? 'light' : 'dark'; } catch (e) { /* dark */ }</script>
   <link rel="stylesheet" href="kds.css">
 </head>
 <body>
@@ -82,6 +83,8 @@
         <div class="seg" id="langSeg">
           <button data-lang="ru">Русский</button><button data-lang="et">Eesti</button><button data-lang="en">English</button><button data-lang="ro">Română</button>
         </div></div>
+      <div class="sheet-row"><div class="sheet-label" id="setThemeLabel">Тема</div>
+        <div class="seg" id="themeSeg"><button data-theme="dark">Тёмная</button><button data-theme="light">Светлая</button><button data-theme="auto">Как на устройстве</button></div></div>
       <div class="sheet-row"><div class="sheet-label" id="setScaleLabel">Размер текста</div>
         <div class="seg" id="scaleSeg">
           <button data-scale="100">A</button><button data-scale="125">A</button><button data-scale="150">A</button><button data-scale="175">A</button>
