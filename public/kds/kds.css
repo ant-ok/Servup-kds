@@ -421,6 +421,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 /* ---- bar with people: a colour per person, the seller on the card, the takers' columns ---- */
 .chip { border-color: color-mix(in srgb, var(--pc, var(--accent)) 70%, transparent); background: color-mix(in srgb, var(--pc, var(--accent)) 16%, transparent); }
+/* the person whose orders are shown: a filled chip, and a way back to everyone's */
+.chip.on { background: var(--pc, var(--accent)); border-color: var(--pc, var(--accent)); color: #fff; font-weight: 700; }
+.chip.who-all { --pc: var(--muted); color: var(--text); border-style: dashed; }
 .meta .waiter.seller { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 999px; font-weight: 700;
   color: var(--text); background: color-mix(in srgb, var(--pc) 22%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 60%, transparent); }
 .meta .waiter.seller::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); }

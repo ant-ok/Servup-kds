@@ -1171,3 +1171,19 @@ test('report «who worked where»: a row per day, person and position, with the 
   assert.match(csv, /День;Сотрудник;Позиция;Начало;Последняя отметка;Порций/);
   assert.match(csv, /Иван;Saal/);
 });
+
+test('PIN is exactly four digits; the server task "pins" names who still has a longer one, never the PIN', async () => {
+  const v = await s.venue();
+  const e = (await v.admin('/api/admin/employees', { method: 'POST', body: { name: 'Длинный' } })).data;
+  for (const bad of ['123', '12345', '12a4']) assert.equal((await v.admin(`/api/admin/employees/${e.id}`, { method: 'PATCH', body: { pin: bad } })).status, 400, bad);
+  assert.equal((await v.admin(`/api/admin/employees/${e.id}`, { method: 'PATCH', body: { pin: '4321' } })).status, 200);
+  const old = await staff(v, 'Старый', '5678');
+  // a PIN set before the rule: six digits
+  const { pinLookup } = await import('../src/auth.js');
+  await s.db.query('UPDATE employees SET pin_lookup = $2 WHERE id = $1', [old.id, pinLookup(v.acc.id, '123456')]);
+  const { execFile } = await import('node:child_process');
+  const out = await new Promise((resolve) => execFile(process.execPath, ['src/cli/venue.mjs', 'pins'], { env: process.env }, (err, stdout, stderr) => resolve(stdout + stderr)));
+  assert.match(out, /не из 4 цифр: 1/);
+  assert.match(out, /Старый/);
+  assert.doesNotMatch(out, /123456|4321/);
+});

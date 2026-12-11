@@ -34,7 +34,7 @@ if (EMBED) document.documentElement.classList.add('embed');
 
 // ---- language: every device chooses its own (Estonian kitchens, Russian bars, trainees) ----
 const LANGS = {
-  ru: { positionAsk: '{name}, где вы сегодня работаете?', positionNone: 'Без позиции', sameAsk: 'Взять ещё «{what}» ×{n} из других заказов ({where})?', takenByAsk: '«{what}» взял(а) {name}. Что сделать?', takeOver: 'Взять себе ({me})', readyAsMe: 'Отметить готовым ({me})', lanesEmpty: 'Взятых нет', takeWho: 'Кто берёт {what}?', madeWho: 'Кто приготовил {what}?', madeRest: 'Кто приготовил остальные ({n})?', made: 'Кто приготовил?',
+  ru: { positionAsk: '{name}, где вы сегодня работаете?', positionNone: 'Без позиции', whoOnly: 'Заказы: {name}', whoAll: 'Все заказы', whoHidden: 'Все заказы (+{n})', sameAsk: 'Взять ещё «{what}» ×{n} из других заказов ({where})?', takenByAsk: '«{what}» взял(а) {name}. Что сделать?', takeOver: 'Взять себе ({me})', readyAsMe: 'Отметить готовым ({me})', lanesEmpty: 'Взятых нет', takeWho: 'Кто берёт {what}?', madeWho: 'Кто приготовил {what}?', madeRest: 'Кто приготовил остальные ({n})?', made: 'Кто приготовил?',
     tookOther: 'Взял {name}. Отметить готовым от имени «{me}»?', back: 'Вернуть {what} в работу?', ready: 'Готово', allReady: 'Всё готово ({n})',
     served: 'Отдано', cancelledRemove: 'Позиции отменены — убрать', orderCancelled: 'Заказ отменён — убрать', took: 'взял: {name}', readyBy: 'готово: {name}', readyOf: 'готово {a}/{b}',
     cancel: 'ОТМЕНА', waits: 'ждёт', table: 'Стол {t}', check: 'Чек {n}', order: '№ {n}', addition: 'ДОЗАКАЗ', inWork: 'в работе', overdue: 'просрочено',
@@ -53,7 +53,7 @@ const LANGS = {
     batchOne: 'Сделал 1', batchAll: 'Все ({n})', batchFor: 'для: {list}', batchEmpty: 'Готовить нечего',
     preorders: 'Предзаказы', startsAt: 'старт {t}', startNowBtn: 'Начать сейчас', startNowAsk: 'Начать готовить {what} сейчас?', itemsN: 'позиций: {n}',
     transferAsk: 'Передать {what} на другую станцию?', transferTo: 'Куда передать {what}?', transferred: 'Передано: {station}', holdForTransfer: 'Удерживайте строку, чтобы передать позицию на другую станцию', guestHead: 'Гость {n}', emptyHint: 'Подключено: {venue} · {station}. Пробейте чек на кассе или отправьте пробный заказ из админки (Обзор → Мастер настройки → Проверка).', doneBackList: '← К списку', doneUndo: 'Вернуть в работу', doneUndoPass: 'Вернуть на раздачу', doneAt: 'готово {t}', takenAt: 'взял {t}', servedAt: 'отдано {t}', openedAt: 'пробит {t}', notifiedAt: 'официант уведомлён {t}' },
-  et: { positionAsk: '{name}, kus sa täna töötad?', positionNone: 'Ilma kohata', sameAsk: 'Võtta veel «{what}» ×{n} teistest tellimustest ({where})?', takenByAsk: '«{what}» võttis {name}. Mida teha?', takeOver: 'Võta endale ({me})', readyAsMe: 'Märgi valmis ({me})', lanesEmpty: 'Võetuid pole', takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
+  et: { positionAsk: '{name}, kus sa täna töötad?', positionNone: 'Ilma kohata', whoOnly: 'Tellimused: {name}', whoAll: 'Kõik tellimused', whoHidden: 'Kõik tellimused (+{n})', sameAsk: 'Võtta veel «{what}» ×{n} teistest tellimustest ({where})?', takenByAsk: '«{what}» võttis {name}. Mida teha?', takeOver: 'Võta endale ({me})', readyAsMe: 'Märgi valmis ({me})', lanesEmpty: 'Võetuid pole', takeWho: 'Kes võtab {what}?', madeWho: 'Kes valmistas {what}?', madeRest: 'Kes valmistas ülejäänud ({n})?', made: 'Kes valmistas?',
     tookOther: '{name} võttis. Märkida valmis «{me}» nimel?', back: 'Panna {what} tagasi töösse?', ready: 'Valmis', allReady: 'Kõik valmis ({n})',
     served: 'Väljastatud', cancelledRemove: 'Read tühistatud — eemalda', orderCancelled: 'Tellimus tühistatud — eemalda', took: 'võttis: {name}', readyBy: 'valmis: {name}', readyOf: 'valmis {a}/{b}',
     cancel: 'TÜHISTATUD', waits: 'ootab', table: 'Laud {t}', check: 'Tšekk {n}', order: 'Nr {n}', addition: 'LISATELLIMUS', inWork: 'töös', overdue: 'hilinenud',
@@ -72,7 +72,7 @@ const LANGS = {
     batchOne: 'Tegin 1', batchAll: 'Kõik ({n})', batchFor: 'tellimused: {list}', batchEmpty: 'Pole midagi valmistada',
     preorders: 'Ettetellimused', startsAt: 'algus {t}', startNowBtn: 'Alusta kohe', startNowAsk: 'Alustada {what} valmistamist kohe?', itemsN: 'ridu: {n}',
     transferAsk: 'Anda {what} teisele jaamale?', transferTo: 'Kuhu anda {what}?', transferred: 'Antud: {station}', holdForTransfer: 'Hoia rida all, et anda see teisele jaamale', guestHead: 'Külaline {n}', emptyHint: 'Ühendatud: {venue} · {station}. Sisesta tšekk kassas või saada halduspaneelist proovitellimus (Ülevaade → Seadistusabi → Kontroll).', doneBackList: '← Nimekirja', doneUndo: 'Tagasi töösse', doneUndoPass: 'Tagasi väljastusse', doneAt: 'valmis {t}', takenAt: 'võttis {t}', servedAt: 'väljastatud {t}', openedAt: 'sisestatud {t}', notifiedAt: 'kelnerile teatatud {t}' },
-  en: {  positionAsk: '{name}, where do you work today?', positionNone: 'No position', sameAsk: 'Take {n} more «{what}» from other orders ({where})?', takenByAsk: '{name} took «{what}». What to do?', takeOver: 'Take it ({me})', readyAsMe: 'Mark ready ({me})', lanesEmpty: 'Nothing taken', takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
+  en: {  positionAsk: '{name}, where do you work today?', positionNone: 'No position', whoOnly: 'Orders: {name}', whoAll: 'All orders', whoHidden: 'All orders (+{n})', sameAsk: 'Take {n} more «{what}» from other orders ({where})?', takenByAsk: '{name} took «{what}». What to do?', takeOver: 'Take it ({me})', readyAsMe: 'Mark ready ({me})', lanesEmpty: 'Nothing taken', takeWho: 'Who takes {what}?', madeWho: 'Who made {what}?', madeRest: 'Who made the rest ({n})?', made: 'Who made it?',
     tookOther: '{name} took it. Mark ready as "{me}"?', back: 'Put {what} back in progress?', ready: 'Ready', allReady: 'All ready ({n})',
     served: 'Served', cancelledRemove: 'Items cancelled — dismiss', orderCancelled: 'Order cancelled — dismiss', took: 'took: {name}', readyBy: 'ready: {name}', readyOf: 'ready {a}/{b}',
     cancel: 'CANCELLED', waits: 'waiting', table: 'Table {t}', check: 'Check {n}', order: '# {n}', addition: 'ADD-ON', inWork: 'in progress', overdue: 'overdue',
@@ -91,7 +91,7 @@ const LANGS = {
     batchOne: 'Made 1', batchAll: 'All ({n})', batchFor: 'for: {list}', batchEmpty: 'Nothing to make',
     preorders: 'Scheduled', startsAt: 'starts {t}', startNowBtn: 'Start now', startNowAsk: 'Start {what} now?', itemsN: 'items: {n}',
     transferAsk: 'Hand {what} to another station?', transferTo: 'Where to send {what}?', transferred: 'Sent to {station}', holdForTransfer: 'Hold a row to hand it to another station', guestHead: 'Guest {n}', emptyHint: 'Connected: {venue} · {station}. Ring up a check at the POS or send a test order from the admin panel (Overview → Setup wizard → Check).', doneBackList: '← Back to list', doneUndo: 'Put back in progress', doneUndoPass: 'Back to the pass', doneAt: 'ready {t}', takenAt: 'taken {t}', servedAt: 'served {t}', openedAt: 'rung up {t}', notifiedAt: 'waiter notified {t}' },
-  ro: {  positionAsk: '{name}, unde lucrezi azi?', positionNone: 'Fără post', sameAsk: 'Iei încă «{what}» ×{n} din alte comenzi ({where})?', takenByAsk: '«{what}» a luat {name}. Ce facem?', takeOver: 'Iau eu ({me})', readyAsMe: 'Marchez gata ({me})', lanesEmpty: 'Nimic luat', takeWho: 'Cine ia {what}?', madeWho: 'Cine a pregătit {what}?', madeRest: 'Cine a pregătit restul ({n})?', made: 'Cine a pregătit?',
+  ro: {  positionAsk: '{name}, unde lucrezi azi?', positionNone: 'Fără post', whoOnly: 'Comenzi: {name}', whoAll: 'Toate comenzile', whoHidden: 'Toate comenzile (+{n})', sameAsk: 'Iei încă «{what}» ×{n} din alte comenzi ({where})?', takenByAsk: '«{what}» a luat {name}. Ce facem?', takeOver: 'Iau eu ({me})', readyAsMe: 'Marchez gata ({me})', lanesEmpty: 'Nimic luat', takeWho: 'Cine ia {what}?', madeWho: 'Cine a pregătit {what}?', madeRest: 'Cine a pregătit restul ({n})?', made: 'Cine a pregătit?',
     tookOther: '{name} a luat. Marchez gata în numele «{me}»?', back: 'Readuc {what} în lucru?', ready: 'Gata', allReady: 'Totul gata ({n})',
     served: 'Servit', cancelledRemove: 'Poziții anulate — elimină', orderCancelled: 'Comandă anulată — elimină', took: 'a luat: {name}', readyBy: 'gata: {name}', readyOf: 'gata {a}/{b}',
     cancel: 'ANULAT', waits: 'așteaptă', table: 'Masa {t}', check: 'Bon {n}', order: 'Nr. {n}', addition: 'ADAOS', inWork: 'în lucru', overdue: 'întârziat',
@@ -125,6 +125,7 @@ const state = {
   summaryTab: 'items',
   summary: null,
   filterKey: null,
+  filterWho: null,         // employee id: show only this person's orders
   station: { name: '', kind: 'prep', group_items: false },
   serverOffset: 0,          // server clock - local clock
   settings: { warnMinutes: 5, criticalMinutes: 10, undoWindowSec: 300, makerTitle: 'Сотрудник' },
@@ -270,6 +271,7 @@ const currentStaff = () => state.staff.find((s) => s.id === state.current) ?? nu
 function saveStaff() { store.set('kds_staff', state.staff); store.set('kds_current', state.current); }
 function dropStaff(id) {
   state.staff = state.staff.filter((s) => s.id !== id);
+  if (state.filterWho === id) { state.filterWho = null; render(); }
   if (state.current === id) state.current = state.staff[0]?.id ?? null;
   saveStaff();
   renderStaff();
@@ -285,23 +287,34 @@ function renderStaff() {
     b.className = 'chip';
     b.style.setProperty('--pc', personColor(s.id));
     b.textContent = s.position ? `${s.name} · ${s.position}` : s.name;
-    // a tap picks where the person works today (when the venue lists positions)
-    b.onclick = async () => {
-      const positions = state.settings.shiftPositions ?? [];
-      if (!positions.length) return toast(t('holdToEnd'), 'info');
-      const pick = await pickOption(t('positionAsk', { name: s.name }), [...positions.map((p) => ({ id: p, name: p })), { id: '', name: t('positionNone') }]);
-      if (!pick) return;
-      try { await api('/position', { token: s.token, position: pick.id || null }); s.position = pick.id || null; saveStaff(); renderStaff(); } catch (err) { toast(err.message); }
+    // a tap shows only this person's orders (rang up, took or made); tap again for all.
+    // Where they work is asked once at the start of the shift, not changed here.
+    if (state.filterWho === s.id) b.classList.add('on');
+    b.onclick = () => {
+      if (b.dataset.held) { delete b.dataset.held; return; }
+      state.filterWho = state.filterWho === s.id ? null : s.id;
+      if (state.filterWho) toast(t('whoOnly', { name: s.name }), 'info');
+      renderStaff(); render();
     };
     let hold;
     b.onpointerdown = () => { hold = setTimeout(async () => {
+      b.dataset.held = '1';
       if (await confirmBox(t('endShift', { name: s.name }))) {
         api('/logout', { token: s.token, ...(s.auto ? { poster_shift_of: s.id } : {}) }).catch(() => {});
         dropStaff(s.id);
       }
+      setTimeout(() => delete b.dataset.held, 400);
     }, 800); };
     b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearTimeout(hold);
     el.appendChild(b);
+  }
+  if (state.filterWho) {
+    const all = document.createElement('button');
+    all.className = 'chip who-all';
+    all.id = 'whoAll';
+    all.textContent = `✕ ${t('whoAll')}`;
+    all.onclick = () => { state.filterWho = null; renderStaff(); render(); };
+    el.appendChild(all);
   }
 }
 
@@ -370,6 +383,7 @@ function askPin() {
   });
 }
 let pinValue = '';
+const PIN_LEN = 4;
 function drawPin() { $('pinDots').innerHTML = '<span></span>'.repeat(pinValue.length); }
 function buildPinPad() {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', 'OK'];
@@ -379,15 +393,22 @@ function buildPinPad() {
     b.onclick = async () => {
       if (k === '⌫') pinValue = pinValue.slice(0, -1);
       else if (k === 'OK') return submitPin();
-      else if (pinValue.length < 8) pinValue += k;
+      else if (pinValue.length < PIN_LEN) pinValue += k;
       drawPin();
+      // a PIN is exactly four digits: the fourth one signs in by itself
+      if (k !== '⌫' && pinValue.length === PIN_LEN) submitPin();
     };
     $('pinGrid').appendChild(b);
   }
   $('pinCancel').onclick = () => { $('pinpad').classList.add('hidden'); pinResolve?.(null); };
 }
+let pinBusy = false;
 async function submitPin() {
-  if (pinValue.length < 4) return;
+  if (pinValue.length < PIN_LEN || pinBusy) return;
+  pinBusy = true;
+  try { await submitPinNow(); } finally { pinBusy = false; }
+}
+async function submitPinNow() {
   try {
     const s = await api('/login', { pin: pinValue });
     const entry = { id: s.employee.id, name: s.employee.name, token: s.token, position: null };
@@ -1190,6 +1211,17 @@ function render() {
   const isPre = (tk) => tk.due_at && tk.units.some(isHeld) && tk.units.every((u) => isHeld(u) || u.status === 'cancelled');
   const pre = active.filter(isPre);
   active = active.filter((tk) => !isPre(tk));
+  // One person's orders only: what they rang up, took or made.
+  if (state.filterWho) {
+    const who = state.filterWho;
+    const mine = (tk) => tk.seller_id === who || tk.units.some((u) => u.taken_by === who || u.ready_by === who);
+    const before = active.length + pre.length;
+    active = active.filter(mine);
+    pre.splice(0, pre.length, ...pre.filter(mine));
+    const all = $('whoAll');
+    const hidden = before - active.length - pre.length;
+    if (all) all.textContent = `✕ ${hidden ? t('whoHidden', { n: hidden }) : t('whoAll')}`;
+  }
   renderStrip(active);
 
   board.innerHTML = '';

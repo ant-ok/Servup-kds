@@ -654,7 +654,7 @@ views.employees = async () => {
     el.onclick = run(async () => {
       const emp = list.find((x) => String(x.id) === el.dataset.pin);
       const r = await askForm({ title: `PIN для ${emp?.name ?? ''}`, lead: 'Сотрудник вводит его на экране, чтобы отмечать позиции от своего имени.',
-        fields: [{ key: 'pin', label: 'PIN', type: 'text', attrs: 'inputmode="numeric" pattern="[0-9]*" maxlength="8"', placeholder: '4–8 цифр', hint: 'Оставьте пустым, чтобы убрать PIN.' }] });
+        fields: [{ key: 'pin', label: 'PIN', type: 'text', attrs: 'inputmode="numeric" pattern="[0-9]{4}" maxlength="4"', placeholder: '4 цифры', hint: 'Оставьте пустым, чтобы убрать PIN.' }] });
       if (r === null) return;
       await api(`/employees/${el.dataset.pin}`, { method: 'PATCH', body: { pin: r.pin } });
       toast('PIN сохранён');
