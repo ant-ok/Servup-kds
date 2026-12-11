@@ -102,6 +102,18 @@ test('manage sign-in: Poster appends the code to the path; the venue lands in th
   assert.equal(st.data.setupDone, false, 'a fresh venue is sent through the setup wizard');
 });
 
+test('manage sign-in: the code glued to «/manage» without a slash is accepted too (Poster did that and kept spinning)', async () => {
+  fakes.set('tok-manage', new FakePoster());
+  const c = client();
+  const saved = config.poster.appId; config.poster.appId = '77';
+  const r = await c('/auth/poster/manage1d40120b75398e5d3faead1ed4586821');
+  const other = await c('/auth/poster/managers');
+  config.poster.appId = saved;
+  assert.equal(r.status, 302);
+  assert.equal(r.location, '/admin/?in=poster');
+  assert.equal(other.status, 404, 'a short tail is not a code');
+});
+
 test('webhooks are routed to the right venue by Poster account', async () => {
   const p = client();
   assert.equal((await p('/api/platform/login', { method: 'POST', body: { password: 'platform' } })).status, 200);
