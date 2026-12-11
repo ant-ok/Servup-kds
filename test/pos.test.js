@@ -316,9 +316,9 @@ test('build bakes the KDS address in; upload is signed like Poster expects', asy
 });
 
 // A fake Poster terminal: records icons and popups, fires events on demand.
-const harness = (bundle, { order, tablet = 1, pollMs = null, lang = 'ru' } = {}) => `<!doctype html><html><head></head><body>
+const harness = (bundle, { order, tablet = 1, pollMs = null, presenceMs = null, lang = 'ru' } = {}) => `<!doctype html><html><head></head><body>
 <div id="app-container"></div>
-<script>${pollMs ? `window.__kdsPollMs = ${pollMs};` : ''}
+<script>${pollMs ? `window.__kdsPollMs = ${pollMs};` : ''}${presenceMs ? `window.__kdsPresenceMs = ${presenceMs};` : ''}
   window.__calls = { icons: null, popups: [], closed: 0 };
   const handlers = {};
   window.Poster = {
@@ -330,7 +330,7 @@ const harness = (bundle, { order, tablet = 1, pollMs = null, lang = 'ru' } = {})
       showNotification: (o) => { (window.__calls.notes = window.__calls.notes || []).push(o); },
     },
     orders: { getActive: async () => ({ order: ${JSON.stringify(order ?? null)} }) },
-    users: { getActiveUser: async () => ({ id: 4, name: 'Даниель' }) },
+    users: { getActiveUser: async () => window.__activeUser === undefined ? { id: 4, name: 'Даниель' } : window.__activeUser },
     on: (ev, fn) => { (handlers[ev] = handlers[ev] || []).push(fn); },
   };
   window.__fire = (ev, data) => (handlers[ev] || []).forEach((f) => f(data));
@@ -628,6 +628,64 @@ test('Poster sign-in = on the KDS shift: the register says who is in, every scre
   assert.equal((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff[0].position, 'Bar');
   // a screen is not a register
   assert.equal((await scr('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1 } })).data.on, false);
+  assert.deepEqual((await scr('/api/pos/shift-close', { method: 'POST', body: {} })).data, { closed: [] }, 'nor can a screen close a cash shift');
+  // Пётр is in at a second register; the cash shift of the first one is closed:
+  // Анна leaves every screen, Пётр stays
+  const reg2 = await pairedRegister(v);
+  const petr = (await reg2('/api/pos/presence', { method: 'POST', body: { poster_user_id: 2, name: 'Пётр' } })).data.employee;
+  const both = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff;
+  assert.equal(both.length, 2);
+  const closed = (await reg('/api/pos/shift-close', { method: 'POST', body: {} })).data;
+  assert.deepEqual(closed, { closed: [p.employee.id] });
+  assert.deepEqual((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id, petr.id] } })).data, { staff: [{ id: petr.id, name: petr.name }], gone: [p.employee.id] });
+  const annaTok = both.find((x) => x.id === p.employee.id).token;
+  assert.equal((await scr('/api/kds/action', { method: 'POST', body: { op_id: 'ps3', token: annaTok, action: 'take', unit_ids: [u.id] } })).status, 401, 'her screen sign-in is closed');
+  const log = (await s.db.query(`SELECT details FROM audit_log WHERE account_id = $1 AND action = 'poster_shift_closed'`, [v.acc.id])).rows;
+  assert.deepEqual(log.map((r) => r.details.employees), [[p.employee.id]]);
+  // closing it twice is harmless
+  assert.deepEqual((await reg('/api/pos/shift-close', { method: 'POST', body: {} })).data, { closed: [] });
+});
+
+test('register app: a PIN sign-in at the register is sent at once (never the PIN); a closed cash shift takes them off and the repeat does not bring them back', { skip: !chromium }, async () => {
+  const br = await chromium.launch();
+  try {
+    const v = await s.venue({ preset: 'bar' });
+    await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true } });
+    const d = await posDevice(v);
+    const token = (await pair(d.pair_code, { tablet: 1 })).data.token;
+    const page = await br.newPage();
+    const sent = [];
+    page.on('request', (r) => { if (r.url().includes('/api/pos/')) sent.push({ path: new URL(r.url()).pathname, body: r.postData() ?? '' }); });
+    // a long repeat: whatever arrives quickly came from the event itself
+    await page.route(`${s.base}/pos-harness`, (route) => route.fulfill({ contentType: 'text/html', body: harness(buildBundle(s.base), { presenceMs: 600000 }) }));
+    await page.goto(`${s.base}/pos-harness`);
+    await page.evaluate((tok) => { localStorage.setItem('kds_pos:testbar', JSON.stringify({ url: location.origin, token: tok })); }, token);
+    await page.evaluate(() => { window.__activeUser = null; });
+    await page.reload();
+    await page.evaluate(() => { window.__activeUser = null; });
+    const onShift = async () => (await s.db.query(`SELECT e.poster_user_id FROM kds_sessions k JOIN employees e ON e.id = k.employee_id WHERE e.account_id = $1 AND k.source = 'poster' AND k.expires_at > now() ORDER BY 1`, [v.acc.id])).rows.map((r) => Number(r.poster_user_id));
+    // Мари enters her PIN at the register
+    await page.evaluate(() => { window.__activeUser = { id: 7, name: 'Мари', posPass: '9876' }; window.__fire('userLogin', { user: window.__activeUser }); });
+    await pollUntil(async () => (await onShift()).includes(7), { timeout: 3000 });
+    assert.ok(sent.every((x) => !x.body.includes('9876')), 'the PIN never leaves the register');
+    // she signs out of the register: still on shift (the app does not even listen to that)
+    await page.evaluate(() => { window.__fire('userLogout', { user: { id: 7 } }); window.__activeUser = null; });
+    assert.deepEqual(await onShift(), [7]);
+    // the cash shift is closed while she is still signed in
+    await page.evaluate(() => { window.__activeUser = { id: 7, name: 'Мари' }; window.__fire('shiftClose', { shift: { id: 1 } }); });
+    await pollUntil(async () => (await onShift()).length === 0, { timeout: 3000 });
+    // a reload sends the presence after 1.5 s: suppressed, the shift is closed
+    await page.reload();
+    await new Promise((r) => setTimeout(r, 2500));
+    assert.deepEqual(await onShift(), [], 'not brought back by the repeat');
+    await page.evaluate(() => window.__fire('userLogin', { user: { id: 7, name: 'Мари' } }));
+    await new Promise((r) => setTimeout(r, 800));
+    assert.deepEqual(await onShift(), [], 'nor by a sign-in after the close');
+    // the next cash shift opens: she is back at once
+    await page.evaluate(() => { window.__activeUser = { id: 7, name: 'Мари' }; window.__fire('shiftOpen', { shift: { id: 2 } }); });
+    await pollUntil(async () => (await onShift()).includes(7), { timeout: 3000 });
+    await page.close();
+  } finally { await br.close(); }
 });
 
 test('register language: an Estonian register (et or ee) gets Estonian notices; with no language from Poster it follows the device, never Russian by default (Bunz, 10 Dec)', { skip: !chromium }, async () => {
