@@ -34,7 +34,10 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
   });
 
   loadPlatformSettings().catch((err) => console.error('[platform] settings:', err.message));
-  const app = createApp({ engines, notify, telegram, pingDevice, ...appOptions });
+  // "Who is on shift changed" (a Poster sign-in at a register, a closed cash shift):
+  // screens re-read their staff at once instead of at their next 15-second check.
+  const notifyStaff = (accountId) => io?.to(`acc:${accountId}`).emit('staff');
+  const app = createApp({ engines, notify, telegram, pingDevice, notifyStaff, ...appOptions });
   const server = http.createServer(app);
   // Slow or half-open clients must not pile up sockets.
   server.headersTimeout = 20000;

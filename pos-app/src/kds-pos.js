@@ -544,14 +544,32 @@
 
   // Who is signed in to Poster here: with the venue's «Poster sign-in = on shift» they
   // appear on the KDS screens at once, no PIN. Sent now and every 30 seconds.
+  // Only the id and the name go out: Poster's user object also carries the PIN.
+  function presenceOf(u) {
+    if (!conn.token || !kdsUrl() || !u || !u.id) return;
+    request('POST', '/api/pos/presence', { poster_user_id: u.id, name: u.name || '' }).catch(quiet('presence'));
+  }
+  // After the cash shift is closed the user may still be signed in: the repeat must not
+  // put them back. Until the next shift opens (or 10 hours at most, if that event is missed).
+  var CLOSED_FOR = 10 * 3600 * 1000;
+  function shiftIsClosed() { return !!conn.shiftClosedAt && Date.now() - conn.shiftClosedAt < CLOSED_FOR; }
   function sendPresence() {
-    if (!conn.token || !kdsUrl()) return;
-    activeUser().then(function (u) {
-      if (u) request('POST', '/api/pos/presence', { poster_user_id: u.id, name: u.name }).catch(quiet('presence'));
-    });
+    if (!conn.token || !kdsUrl() || shiftIsClosed()) return;
+    activeUser().then(presenceOf);
   }
   setTimeout(guard(sendPresence, 'presence'), 1500);
   setInterval(guard(sendPresence, 'presence'), window.__kdsPresenceMs || 30000);
+  // A PIN sign-in or a quick switch of the user: on the screens at once, not in up to 30 s.
+  P.on('userLogin', guard(function (data) { if (!shiftIsClosed()) presenceOf(data && data.user); }, 'userLogin'));
+  // Signing out of the register keeps the person on shift; the closed cash shift ends it.
+  P.on('shiftClose', guard(function () {
+    conn.shiftClosedAt = Date.now(); save(conn);
+    if (conn.token && kdsUrl()) request('POST', '/api/pos/shift-close', {}).catch(quiet('shiftClose'));
+  }, 'shiftClose'));
+  P.on('shiftOpen', guard(function () {
+    delete conn.shiftClosedAt; save(conn);
+    sendPresence();
+  }, 'shiftOpen'));
 
   // Every change to an open order on this register goes straight to the server:
   // the screens see a new line within a second, the polling is only a backstop.

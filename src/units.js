@@ -53,7 +53,7 @@ export async function posterPresence(device, { posterUserId, name }) {
         [hmac(newToken()), emp.id, device.id, tz, hour]);
       await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action: 'poster_shift' });
     }
-    return { on: true, employee: { id: emp.id, name: emp.name } };
+    return { on: true, employee: { id: emp.id, name: emp.name }, started: !kept.rowCount };
   });
 }
 
@@ -93,6 +93,27 @@ export async function endPosterShift(accountId, employeeId) {
   // the screens' sign-ins are closed, not deleted: today's position stays for the next sign-in
   await query(`UPDATE kds_sessions s SET expires_at = least(s.expires_at, now()) FROM employees e
     WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source = 'auto'`, [accountId, Number(employeeId)]);
+}
+
+// The cash shift of a register is closed in Poster: everyone who came on shift through
+// this register leaves the screens (unless they are still signed in at another register).
+// Signing out of the register, or switching the user, keeps them: only the closed cash
+// shift, ending it on a screen or the end of the business day take them off.
+export async function closeRegisterShift(device) {
+  if (device.kind !== 'pos') return { closed: [] };
+  return tx(async (c) => {
+    const gone = (await c.query(`DELETE FROM kds_sessions WHERE device_id = $1 AND source = 'poster' RETURNING employee_id`, [device.id])).rows.map((r) => r.employee_id);
+    const ids = [...new Set(gone)];
+    if (!ids.length) return { closed: [] };
+    const off = (await c.query(
+      `SELECT id FROM employees e WHERE e.id = ANY($1::int[]) AND NOT EXISTS (
+         SELECT 1 FROM kds_sessions p WHERE p.employee_id = e.id AND p.source = 'poster' AND p.expires_at > now())`, [ids])).rows.map((r) => r.id);
+    if (off.length) {
+      await c.query(`UPDATE kds_sessions SET expires_at = least(expires_at, now()) WHERE employee_id = ANY($1::int[]) AND source = 'auto'`, [off]);
+    }
+    await audit(c, { accountId: device.account_id, actor: 'pos', deviceId: device.id, action: 'poster_shift_closed', details: { employees: off } });
+    return { closed: off };
+  });
 }
 
 // Where a person works today, picked at the start of the shift (or changed later).
