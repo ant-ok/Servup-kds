@@ -14,7 +14,7 @@ import {
 import { recordError, listErrors, resolveError } from './errors.js';
 import { orderStatus, findCheck } from './pos.js';
 import { POS_KINDS, keyToStore } from './pos/index.js';
-import { posterPresence, shiftStaff, endPosterShift, setSessionPosition, applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
+import { posterPresence, closeRegisterShift, shiftStaff, endPosterShift, setSessionPosition, applyAction, serveTicket, startSession, endSession, dismissTicket, getBoard, getDoneList, getPickupBoard, aggregatorRules, ActionError, startPosSession, startDeviceSession, fireCourse, setRush, readyEvents, transferUnit } from './units.js';
 import { REPORTS, toCsv } from './reports.js';
 import { getSummary, getRecipe, suggestNorms } from './kitchen.js';
 import { createLinkCode } from './alerts.js';
@@ -40,7 +40,7 @@ const CLIENT_VERSION = (() => {
   return h.digest('hex').slice(0, 12);
 })();
 
-export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, exchangeManage = exchangeManageCode, telegram = null, pingDevice = async () => false }) {
+export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, exchangeManage = exchangeManageCode, telegram = null, pingDevice = async () => false, notifyStaff = () => {} }) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback, uniquelocal'); // behind Caddy: real client IPs for rate limits
@@ -416,7 +416,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   kds.post('/logout', async (req, res) => {
     await endSession(req.body?.token);
-    if (req.body?.poster_shift_of) await endPosterShift(req.device.account_id, req.body.poster_shift_of);
+    if (req.body?.poster_shift_of) { await endPosterShift(req.device.account_id, req.body.poster_shift_of); notifyStaff(req.device.account_id); }
     res.json({ ok: true });
   });
   // People on shift through their Poster sign-in (setting poster_shift).
@@ -661,7 +661,18 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
     res.json({ ok: true });
   });
   // The register says who is signed in to Poster here: with poster_shift on, they are on the KDS shift.
-  pos.post('/presence', async (req, res) => res.json(await posterPresence(req.device, { posterUserId: req.body?.poster_user_id, name: req.body?.name })));
+  // Who signed in at the register: screens are told at once to pick a new person up.
+  pos.post('/presence', async (req, res) => {
+    const r = await posterPresence(req.device, { posterUserId: req.body?.poster_user_id, name: req.body?.name });
+    if (r.started) notifyStaff(req.device.account_id);
+    res.json({ on: r.on, ...(r.employee ? { employee: r.employee } : {}) });
+  });
+  // The cash shift was closed at this register: its people leave the screens.
+  pos.post('/shift-close', async (req, res) => {
+    const r = await closeRegisterShift(req.device);
+    if (r.closed.length) notifyStaff(req.device.account_id);
+    res.json(r);
+  });
   pos.get('/screens', async (req, res) => res.json({ screens: await screensOf(req.device) }));
   pos.put('/screens/:id/workshops', async (req, res) => {
     if (!Array.isArray(req.body?.workshop_ids)) throw new ActionError('workshop_ids: список цехов', 400);

@@ -321,7 +321,13 @@ function renderStaff() {
 let pinResolve;
 // «Poster sign-in = on shift»: whoever signed in to Poster at a register appears here
 // with a sign-in of this screen, and leaves when their Poster shift is over.
-async function syncShiftStaff() {
+// One at a time: a push and the 15-second check must not both sign the same person in.
+let shiftSyncing = null;
+function syncShiftStaff() {
+  if (!shiftSyncing) shiftSyncing = syncShiftStaffNow().finally(() => { shiftSyncing = null; });
+  return shiftSyncing;
+}
+async function syncShiftStaffNow() {
   if (CLASSIC() || !state.settings.posterShift) return;
   const auto = state.staff.filter((x) => x.auto);
   let r;
@@ -1633,6 +1639,7 @@ async function start() {
   socket.on('connect', () => { state.online = true; loadBoard(); flush(); });
   socket.on('disconnect', () => { state.online = false; renderStatus(); });
   socket.on('board', loadBoard);
+  socket.on('staff', () => { if (state.started) syncShiftStaff(); });
   socket.on('health', (h) => { state.health = h; renderStatus(); });
   // The register checks the link: answer, and let the person at the screen see it too.
   socket.on('ping', (m) => { socket.emit('pong', { id: m?.id }); toast(t('pingMsg'), 'info'); play('new', { force: true }); });

@@ -895,6 +895,27 @@ test('a tap on a name shows only that person\'s orders; the position is not chan
   await page.close();
 });
 
+test('Poster sign-in reaches an open screen at once, and the closed cash shift takes the person off at once', async () => {
+  const v = await setupVenue();
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true } });
+  const pos = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Касса', kind: 'pos' } })).data;
+  const reg = s.client({ headers: { 'x-device-token': (await s.client()('/api/pair', { method: 'POST', body: { code: pos.pair_code } })).data.token } });
+  v.fake.add(v.fake.open({ table: '5' }), 10, 1);
+  await v.engine.pollOpen();
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('.ticket');
+  await new Promise((r) => setTimeout(r, 300));
+  const t0 = Date.now();
+  await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 2, name: 'Олег' } });
+  await page.waitForSelector('#staff .chip', { timeout: 5000 });
+  assert.ok(Date.now() - t0 < 5000, 'pushed, not the 15-second check');
+  // signing out of the register changes nothing; closing the cash shift does
+  await reg('/api/pos/shift-close', { method: 'POST', body: {} });
+  await page.waitForFunction(() => !document.querySelector('#staff .chip'), null, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('screen theme: dark by default, light or the device setting from the settings sheet, kept after a reload', async () => {
   const v = await setupVenue();
   for (const [table, n] of [['3', 1], ['8', 2], ['15', 1]]) { const id = v.fake.open({ table, waiter: 1 }); v.fake.add(id, 10, n); }
