@@ -89,9 +89,9 @@ case "$TASK" in
   pins) docker compose exec -T app node src/cli/venue.mjs pins ;;
   access)
     pat="${ARGS[1]:-/auth/poster}"; [[ "$pat" =~ ^[A-Za-z0-9/_.-]{1,80}$ ]] || { echo "access: путь из букв, цифр и / _ . -"; exit 2; }
-    # Codes and tokens never leave the server: query strings and the code in /manage/<code> are cut, IPs masked.
+    # Codes and tokens never leave the server: query strings and the code in /manage/<code> or /manage<code> are cut, IPs masked.
     { zcat -f /var/log/nginx/access.log.2.gz 2>/dev/null; cat /var/log/nginx/access.log.1 /var/log/nginx/access.log 2>/dev/null; } \
-      | grep -F -- "$pat" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.[0-9]+/\1.x/; s/\?[^ "]*/?…/g; s#/manage/[^ "?]+#/manage/<code>#g' | tail -100
+      | grep -F -- "$pat" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.[0-9]+/\1.x/; s/\?[^ "]*/?…/g; s#/manage/?[^ "?]+#/manage<code>#g' | tail -100
     ;;
   restart) docker compose restart app && sleep 5 && docker compose ps app ;;
   nginx-site)
