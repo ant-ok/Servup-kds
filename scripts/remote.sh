@@ -18,6 +18,8 @@
 #   venue <account> [json]  show a venue's settings; with JSON {settings, stations} apply them
 #                     through the admin panel's own checks (src/cli/venue.mjs)
 #   pos-upload        put the register app into Poster (as the platform page button does)
+#   pins              who has a PIN that is not four digits (names only)
+#   access [path]     web server requests for a path (default /auth/poster), last 100; no query strings, IPs masked
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 read -r -a ARGS <<< "${SSH_ORIGINAL_COMMAND:-${*:-status}}"
@@ -84,6 +86,13 @@ case "$TASK" in
     else printf '%s' "$json" | docker compose exec -T app node src/cli/venue.mjs config "$acc"; fi
     ;;
   pos-upload) docker compose exec -T app node src/cli/venue.mjs pos-upload ;;
+  pins) docker compose exec -T app node src/cli/venue.mjs pins ;;
+  access)
+    pat="${ARGS[1]:-/auth/poster}"; [[ "$pat" =~ ^[A-Za-z0-9/_.-]{1,80}$ ]] || { echo "access: путь из букв, цифр и / _ . -"; exit 2; }
+    # Codes and tokens never leave the server: query strings and the code in /manage/<code> are cut, IPs masked.
+    { zcat -f /var/log/nginx/access.log.2.gz 2>/dev/null; cat /var/log/nginx/access.log.1 /var/log/nginx/access.log 2>/dev/null; } \
+      | grep -F -- "$pat" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+)\.[0-9]+/\1.x/; s/\?[^ "]*/?…/g; s#/manage/[^ "?]+#/manage/<code>#g' | tail -100
+    ;;
   restart) docker compose restart app && sleep 5 && docker compose ps app ;;
   nginx-site)
     host="${ARGS[1]:-}"; [[ "$host" =~ ^[a-z0-9.-]+$ ]] || { echo "nginx-site: укажите домен"; exit 2; }

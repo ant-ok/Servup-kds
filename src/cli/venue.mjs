@@ -4,9 +4,10 @@
 //   node src/cli/venue.mjs config <poster_account>   JSON on stdin: { "settings": {...}, "stations": { "<name or id>": { "display": {...} } } }
 //   node src/cli/venue.mjs show <poster_account>      current settings and stations
 //   node src/cli/venue.mjs pos-upload                 put the register app into Poster
+//   node src/cli/venue.mjs pins                       who has a PIN that is not four digits (names only, never a PIN)
 import { config } from '../config.js';
 import { pool, query, audit } from '../db.js';
-import { adminSession, signSession, platformSalt } from '../auth.js';
+import { adminSession, signSession, platformSalt, pinLookup } from '../auth.js';
 
 const base = `http://127.0.0.1:${config.port}`;
 const readStdin = async () => { let s = ''; for await (const ch of process.stdin) s += ch; return s; };
@@ -33,7 +34,21 @@ async function main() {
     console.log(await call(cookie, 'POST', '/api/platform/pos-app/upload', {}));
     return;
   }
-  if (!['config', 'show'].includes(task) || !arg) throw new Error('usage: config|show <poster_account> | pos-upload');
+  if (task === 'pins') {
+    // PINs are stored as keyed hashes; a four-digit one is found among the 10 000 candidates.
+    const { rows } = await query(`SELECT a.poster_account, e.account_id, e.name, e.pin_lookup FROM employees e JOIN accounts a ON a.id = e.account_id
+      WHERE e.active AND e.pin_lookup IS NOT NULL ORDER BY a.poster_account, e.name`);
+    const four = new Map();
+    const fourOf = (acc) => {
+      if (!four.has(acc)) { const set = new Set(); for (let i = 0; i < 10000; i++) set.add(pinLookup(acc, String(i).padStart(4, '0'))); four.set(acc, set); }
+      return four.get(acc);
+    };
+    const longer = rows.filter((r) => !fourOf(r.account_id).has(r.pin_lookup));
+    console.log(`PIN у ${rows.length} сотрудников, не из 4 цифр: ${longer.length}`);
+    for (const r of longer) console.log(`  ${r.poster_account}: ${r.name}`);
+    return;
+  }
+  if (!['config', 'show'].includes(task) || !arg) throw new Error('usage: config|show <poster_account> | pos-upload | pins');
   const v = await venue(arg);
   if (task === 'config') {
     const input = JSON.parse(await readStdin());

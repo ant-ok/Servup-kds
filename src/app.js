@@ -237,8 +237,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // (".../manage/<code>"); the query form is accepted as well.
   app.get(['/auth/poster/manage', '/auth/poster/manage/:code'], async (req, res) => {
     const code = req.params.code || req.query.code;
-    if (!config.poster.appId || !code) return res.status(400).type('text').send('Нет кода от Poster');
-    if (!manageAllowed(req.ip)) return res.status(429).type('text').send('Слишком много попыток входа. Подождите 15 минут.');
+    // Every refused attempt is logged too: "the admin does not open in Poster" must be visible here.
+    if (!config.poster.appId || !code) {
+      console.warn(`[manage] refused: ${!config.poster.appId ? 'no POSTER_APP_ID' : `no code (query keys: ${Object.keys(req.query).join(',') || 'none'})`}`);
+      return res.status(400).type('text').send('Нет кода от Poster');
+    }
+    if (!manageAllowed(req.ip)) { console.warn('[manage] refused: too many attempts from one address'); return res.status(429).type('text').send('Слишком много попыток входа. Подождите 15 минут.'); }
     manageHit(req.ip);
     const t0 = Date.now();
     let data;
@@ -1100,7 +1104,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
         if (b.pin === null || b.pin === '') {
           await c.query('UPDATE employees SET pin_lookup = NULL WHERE id = $1', [id]);
         } else {
-          if (!/^\d{4,8}$/.test(String(b.pin))) throw new ActionError('PIN — от 4 до 8 цифр', 400);
+          if (!/^\d{4}$/.test(String(b.pin))) throw new ActionError('PIN — ровно 4 цифры', 400);
           const lookup = pinLookup(a, b.pin);
           const taken = (await c.query('SELECT id FROM employees WHERE account_id = $1 AND pin_lookup = $2 AND id <> $3', [a, lookup, id])).rows[0];
           if (taken) throw new ActionError('Такой PIN уже у другого сотрудника', 409);
