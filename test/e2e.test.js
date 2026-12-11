@@ -50,7 +50,8 @@ async function openScreen(v, stationName, viewport = { width: 1280, height: 800 
 
 async function pin(page, code) {
   for (const d of code) await page.click(`#pinGrid button:text-is("${d}")`);
-  await page.click('#pinGrid button:text-is("OK")');
+  // four digits sign in by themselves; OK is only for a shorter entry
+  if (code.length < 4) await page.click('#pinGrid button:text-is("OK")');
 }
 
 test('a new order appears on the open screen by itself, with table and waiter', async () => {
@@ -855,6 +856,45 @@ test('Poster sign-in = on shift: the person signed in at the register is on the 
   await page.close();
 });
 
+test('a tap on a name shows only that person\'s orders; the position is not changed during the shift', async () => {
+  const v = await setupVenue();
+  await v.admin('/api/admin/settings', { method: 'PUT', body: { shift_positions: 'Бар 1, Бар 2' } });
+  const page = await openScreen(v, 'Бар');
+  await page.click('#addStaff'); await pin(page, '1111');                // Иван
+  await page.click('#pickGrid button:has-text("Бар 1")');
+  await page.click('#addStaff'); await pin(page, '2222');                // Пётр
+  await page.click('#pickGrid button:has-text("Бар 2")');
+  for (const table of ['1', '2', '3']) { const id = v.fake.open({ table }); v.fake.add(id, 10, 1); }
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 3);
+  for (const [table, who] of [['Стол 1', 'Иван'], ['Стол 2', 'Пётр']]) {
+    await page.locator('.ticket', { hasText: table }).locator('.unit').click();
+    await page.click(`#pickGrid button:has-text("${who}")`);
+  }
+  await pollUntil(async () => (await s.db.query(`SELECT count(*)::int AS n FROM units WHERE account_id = $1 AND taken_by IS NOT NULL`, [v.acc.id])).rows[0].n === 2);
+  // Иван's chip: his order only, no question about the position
+  await page.click('#staff .chip:has-text("Иван")');
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 1);
+  assert.match(await page.textContent('.ticket'), /Стол 1/);
+  assert.equal(await page.locator('#picker').evaluate((e) => e.classList.contains('hidden')), true, 'no position picker');
+  assert.equal(await page.locator('#staff .chip.on').count(), 1);
+  assert.match(await page.textContent('#whoAll'), /Все заказы \(\+2\)/);
+  assert.match(await page.textContent('#staff .chip:has-text("Иван")'), /Бар 1/, 'the position stays');
+  // Пётр's chip switches to his; «all orders» brings everyone back
+  await page.click('#staff .chip:has-text("Пётр")');
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 1 && document.querySelector('.ticket').textContent.includes('Стол 2'));
+  await page.click('#whoAll');
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 3);
+  assert.equal(await page.locator('#whoAll').count(), 0);
+  // a second tap on the same name clears the filter too
+  await page.click('#staff .chip:has-text("Иван")');
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 1);
+  await page.click('#staff .chip:has-text("Иван")');
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 3);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('screen theme: dark by default, light or the device setting from the settings sheet, kept after a reload', async () => {
   const v = await setupVenue();
   for (const [table, n] of [['3', 1], ['8', 2], ['15', 1]]) { const id = v.fake.open({ table, waiter: 1 }); v.fake.add(id, 10, n); }
@@ -883,6 +923,28 @@ test('screen theme: dark by default, light or the device setting from the settin
   assert.equal(await theme(), 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('PIN pad: the fourth digit signs in by itself, a fifth is not taken', async () => {
+  const v = await setupVenue();
+  const id = v.fake.open({ table: '4' }); v.fake.add(id, 10, 1); await v.engine.pollOpen();
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('.ticket .unit');
+  await page.click('#addStaff');
+  await page.waitForSelector('#pinpad:not(.hidden)');
+  for (const d of '111') await page.click(`#pinGrid button:text-is("${d}")`);
+  assert.equal(await page.locator('#pinDots span').count(), 3);
+  await page.click('#pinGrid button:text-is("1")');
+  await page.waitForFunction(() => document.querySelector('#pinpad').classList.contains('hidden'));
+  assert.equal((await page.textContent('#staff .chip')).trim(), 'Иван');
+  // a wrong four-digit PIN is refused at once and the pad stays at four digits at most
+  await page.click('#addStaff');
+  await page.waitForSelector('#pinpad:not(.hidden)');
+  for (const d of '98765') await page.click(`#pinGrid button:text-is("${d}")`).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('#pinError').textContent.length > 0);
+  assert.ok(await page.locator('#pinDots span').count() <= 4);
   assert.deepEqual(page.errors, []);
   await page.close();
 });
