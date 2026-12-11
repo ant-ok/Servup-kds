@@ -233,10 +233,12 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
 
   // Opened from inside the Poster admin panel (Poster Platform application):
   // Poster passes a `code`, the exchange returns the token and account number.
-  // Poster appends the code to the address given in the developer account
-  // (".../manage/<code>"); the query form is accepted as well.
-  app.get(['/auth/poster/manage', '/auth/poster/manage/:code'], async (req, res) => {
-    const code = req.params.code || req.query.code;
+  // Poster appends the code to the address given in the developer account: with the
+  // address ".../manage/" that is ".../manage/<code>", with ".../manage" it is glued on
+  // (".../manage<code>"), which used to answer 404 and left Poster spinning. All forms,
+  // and the query form, are accepted.
+  app.get(['/auth/poster/manage', '/auth/poster/manage/:code', /^\/auth\/poster\/manage([0-9A-Za-z_-]{8,})\/?$/], async (req, res) => {
+    const code = req.params.code || req.params[0] || req.query.code;
     // Every refused attempt is logged too: "the admin does not open in Poster" must be visible here.
     if (!config.poster.appId || !code) {
       console.warn(`[manage] refused: ${!config.poster.appId ? 'no POSTER_APP_ID' : `no code (query keys: ${Object.keys(req.query).join(',') || 'none'})`}`);
