@@ -329,18 +329,24 @@ function syncShiftStaff() {
 }
 async function syncShiftStaffNow() {
   if (CLASSIC() || !state.settings.posterShift) return;
-  const auto = state.staff.filter((x) => x.auto);
   let r;
-  try { r = await api('/shift-staff', { have: auto.map((x) => x.id) }); } catch { return; }
+  // everyone the screen has, PIN sign-ins too: the server then hands out no second sign-in
+  // for them, and a new one only where this screen's own has run out
+  try { r = await api('/shift-staff', { have: state.staff.map((x) => x.id) }); } catch { return; }
   let changed = false;
   for (const p of r.staff ?? []) {
-    if (!p.token || state.staff.some((x) => x.id === p.id)) continue;
+    if (!p.token) continue;
+    const had = state.staff.find((x) => x.id === p.id);
+    if (had) { had.token = p.token; changed = true; continue; }
     state.staff.push({ id: p.id, name: p.name, token: p.token, auto: true, position: p.position ?? null, askedPos: !!p.position });
     if (!state.current) state.current = p.id;
     changed = true;
   }
   for (const id of r.gone ?? []) {
-    if (state.staff.some((x) => x.id === id && x.auto)) { state.staff = state.staff.filter((x) => !(x.id === id && x.auto)); changed = true; }
+    if (state.staff.some((x) => x.id === id && x.auto)) {
+      state.staff = state.staff.filter((x) => !(x.id === id && x.auto)); changed = true;
+      if (state.filterWho === id) { state.filterWho = null; render(); }
+    }
   }
   if (changed) { if (!state.staff.some((x) => x.id === state.current)) state.current = state.staff[0]?.id ?? null; saveStaff(); renderStaff(); }
   askPendingPositions();
@@ -1065,7 +1071,11 @@ let doneDay = 0;
 let doneWho = null;
 async function refreshDone() {
   if (!doneSheetOpen()) return;
-  try { doneCache = (await api(`/done?day=${doneDay}`)).tickets; } catch (e) { toast(e.message); return; }
+  const day = doneDay;
+  let list;
+  try { list = (await api(`/done?day=${day}`)).tickets; } catch (e) { toast(e.message); return; }
+  if (day !== doneDay) return; // another day was chosen meanwhile
+  doneCache = list;
   renderDone();
 }
 function renderDoneTools() {
@@ -1250,7 +1260,11 @@ function render() {
   cards.style.gridTemplateColumns = d.columns && d.columns !== 'auto' ? `repeat(${Number(d.columns)}, minmax(0, 1fr))` : '';
   // A taken portion, by the station's choice: stays (inline), sinks grey (bottom),
   // leaves the card (hide) or moves to the taker's column (lane).
-  const takenView = expo ? 'inline' : (d.taken_view ?? 'inline');
+  // 'hide' left a taken portion nowhere to be marked: it goes to the taker's column now.
+  // On a phone the columns do not fit: taken portions stay on the card there.
+  let takenView = expo ? 'inline' : (d.taken_view ?? 'inline');
+  if (takenView === 'hide') takenView = 'lane';
+  if (takenView === 'lane' && window.matchMedia?.('(max-width: 600px)').matches) takenView = 'inline';
   const takenAway = takenView === 'hide' || takenView === 'lane';
   renderLanes(takenView === 'lane' ? active : null);
   for (const tk of active) {

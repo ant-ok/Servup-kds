@@ -832,6 +832,7 @@ test('regression (LIT, NUBA, 8 Dec): a classic screen whose sign-in ran out sign
 test('Poster sign-in = on shift: the person signed in at the register is on the screen without a PIN and marks as themselves', async () => {
   const v = await setupVenue();
   await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true, shift_positions: 'Бар 1, Бар 2' } });
+  { const o = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 2); await v.admin(`/api/admin/employees/${o.id}`, { method: 'PATCH', body: { kds_access: true } }); } // works on the screens
   const pos = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Касса', kind: 'pos' } })).data;
   const reg = (await s.client()('/api/pair', { method: 'POST', body: { code: pos.pair_code } })).data.token;
   await s.client({ headers: { 'x-device-token': reg } })('/api/pos/presence', { method: 'POST', body: { poster_user_id: 2, name: 'Олег' } });
@@ -898,6 +899,7 @@ test('a tap on a name shows only that person\'s orders; the position is not chan
 test('Poster sign-in reaches an open screen at once, and the closed cash shift takes the person off at once', async () => {
   const v = await setupVenue();
   await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true } });
+  { const o = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 2); await v.admin(`/api/admin/employees/${o.id}`, { method: 'PATCH', body: { kds_access: true } }); } // works on the screens
   const pos = (await v.admin('/api/admin/devices', { method: 'POST', body: { name: 'Касса', kind: 'pos' } })).data;
   const reg = s.client({ headers: { 'x-device-token': (await s.client()('/api/pair', { method: 'POST', body: { code: pos.pair_code } })).data.token } });
   v.fake.add(v.fake.open({ table: '5' }), 10, 1);
@@ -914,6 +916,31 @@ test('Poster sign-in reaches an open screen at once, and the closed cash shift t
   await page.waitForFunction(() => !document.querySelector('#staff .chip'), null, { timeout: 5000 });
   assert.deepEqual(page.errors, []);
   await page.close();
+});
+
+test('a taken portion can always be marked: the old «hide» setting uses the takers\' columns, a phone keeps it on the card', async () => {
+  const v = await setupVenue();
+  const bar = v.stations.find((x) => x.name === 'Бар');
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { taken_view: 'hide' } } });
+  const id = v.fake.open({ table: '4' }); v.fake.add(id, 10, 1); v.fake.add(id, 11, 1);
+  await v.engine.pollOpen();
+  const page = await openScreen(v, 'Бар');
+  await page.click('#addStaff'); await pin(page, '1111');
+  await page.locator('.ticket .unit', { hasText: 'Мохито' }).click();
+  await page.waitForSelector('#lanes .lane:has-text("Иван") .lane-row');
+  await page.click('#lanes .lane-row');
+  await pollUntil(async () => (await s.db.query(`SELECT status FROM units WHERE account_id = $1 AND name = 'Мохито'`, [v.acc.id])).rows[0].status === 'ready');
+  // a phone: the columns do not fit, the taken portion stays on the card with the taker's name
+  await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { taken_view: 'lane' } } });
+  const phone = await openScreen(v, 'Бар', { width: 390, height: 800 });
+  await phone.click('#addStaff'); await pin(phone, '1111');
+  await phone.locator('.ticket .unit', { hasText: 'Негрони' }).click();
+  await pollUntil(async () => (await s.db.query(`SELECT status FROM units WHERE account_id = $1 AND name = 'Негрони'`, [v.acc.id])).rows[0].status === 'taken');
+  await phone.waitForSelector('.ticket .unit:has-text("Негрони")');
+  await phone.locator('.ticket .unit', { hasText: 'Негрони' }).click();
+  await pollUntil(async () => (await s.db.query(`SELECT status FROM units WHERE account_id = $1 AND name = 'Негрони'`, [v.acc.id])).rows[0].status === 'ready');
+  assert.deepEqual([...page.errors, ...phone.errors], []);
+  await page.close(); await phone.close();
 });
 
 test('screen theme: dark by default, light or the device setting from the settings sheet, kept after a reload', async () => {

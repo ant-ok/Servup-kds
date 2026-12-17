@@ -545,14 +545,18 @@
   // Who is signed in to Poster here: with the venue's «Poster sign-in = on shift» they
   // appear on the KDS screens at once, no PIN. Sent now and every 30 seconds.
   // Only the id and the name go out: Poster's user object also carries the PIN.
-  function presenceOf(u) {
-    if (!conn.token || !kdsUrl() || !u || !u.id) return;
-    request('POST', '/api/pos/presence', { poster_user_id: u.id, name: u.name || '' }).catch(quiet('presence'));
+  // fresh: a real sign-in (PIN, a user switch, a new cash shift), not the 30-second repeat:
+  // only that brings back someone whose shift was ended today on a screen.
+  function presenceOf(u, fresh) {
+    if (!conn.token || !kdsUrl() || !u || !u.id || shiftIsClosed()) return;
+    var body = { poster_user_id: u.id, name: u.name || '' };
+    if (fresh) body.fresh = true;
+    request('POST', '/api/pos/presence', body).catch(quiet('presence'));
   }
   // After the cash shift is closed the user may still be signed in: the repeat must not
   // put them back. Until the next shift opens (or 10 hours at most, if that event is missed).
   var CLOSED_FOR = 10 * 3600 * 1000;
-  function shiftIsClosed() { return !!conn.shiftClosedAt && Date.now() - conn.shiftClosedAt < CLOSED_FOR; }
+  function shiftIsClosed() { return !!conn.shiftClosedAt && Date.now() - conn.shiftClosedAt < (CLOSED_FOR || 36000000); }
   function sendPresence() {
     if (!conn.token || !kdsUrl() || shiftIsClosed()) return;
     activeUser().then(presenceOf);
@@ -560,7 +564,7 @@
   setTimeout(guard(sendPresence, 'presence'), 1500);
   setInterval(guard(sendPresence, 'presence'), window.__kdsPresenceMs || 30000);
   // A PIN sign-in or a quick switch of the user: on the screens at once, not in up to 30 s.
-  P.on('userLogin', guard(function (data) { if (!shiftIsClosed()) presenceOf(data && data.user); }, 'userLogin'));
+  P.on('userLogin', guard(function (data) { presenceOf(data && data.user, true); }, 'userLogin'));
   // Signing out of the register keeps the person on shift; the closed cash shift ends it.
   P.on('shiftClose', guard(function () {
     conn.shiftClosedAt = Date.now(); save(conn);
@@ -568,7 +572,7 @@
   }, 'shiftClose'));
   P.on('shiftOpen', guard(function () {
     delete conn.shiftClosedAt; save(conn);
-    sendPresence();
+    if (conn.token && kdsUrl()) activeUser().then(function (u) { presenceOf(u, true); });
   }, 'shiftOpen'));
 
   // Every change to an open order on this register goes straight to the server:
