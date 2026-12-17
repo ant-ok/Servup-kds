@@ -76,7 +76,8 @@ export function createRuntime({ engines, telegram = null, appOptions = {} }) {
   }, 30000);
   const housekeeping = setInterval(() => {
     query(`DELETE FROM applied_ops WHERE created_at < now() - interval '2 days'`).catch(() => {});
-    query(`DELETE FROM kds_sessions WHERE expires_at < now()`).catch(() => {});
+    // a day of grace: a shift ended by hand today must stay ended (see posterPresence)
+    query(`DELETE FROM kds_sessions WHERE expires_at < now() - interval '1 day'`).catch(() => {});
     query(`DELETE FROM webhook_log WHERE received_at < now() - interval '14 days'`).catch(() => {});
     query(`DELETE FROM sync_log WHERE at < now() - interval '14 days'`).catch(() => {});
     expireStopItems().catch(() => {});

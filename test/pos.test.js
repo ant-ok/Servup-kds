@@ -597,6 +597,10 @@ test('Poster sign-in = on the KDS shift: the register says who is in, every scre
   await v.admin('/api/admin/settings', { method: 'PUT', body: { poster_shift: true } });
   await v.admin(`/api/admin/stations/${bar.id}`, { method: 'PATCH', body: { display: { own_first: true } } });
   assert.equal((await scr('/api/kds/me')).data.settings.posterShift, true);
+  // only people marked «works on KDS» (the setup wizard or the staff page) come on shift this way
+  assert.deepEqual((await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data, { on: false }, 'a waiter synced from Poster has no KDS access yet');
+  const anna = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 1);
+  await v.admin(`/api/admin/employees/${anna.id}`, { method: 'PATCH', body: { kds_access: true } });
   // Анна signs in to Poster at the register
   const p = (await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data;
   assert.equal(p.on, true);
@@ -623,15 +627,32 @@ test('Poster sign-in = on the KDS shift: the register says who is in, every scre
   await scr('/api/kds/logout', { method: 'POST', body: { token: reloaded.token, poster_shift_of: p.employee.id } });
   assert.deepEqual((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data, { staff: [], gone: [p.employee.id] });
   assert.equal((await scr('/api/kds/action', { method: 'POST', body: { op_id: 'ps2', token: reloaded.token, action: 'take', unit_ids: [u.id] } })).status, 401, 'the closed sign-in no longer works');
-  // back in Poster the same day: still at the bar
+  // the register's 30-second repeat does not undo it while she is still signed in there
+  assert.deepEqual((await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data, { on: false });
+  assert.deepEqual((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff, [], 'still off the screens');
+  // she signs in to Poster again (PIN, a switch of the user): back, still at the bar
+  await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна', fresh: true } });
+  const back = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff[0];
+  assert.equal(back.position, 'Bar', 'the position comes from the journal, not from the deleted sign-in');
+  // a person the screen already has with a live sign-in gets no second one; once it has run out, a new one
+  assert.equal((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data.staff[0].token, undefined);
+  await s.db.query(`UPDATE kds_sessions SET expires_at = now() - interval '1 second' WHERE employee_id = $1 AND source = 'auto'`, [p.employee.id]);
+  const renewed = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [p.employee.id] } })).data.staff[0];
+  assert.ok(renewed.token, 'the screen gets a fresh sign-in instead of a 401 on the next tap');
+  assert.equal((await scr('/api/kds/action', { method: 'POST', body: { op_id: 'ps-renew', token: renewed.token, action: 'take', unit_ids: [u.id] } })).status, 200);
+  // the business day is over (a 24-hour venue): the Poster sign-in is not renewed past it
+  await s.db.query(`UPDATE kds_sessions SET expires_at = now() + interval '1 minute' WHERE employee_id = $1 AND source = 'poster'`, [p.employee.id]);
   await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } });
-  assert.equal((await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff[0].position, 'Bar');
+  const until = (await s.db.query(`SELECT max(expires_at) > now() + interval '2 minutes' AS renewed FROM kds_sessions WHERE employee_id = $1 AND source = 'poster'`, [p.employee.id])).rows[0].renewed;
+  assert.equal(until, true, 'a live sign-in is renewed to the end of the business day');
   // a screen is not a register
   assert.equal((await scr('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1 } })).data.on, false);
   assert.deepEqual((await scr('/api/pos/shift-close', { method: 'POST', body: {} })).data, { closed: [] }, 'nor can a screen close a cash shift');
   // Пётр is in at a second register; the cash shift of the first one is closed:
   // Анна leaves every screen, Пётр stays
   const reg2 = await pairedRegister(v);
+  const oleg = (await v.admin('/api/admin/employees')).data.find((e) => e.poster_user_id === 2);
+  await v.admin(`/api/admin/employees/${oleg.id}`, { method: 'PATCH', body: { kds_access: true } });
   const petr = (await reg2('/api/pos/presence', { method: 'POST', body: { poster_user_id: 2, name: 'Пётр' } })).data.employee;
   const both = (await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff;
   assert.equal(both.length, 2);
@@ -644,6 +665,13 @@ test('Poster sign-in = on the KDS shift: the register says who is in, every scre
   assert.deepEqual(log.map((r) => r.details.employees), [[p.employee.id]]);
   // closing it twice is harmless
   assert.deepEqual((await reg('/api/pos/shift-close', { method: 'POST', body: {} })).data, { closed: [] });
+  // a repeat that slipped past the close does not bring her back; the next shift's sign-in does
+  assert.equal((await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна' } })).data.on, false);
+  assert.equal((await reg('/api/pos/presence', { method: 'POST', body: { poster_user_id: 1, name: 'Анна', fresh: true } })).data.on, true);
+  // «KDS access» off in the admin: a manager at the register stays off the screens, now and later
+  await v.admin(`/api/admin/employees/${petr.id}`, { method: 'PATCH', body: { kds_access: false } });
+  assert.deepEqual((await reg2('/api/pos/presence', { method: 'POST', body: { poster_user_id: 2, name: 'Пётр', fresh: true } })).data, { on: false });
+  assert.ok(!(await scr('/api/kds/shift-staff', { method: 'POST', body: { have: [] } })).data.staff.some((x) => x.id === petr.id));
 });
 
 test('register app: a PIN sign-in at the register is sent at once (never the PIN); a closed cash shift takes them off and the repeat does not bring them back', { skip: !chromium }, async () => {
