@@ -33,22 +33,33 @@ async function openSession(c, emp, device, action = 'shift_login', position = nu
 // until the next business day starts (or until they end it on a screen); every screen
 // of the venue gets its own sign-in for them, no PIN.
 const nextDayStart = (tz, hour) => `(${dayStartSql(tz, hour)} + interval '1 day')`;
-export async function posterPresence(device, { posterUserId, name }) {
+// `fresh`: the register saw a real sign-in (PIN, a switch of the user, a new cash shift),
+// not the 30-second repeat. Only a fresh sign-in brings back someone whose shift was ended
+// today by hand (long press on a screen) or by closing the cash shift.
+export async function posterPresence(device, { posterUserId, name, fresh = false }) {
   const s = await getSettings(device.account_id);
   if (!s.poster_shift || s.accounting === 'off' || device.kind !== 'pos') return { on: false };
   const uid = Number(posterUserId);
   if (!Number.isInteger(uid) || uid <= 0) throw new ActionError('Нет пользователя кассы', 400);
   return tx(async (c) => {
-    let emp = (await c.query('SELECT id, name, active FROM employees WHERE account_id = $1 AND poster_user_id = $2', [device.account_id, uid])).rows[0];
+    let emp = (await c.query('SELECT id, name, active, kds_access FROM employees WHERE account_id = $1 AND poster_user_id = $2', [device.account_id, uid])).rows[0];
     if (!emp) {
-      emp = (await c.query(`INSERT INTO employees (account_id, poster_user_id, name, kds_access) VALUES ($1, $2, $3, true) RETURNING id, name, active`,
+      emp = (await c.query(`INSERT INTO employees (account_id, poster_user_id, name, kds_access) VALUES ($1, $2, $3, true) RETURNING id, name, active, kds_access`,
         [device.account_id, uid, String(name || `Сотрудник #${uid}`).slice(0, 80)])).rows[0];
     }
-    if (!emp.active) return { on: false };
+    // «KDS access» off in the admin: a cashier or a manager at the register stays off the screens
+    if (!emp.active || !emp.kds_access) return { on: false };
     const tz = venueTimeZone(s); const hour = Number(s.day_start_hour ?? 6);
+    // a live sign-in is renewed up to the end of the business day, never past it
     const kept = await c.query(`UPDATE kds_sessions SET expires_at = ${nextDayStart('$3', '$4')}
-      WHERE employee_id = $1 AND device_id = $2 AND source = 'poster' RETURNING token_hash`, [emp.id, device.id, tz, hour]);
+      WHERE employee_id = $1 AND device_id = $2 AND source = 'poster' AND expires_at > now() RETURNING token_hash`, [emp.id, device.id, tz, hour]);
     if (!kept.rowCount) {
+      if (!fresh) {
+        // ended today before the business day was over: by hand or by the closed cash shift
+        const ended = (await c.query(`SELECT 1 FROM kds_sessions WHERE employee_id = $1 AND source = 'poster'
+          AND expires_at <= now() AND expires_at > ${dayStartSql('$2', '$3')} LIMIT 1`, [emp.id, tz, hour])).rowCount;
+        if (ended) return { on: false, ended: true };
+      }
       await c.query(`INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, source) VALUES ($1, $2, $3, ${nextDayStart('$4', '$5')}, 'poster')`,
         [hmac(newToken()), emp.id, device.id, tz, hour]);
       await audit(c, { accountId: device.account_id, actor: 'employee', employeeId: emp.id, deviceId: device.id, action: 'poster_shift' });
@@ -71,12 +82,18 @@ export async function shiftStaff(device, have = []) {
        GROUP BY e.id, e.name ORDER BY min(p.created_at)`, [device.account_id, device.spot_id ?? null])).rows;
     const staff = [];
     for (const p of present) {
-      if (known.has(p.id)) { staff.push({ id: p.id, name: p.name }); continue; }
+      // the screen already has them with a live sign-in of its own (from Poster or a PIN)
+      const live = known.has(p.id) && (await c.query(
+        `SELECT 1 FROM kds_sessions WHERE employee_id = $1 AND device_id = $2 AND source IS DISTINCT FROM 'poster' AND expires_at > now() LIMIT 1`,
+        [p.id, device.id])).rowCount;
+      if (live) { staff.push({ id: p.id, name: p.name }); continue; }
       const token = newToken();
-      // a position picked earlier today (another screen, a reload, Poster sign-in again) is kept
+      // the position picked earlier today (another screen, a reload, Poster sign-in again) is kept:
+      // the journal keeps every pick, sign-ins come and go
       const position = (await c.query(
-        `SELECT position FROM kds_sessions WHERE employee_id = $1 AND position IS NOT NULL AND created_at >= ${dayStartSql('$2', '$3')}
-         ORDER BY created_at DESC LIMIT 1`, [p.id, venueTimeZone(s), Number(s.day_start_hour ?? 6)])).rows[0]?.position ?? null;
+        `SELECT details->>'position' AS position FROM audit_log WHERE account_id = $1 AND employee_id = $2 AND action = 'shift_position'
+           AND at >= ${dayStartSql('$3', '$4')} ORDER BY at DESC LIMIT 1`,
+        [device.account_id, p.id, venueTimeZone(s), Number(s.day_start_hour ?? 6)])).rows[0]?.position ?? null;
       await c.query(`INSERT INTO kds_sessions (token_hash, employee_id, device_id, expires_at, source, position) VALUES ($1, $2, $3, $4, 'auto', $5)`,
         [hmac(token), p.id, device.id, p.until, position]);
       staff.push({ id: p.id, name: p.name, token, position });
@@ -88,8 +105,9 @@ export async function shiftStaff(device, have = []) {
 
 // Ending the shift on a screen ends the Poster presence too (it comes back if they sign in to Poster again).
 export async function endPosterShift(accountId, employeeId) {
-  await query(`DELETE FROM kds_sessions s USING employees e WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source = 'poster'`,
-    [accountId, Number(employeeId)]);
+  // closed, not deleted: the register's 30-second repeat must not put them back today
+  await query(`UPDATE kds_sessions s SET expires_at = now() FROM employees e WHERE e.id = s.employee_id AND e.account_id = $1
+    AND s.employee_id = $2 AND s.source = 'poster' AND s.expires_at > now()`, [accountId, Number(employeeId)]);
   // the screens' sign-ins are closed, not deleted: today's position stays for the next sign-in
   await query(`UPDATE kds_sessions s SET expires_at = least(s.expires_at, now()) FROM employees e
     WHERE e.id = s.employee_id AND e.account_id = $1 AND s.employee_id = $2 AND s.source = 'auto'`, [accountId, Number(employeeId)]);
@@ -102,7 +120,7 @@ export async function endPosterShift(accountId, employeeId) {
 export async function closeRegisterShift(device) {
   if (device.kind !== 'pos') return { closed: [] };
   return tx(async (c) => {
-    const gone = (await c.query(`DELETE FROM kds_sessions WHERE device_id = $1 AND source = 'poster' RETURNING employee_id`, [device.id])).rows.map((r) => r.employee_id);
+    const gone = (await c.query(`UPDATE kds_sessions SET expires_at = now() WHERE device_id = $1 AND source = 'poster' AND expires_at > now() RETURNING employee_id`, [device.id])).rows.map((r) => r.employee_id);
     const ids = [...new Set(gone)];
     if (!ids.length) return { closed: [] };
     const off = (await c.query(

@@ -663,7 +663,7 @@ export function createApp({ engines, notify, exchangeCode = exchangeOAuthCode, e
   // The register says who is signed in to Poster here: with poster_shift on, they are on the KDS shift.
   // Who signed in at the register: screens are told at once to pick a new person up.
   pos.post('/presence', async (req, res) => {
-    const r = await posterPresence(req.device, { posterUserId: req.body?.poster_user_id, name: req.body?.name });
+    const r = await posterPresence(req.device, { posterUserId: req.body?.poster_user_id, name: req.body?.name, fresh: req.body?.fresh === true });
     if (r.started) notifyStaff(req.device.account_id);
     res.json({ on: r.on, ...(r.employee ? { employee: r.employee } : {}) });
   });
