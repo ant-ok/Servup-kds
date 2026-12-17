@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
 import { startServer, pollUntil } from './server-helper.js';
 import { buildBundle } from '../pos-app/build.mjs';
-import { uploadForm } from '../pos-app/upload.mjs';
+import { uploadForm, uploadBundle } from '../pos-app/upload.mjs';
 import { cookieAttrs } from '../src/auth.js';
 
 let s;
@@ -313,6 +313,38 @@ test('build bakes the KDS address in; upload is signed like Poster expects', asy
   assert.equal(form.get('application_id'), '123');
   assert.equal(form.get('sign'), md5(`123:${md5(b)}:sec`));
   assert.equal(await form.get('bundle').text(), b);
+});
+
+test('upload: a bare failure on the first Poster host falls through to the second; a real refusal does not', async () => {
+  const http = await import('node:http');
+  const hits = [];
+  const fake = (status, body) => http.createServer(async (req, res) => {
+    for await (const c of req) void c;
+    hits.push(status);
+    res.statusCode = status; res.setHeader('content-type', 'application/json'); res.end(body);
+  }).listen(0);
+  const bare = fake(500, '[]');
+  const ok = fake(200, JSON.stringify({ response: true }));
+  const refuse = fake(200, JSON.stringify({ error: { code: 14, message: 'Application not found' } }));
+  const at = (s) => `http://127.0.0.1:${s.address().port}/up`;
+  const args = { appId: 1, appSecret: 'sec', kdsUrl: 'https://kds.example.com' };
+  try {
+    process.env.POSTER_PLATFORM_UPLOAD_URL = `${at(bare)},${at(ok)}`;
+    assert.ok((await uploadBundle(args)).bytes > 1000);
+    assert.deepEqual(hits, [500, 200]);
+
+    hits.length = 0;
+    process.env.POSTER_PLATFORM_UPLOAD_URL = `${at(refuse)},${at(ok)}`;
+    await assert.rejects(uploadBundle(args), /Application not found \(HTTP 200/);
+    assert.deepEqual(hits, [200], 'a structured refusal is final');
+
+    hits.length = 0;
+    process.env.POSTER_PLATFORM_UPLOAD_URL = `${at(bare)},${at(bare)}`;
+    await assert.rejects(uploadBundle(args), /\[\] \(HTTP 500, 127\.0\.0\.1:\d+\); \[\] \(HTTP 500/);
+  } finally {
+    delete process.env.POSTER_PLATFORM_UPLOAD_URL;
+    for (const s of [bare, ok, refuse]) await new Promise((r) => s.close(r));
+  }
 });
 
 // A fake Poster terminal: records icons and popups, fires events on demand.
