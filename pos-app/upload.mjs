@@ -4,8 +4,13 @@
 import crypto from 'node:crypto';
 import { buildBundle } from './build.mjs';
 
-const uploadUrl = () => process.env.POSTER_PLATFORM_UPLOAD_URL
-  ?? 'https://platform.joinposter.com/api/application.uploadPOSPlatformBundle?format=json';
+// Poster's boilerplate uploads to platform.joinposter.com; joinposter.com serves
+// the same method and is tried when the first host answers without a reason.
+const UPLOAD_URLS = [
+  'https://platform.joinposter.com/api/application.uploadPOSPlatformBundle?format=json',
+  'https://joinposter.com/api/application.uploadPOSPlatformBundle?format=json',
+];
+const uploadUrls = () => process.env.POSTER_PLATFORM_UPLOAD_URL?.split(',').filter(Boolean) ?? UPLOAD_URLS;
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
 
@@ -14,16 +19,33 @@ const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
 export async function uploadBundle({ appId, appSecret, kdsUrl }) {
   if (!appId || !appSecret) throw new Error('Сначала сохраните Application Id и Secret приложения Poster');
   const bundle = buildBundle(kdsUrl);
-  const res = await fetch(uploadUrl(), { method: 'POST', body: uploadForm({ appId, appSecret, bundle }), signal: AbortSignal.timeout(30000) });
-  const text = await res.text();
-  let body = {}; try { body = JSON.parse(text); } catch { body = {}; }
-  if (!res.ok || body.error) {
-    const err = body.error && typeof body.error === 'object' ? body.error : body;
-    const code = typeof body.error === 'string' || typeof body.error === 'number' ? `код ${body.error}` : '';
-    const why = err.message || err.error_message || code || text.slice(0, 300) || `HTTP ${res.status}`;
-    throw Object.assign(new Error(`Poster не принял файл приложения: ${why}`), { status: 502, expose: true });
+  let failure; const whys = [];
+  for (const url of uploadUrls()) {
+    failure = await tryUpload(url, { appId, appSecret, bundle });
+    if (failure) whys.push(failure.why);
+    // A structured refusal (bad sign, unknown app) is final; a bare failure
+    // ("[]", an HTML error page, a dropped connection) is worth the other host.
+    if (!failure || failure.final) break;
   }
+  if (failure) throw Object.assign(new Error(`Poster не принял файл приложения: ${whys.join('; ')}`), { status: 502, expose: true });
   return { bytes: bundle.length };
+}
+
+async function tryUpload(url, { appId, appSecret, bundle }) {
+  let res, text;
+  try {
+    res = await fetch(url, { method: 'POST', body: uploadForm({ appId, appSecret, bundle }), signal: AbortSignal.timeout(30000) });
+    text = await res.text();
+  } catch (err) {
+    return { why: `${new URL(url).host}: ${err.message}` };
+  }
+  let body = {}; try { body = JSON.parse(text); } catch { body = {}; }
+  if (res.ok && !body?.error) return null;
+  const err = body?.error && typeof body.error === 'object' ? body.error : {};
+  const code = typeof body?.error === 'string' || typeof body?.error === 'number' ? `код ${body.error}` : '';
+  const reason = err.message || err.error_message || code;
+  const why = `${reason || text.slice(0, 300) || 'пустой ответ'} (HTTP ${res.status}, ${new URL(url).host})`;
+  return { why, final: Boolean(reason) };
 }
 
 export function uploadForm({ appId, appSecret, bundle }) {
