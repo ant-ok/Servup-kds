@@ -4,6 +4,8 @@
 #
 # Settings → Secrets and variables → Actions (scripts/setup-remote.sh prints them):
 #   variable DEPLOY_HOST, secret DEPLOY_SSH_KEY, optional variable DEPLOY_USER (root)
+#   optional secret POSTER_APP_SECRET_NEW: task poster-secret puts it into the platform
+#   settings (sent over SSH stdin, never in the command line or the log)
 name: server
 
 on:
@@ -14,7 +16,7 @@ on:
         type: choice
         required: true
         default: status
-        options: [status, doctor, logs, errors, venues, sql, update, rollback, restart, nginx-site, env-keys, venue, pos-upload, access, pins]
+        options: [status, doctor, logs, errors, venues, sql, update, rollback, restart, nginx-site, env-keys, venue, pos-upload, poster-secret, access, pins]
       arg:
         description: "Argument: line count for logs; branch/tag for update (develop = test build); host for nginx-site; query for sql; for venue: account and optional JSON"
         type: string
@@ -47,4 +49,11 @@ jobs:
         env:
           TASK: ${{ inputs.task }}
           ARG: ${{ inputs.arg }}
-        run: ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$USER_AT@$HOST" "$TASK $ARG"
+          NEW_SECRET: ${{ inputs.task == 'poster-secret' && secrets.POSTER_APP_SECRET_NEW || '' }}
+        run: |
+          if [ "$TASK" = poster-secret ]; then
+            [ -n "$NEW_SECRET" ] || { echo "Нет секрета POSTER_APP_SECRET_NEW (Settings → Secrets and variables → Actions)"; exit 2; }
+            printf '%s' "$NEW_SECRET" | ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$USER_AT@$HOST" "poster-secret"
+          else
+            ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$USER_AT@$HOST" "$TASK $ARG" </dev/null
+          fi

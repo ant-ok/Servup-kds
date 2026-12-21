@@ -18,6 +18,7 @@
 #   venue <account> [json]  show a venue's settings; with JSON {settings, stations} apply them
 #                     through the admin panel's own checks (src/cli/venue.mjs)
 #   pos-upload        put the register app into Poster (as the platform page button does)
+#   poster-secret     new Poster Application Secret from stdin into the platform settings
 #   pins              who has a PIN that is not four digits (names only)
 #   access [path]     web server requests for a path (default /auth/poster), last 100; no query strings, IPs masked
 set -euo pipefail
@@ -86,6 +87,7 @@ case "$TASK" in
     else printf '%s' "$json" | docker compose exec -T app node src/cli/venue.mjs config "$acc"; fi
     ;;
   pos-upload) docker compose exec -T app node src/cli/venue.mjs pos-upload ;;
+  poster-secret) docker compose exec -T app node src/cli/venue.mjs poster-secret ;;
   pins) docker compose exec -T app node src/cli/venue.mjs pins ;;
   access)
     pat="${ARGS[1]:-/auth/poster}"; [[ "$pat" =~ ^[A-Za-z0-9/_.-]{1,80}$ ]] || { echo "access: путь из букв, цифр и / _ . -"; exit 2; }

@@ -4,6 +4,7 @@
 //   node src/cli/venue.mjs config <poster_account>   JSON on stdin: { "settings": {...}, "stations": { "<name or id>": { "display": {...} } } }
 //   node src/cli/venue.mjs show <poster_account>      current settings and stations
 //   node src/cli/venue.mjs pos-upload                 put the register app into Poster
+//   node src/cli/venue.mjs poster-secret              new Poster Application Secret on stdin (never printed)
 //   node src/cli/venue.mjs pins                       who has a PIN that is not four digits (names only, never a PIN)
 import { config } from '../config.js';
 import { pool, query, audit } from '../db.js';
@@ -34,6 +35,14 @@ async function main() {
     console.log(await call(cookie, 'POST', '/api/platform/pos-app/upload', {}));
     return;
   }
+  if (task === 'poster-secret') {
+    const secret = (await readStdin()).trim();
+    if (!/^\S{8,200}$/.test(secret)) throw new Error('секрет пустой или с пробелами: скопируйте Application Secret из dev.joinposter.com целиком');
+    const cookie = `kds_platform=${encodeURIComponent(signSession('platform', 'owner', platformSalt()))}`;
+    await call(cookie, 'PUT', '/api/platform/settings', { poster_app_secret: secret });
+    console.log(`✓ Новый Application Secret сохранён (${secret.length} знаков). Секрет в GitHub теперь можно удалить.`);
+    return;
+  }
   if (task === 'pins') {
     // PINs are stored as keyed hashes; a four-digit one is found among the 10 000 candidates.
     const { rows } = await query(`SELECT a.poster_account, e.account_id, e.name, e.pin_lookup FROM employees e JOIN accounts a ON a.id = e.account_id
@@ -48,7 +57,7 @@ async function main() {
     for (const r of longer) console.log(`  ${r.poster_account}: ${r.name}`);
     return;
   }
-  if (!['config', 'show'].includes(task) || !arg) throw new Error('usage: config|show <poster_account> | pos-upload | pins');
+  if (!['config', 'show'].includes(task) || !arg) throw new Error('usage: config|show <poster_account> | pos-upload | poster-secret | pins');
   const v = await venue(arg);
   if (task === 'config') {
     const input = JSON.parse(await readStdin());

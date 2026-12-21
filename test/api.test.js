@@ -1111,6 +1111,26 @@ test('bar: the shift position is stamped on the work, category rates fill in, no
   assert.equal((await d.kds('/api/kds/board')).data.tickets.find((t) => t.table_name === '5').units[0].status, 'new');
 });
 
+test('server task "poster-secret": takes the new Application Secret from stdin, never prints it', async () => {
+  const { execFile } = await import('node:child_process');
+  const run = (input) => new Promise((resolve) => {
+    const p = execFile(process.execPath, ['src/cli/venue.mjs', 'poster-secret'], { env: { ...process.env, PORT: new URL(s.base).port } },
+      (err, stdout, stderr) => resolve({ code: err?.code ?? 0, out: stdout + stderr }));
+    p.stdin.end(input);
+  });
+  const p = await s.platform();
+  try {
+    assert.notEqual((await run('  \n')).code, 0, 'empty is refused');
+    const ok = await run('fresh-secret-0123456789abcdef\n');
+    assert.equal(ok.code, 0, ok.out);
+    assert.ok(!ok.out.includes('fresh-secret'), 'the secret is not echoed');
+    assert.equal((await s.db.query("SELECT value FROM platform_settings WHERE key = 'poster_app_secret'")).rows[0].value, 'fresh-secret-0123456789abcdef');
+    assert.equal((await p('/api/platform/settings')).data.poster_app_secret_set, true);
+  } finally {
+    await p('/api/platform/settings', { method: 'PUT', body: { poster_app_secret: '' } });
+  }
+});
+
 test('server task "venue": applies settings and station options through the admin checks, rejects a bad station before writing', async () => {
   const { execFile } = await import('node:child_process');
   const run = (args, input) => new Promise((resolve) => {
