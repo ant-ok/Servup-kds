@@ -21,7 +21,7 @@ Tellimuste ekraan köögile, baarile ja kiirtoidule: Posteri tellimused kohe ekr
 - Wolti, Bolt Foodi, Glovo, kodulehe ja äpi tellimused on märgistatud ja näitavad kliendi nime.
 - Kokkuvõte „kokku valmistada": mitu friikartulit, burgerit ja salatit on praegu töös.
 - Käigud: eelroad enne, praed käsu peale.
-- Eeltellimused ootavad eraldi real ja lähevad õigel ajal ise tööse.
+- Eeltellimused ootavad eraldi real ja lähevad õigel ajal ise töösse.
 - Stopp-nimekiri, sõnumid köögist ettekandjale, hoiatus väljastusse jäänud toidu kohta.
 - Kiirtoit: kogu tellimus ühel kaardil ja külalistele väljastuse teler numbrite ja häälega.
 - Baar: baarmenid tulevad ekraanile Posteri kassasse sisselogimisega, valivad positsiooni (Bar, Saal, BarBack), näevad oma tellimusi ja filtreerivad tšekke inimese järgi.

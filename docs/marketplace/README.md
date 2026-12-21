@@ -8,6 +8,7 @@
 |---|---|---|
 | Логотип 512×512 | `logo/paprika-kds-512.png` (основной, тёмный) или `logo/paprika-kds-red-512.png` (красный) | Публикация → логотип |
 | Логотип в векторе | `logo/paprika-kds.svg`, `logo/paprika-kds-red.svg` | для сайта и печати |
+| Перец без фона, логотип с надписью | `logo/paprika-kds-mark.svg`, `logo/paprika-kds-logo-horizontal-light.*`, `-dark.*` | сайт, презентации, печать |
 | Скриншоты 2880×1620 | `screenshots/ru/`, `screenshots/en/`, `screenshots/et/` | Публикация → скриншоты, отдельно на каждый язык |
 | Название, описание | `listing-ru.md`, `listing-en.md`, `listing-et.md` | Публикация → описание |
 | Заметка для ревью | `review-note.md` | Публикация → «Заметка про обновление» |
