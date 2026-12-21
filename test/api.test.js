@@ -948,7 +948,8 @@ test('guide page: every language it links to is a PDF that is served', async () 
   const page = await c('/guide/', { raw: true });
   assert.equal(page.status, 200);
   const links = [...page.data.matchAll(/href="([^"]+\.pdf)"/g)].map((m) => m[1]);
-  assert.deepEqual(links.map((l) => l.match(/guide-(\w+)\.pdf/)[1]).sort(), ['en', 'et', 'ro', 'ru']);
+  assert.deepEqual(links.filter((l) => l.includes('-guide-')).map((l) => l.match(/guide-(\w+)\.pdf/)[1]).sort(), ['en', 'et', 'ro', 'ru'], 'full guide');
+  assert.deepEqual(links.filter((l) => l.includes('-quick-')).map((l) => l.match(/quick-(\w+)\.pdf/)[1]).sort(), ['en', 'et', 'ru'], 'quick guide');
   for (const l of links) {
     const res = await c.fetch(`/guide/${l}`);
     assert.equal(res.status, 200, l);
