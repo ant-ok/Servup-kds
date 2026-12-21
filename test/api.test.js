@@ -958,6 +958,22 @@ test('guide page: every language it links to is a PDF that is served', async () 
   }
 });
 
+test('description pages for the Poster catalog: three languages, every picture and the video are served', async () => {
+  const c = s.client();
+  for (const lang of ['ru', 'en', 'et']) {
+    const page = await c(`/about/${lang}/`, { raw: true });
+    assert.equal(page.status, 200, lang);
+    assert.match(page.data, new RegExp(`<html lang="${lang}">`));
+    assert.match(page.data, /<li>/, `${lang}: the feature list made it from the listing`);
+    for (const src of new Set([...page.data.matchAll(/(?:src|poster)="\.\.\/([^"]+)"/g)].map((m) => m[1]))) {
+      const res = await c.fetch(`/about/${src}`);
+      assert.equal(res.status, 200, `${lang}: ${src}`);
+      await res.body?.cancel();
+    }
+  }
+  assert.equal((await c('/about/', { raw: true })).status, 200);
+});
+
 test('the screen installs as an app: manifest with PNG icons that exist, icon for iPhone', async () => {
   const c = s.client();
   const m = (await c('/manifest.json')).data;

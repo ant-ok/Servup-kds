@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paprika KDS: order screen for kitchen and bar</title>
+  <meta name="description" content="Kitchen display for kitchens, bars and fast food: Poster orders appear on screen instantly, no ticket printer needed.">
+  <meta property="og:title" content="Paprika KDS: order screen for kitchen and bar">
+  <meta property="og:description" content="Kitchen display for kitchens, bars and fast food: Poster orders appear on screen instantly, no ticket printer needed.">
+  <meta property="og:image" content="https://kds.posterpos.ee/about/img/en-1-kitchen.jpg">
+  <link rel="alternate" hreflang="ru" href="/about/ru/">
+  <link rel="alternate" hreflang="en" href="/about/en/">
+  <link rel="alternate" hreflang="et" href="/about/et/">
+  <script src="/err.js"></script>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <style>
+  :root { color-scheme: light dark; --bg: #f5f7fa; --ink: #1b1f24; --mute: #5b6573; --card: #fff; --line: #e3e6eb; --acc: #F0502F; --blue: #2f6bff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0A0D12; --ink: #E8ECF2; --mute: #8A94A3; --card: #11161D; --line: #1F2630; --blue: #8ab4ff; } }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; font: 17px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0; flex-wrap: wrap; }
+  nav .brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 19px; color: inherit; text-decoration: none; }
+  nav .brand img { width: 36px; height: 36px; border-radius: 9px; }
+  nav .langs a { color: var(--mute); text-decoration: none; margin-left: 14px; font-weight: 600; font-size: 15px; }
+  nav .langs a[aria-current] { color: var(--ink); }
+  .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; align-items: center; padding: 28px 0 40px; }
+  h1 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.08; margin: 0 0 14px; letter-spacing: -.02em; }
+  .lead { font-size: 19px; color: var(--mute); margin: 0 0 22px; }
+  .btn { display: inline-block; padding: 12px 20px; border-radius: 10px; background: var(--acc); color: #fff; font-weight: 700; text-decoration: none; margin: 0 8px 8px 0; }
+  .btn.light { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .shot { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.18); }
+  section { padding: 34px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 28px; margin: 0 0 14px; letter-spacing: -.01em; }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+  .card h3 { margin: 0 0 6px; font-size: 19px; } .card p { margin: 0; color: var(--mute); }
+  ul.feat { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px 26px; }
+  ul.feat li { padding-left: 26px; position: relative; }
+  ul.feat li::before { content: ""; position: absolute; left: 2px; top: 9px; width: 12px; height: 7px; border-left: 3px solid #2EBD72; border-bottom: 3px solid #2EBD72; transform: rotate(-45deg); }
+  figure { margin: 0; } figcaption { color: var(--mute); font-size: 15px; margin-top: 8px; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; }
+  video { width: 100%; border-radius: 12px; display: block; background: #000; }
+  footer { padding: 26px 0 50px; color: var(--mute); font-size: 15px; border-top: 1px solid var(--line); }
+  footer a, .muted a { color: var(--blue); }
+  @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav><a class="brand" href="/about/en/"><img src="../img/logo.png" alt="">Paprika KDS</a>
+    <span class="langs"><a href="../ru/" hreflang="ru">Русский</a><a href="../en/" hreflang="en" aria-current="page">English</a><a href="../et/" hreflang="et">Eesti</a></span></nav>
+  <div class="hero">
+    <div>
+      <h1>Paprika KDS: order screen for kitchen and bar</h1>
+      <p class="lead">Kitchen display for kitchens, bars and fast food: Poster orders appear on screen instantly, no ticket printer needed.</p>
+      <a class="btn" href="#video">Watch the video</a><a class="btn light" href="/guide/">Guide</a>
+    </div>
+    <img class="shot" src="../img/en-1-kitchen.jpg" alt="Kitchen: dine-in, Bolt Food and Wolt orders, allergies in red, the “to make” summary.">
+  </div>
+  <section>
+    <p style="font-size:20px;margin:0 0 18px"><b>Poster orders on your kitchen and bar screens the moment they are rung up.</b> A waiter sends the check, and the cook sees it a second later on a tablet, TV or PC. No more paper tickets, lost orders or &quot;where is my order?&quot; shouted across the pass.</p>
+    <div class="card"><h3>The problem it solves</h3><p>Tickets get lost, cooks cannot tell which table has waited longest, and waiters keep running to the kitchen to ask if the food is ready. Paprika KDS lines orders up and colours them by waiting time: green is fresh, yellow is due, red means the guest is already waiting. One tap marks a dish ready, and the waiter is notified right on the Poster register.</p></div>
+  </section>
+  <section><h2>Features</h2><ul class="feat"><li>A screen per station: kitchen, bar, cold section, pass. Items are routed by Poster workshops.</li><li>Notes and allergies stand out; modifiers and add-ons are shown on every item.</li><li>Wolt, Bolt Food, Glovo, website and app orders are labelled with the customer's name.</li><li>&quot;To make&quot; summary: how many fries, burgers and salads are in progress right now.</li><li>Courses: starters first, mains when fired.</li><li>Pre-orders wait in their own lane and start by themselves at the right time.</li><li>Stop list, kitchen-to-waiter messages, alerts for food left waiting on the pass.</li><li>Fast food: the whole order on one card, plus a pickup TV for guests with order numbers and voice.</li><li>Bar: bartenders join the screen by signing in to the Poster register, pick a position (Bar, Floor, BarBack), see their own orders and filter checks by person.</li><li>Reports: who made what and how fast, which dishes slow the kitchen down, who worked which position on which shift, piece-rate pay. Export to Excel.</li><li>Built for patchy Wi-Fi: taps are never lost and are sent as soon as the connection is back.</li><li>Screen languages: Estonian, Russian, English, Romanian. Light and dark themes.</li></ul></section>
+  <section><h2>What it looks like</h2><div class="gallery">
+    <figure><img class="shot" loading="lazy" src="../img/en-2-bar.jpg" alt=""><figcaption>Bar: who is on shift and at which position, orders by person.</figcaption></figure>
+    <figure><img class="shot" loading="lazy" src="../img/en-3-pickup.jpg" alt=""><figcaption>Fast food: the pickup TV for guests.</figcaption></figure>
+  </div></section>
+  <section id="video"><h2>Video: setup and everyday work</h2>
+    <video controls preload="none" playsinline poster="../img/video-poster.jpg" src="../paprika-kds-demo-ru.mp4"></video>
+    <p class="muted" style="color:var(--mute);margin:10px 0 0">A minute and a half: setup wizard, kitchen, bar, fast food, reports. Captions in Russian.</p></section>
+  <section><div class="two">
+    <div class="card"><h3>Getting started</h3><p>Install the app in Poster, answer three setup questions (venue type, stations, how to mark dishes ready) and open the screen on a tablet. About 10 minutes, no developer needed. Cashiers do not have to change anything.</p><p style="margin-top:10px">Poster back office → Applications → Paprika KDS → Install.</p></div>
+    <div class="card"><h3>Runs on</h3><p>an Android tablet, a TV box, a Windows PC or any modern browser.</p><p style="margin-top:10px" class="muted"><a href="/downloads/">Apps for Android and Windows</a></p></div>
+  </div></section>
+</div>
+<footer><div class="wrap">Paprika KDS · <a href="https://kds.posterpos.ee">kds.posterpos.ee</a> · <a href="/guide/">Guide</a> · Help: the “Report a problem” button in the admin panel and on the tablet.</div></footer>
+</body>
+</html>
