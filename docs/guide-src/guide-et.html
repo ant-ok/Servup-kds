@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<title>Paprika KDS — juhend toitlustusasutusele</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Carlito", "DejaVu Sans", sans-serif; color: #1b1f24; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; line-height: 1.15; }
+  h2 { font-size: 17pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid #2563eb; color: #0f1b3d; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; color: #1f2a44; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .brand { font-size: 13pt; letter-spacing: .12em; text-transform: uppercase; color: #2563eb; font-weight: 700; margin-bottom: 18pt; }
+  .cover .sub { font-size: 14pt; color: #4b5563; margin-top: 8pt; max-width: 130mm; }
+  .cover .meta { margin-top: 40pt; color: #6b7280; font-size: 10pt; }
+  .page { break-before: page; }
+  .lead { font-size: 12pt; color: #374151; }
+  .box { background: #f3f6fb; border-left: 4px solid #2563eb; padding: 8pt 11pt; margin: 8pt 0 10pt; border-radius: 4px; }
+  .box.warn { background: #fff7ed; border-color: #f59e0b; }
+  .box b { color: #0f1b3d; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 30pt; margin-bottom: 9pt; }
+  .steps li ul { margin: 4pt 0 4pt 0; padding-left: 14pt; list-style: disc; }
+  .steps li ul li { counter-increment: none; padding-left: 0; margin-bottom: 3pt; }
+  .steps li ul li::before { content: none; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 20pt; height: 20pt; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10.5pt; }
+  .steps li b { display: block; font-size: 11.5pt; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 88mm; border: 1px solid #d9dee7; border-radius: 6px; display: block; margin: 0 auto; }
+  figure.small img { max-height: 64mm; }
+  figcaption { font-size: 9.5pt; color: #6b7280; margin-top: 4pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #e3e6eb; }
+  th { background: #f3f6fb; font-weight: 700; color: #0f1b3d; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 34%; }
+  .kbd.url { white-space: nowrap; font-size: 9.5pt; }
+  .kbd { font-family: "DejaVu Sans Mono", monospace; background: #eef0f3; padding: 1pt 5pt; border-radius: 3px; font-size: 10pt; }
+  .muted { color: #6b7280; }
+  .toc li { margin-bottom: 4pt; }
+  .footer-note { margin-top: 20pt; font-size: 9.5pt; color: #6b7280; border-top: 1px solid #e3e6eb; padding-top: 6pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">Paprika KDS</div>
+  <h1>Tellimuste ekraan köögile, baarile ja kiirtoidule</h1>
+  <div class="sub">Juhend toitlustusasutusele. Kõigepealt lühidalt: mida teha ja kuidas paigaldada. Edasi põhjalikult: seaded ja kõik funktsioonid.</div>
+  <div class="meta">Versioon seisuga 21. detsember 2026 · kds.posterpos.ee</div>
+</section>
+
+<section class="page">
+  <h2>Lühidalt: mida teha</h2>
+  <p class="lead">Pool tundi, programmeerijat pole vaja. Kassiir ei pea midagi muutma, köögiprinterit pole vaja.</p>
+  <h3>Mida on vaja</h3>
+  <ul>
+    <li>Posteri konto koos kassaga.</li>
+    <li>Igasse jaama Android-tahvelarvuti, telerikast või Windowsiga arvuti. Sobib ka tavaline veebibrauser.</li>
+    <li>Asutuses Wi-Fi ja internet.</li>
+  </ul>
+  <h3>Paigaldamine samm-sammult</h3>
+  <ol class="steps">
+    <li><b>Paigaldage rakendus Posteris.</b> Avage brauseris<br><span class="kbd url">https://<i>teie-konto</i>.joinposter.com/manage/applications/info/kds-pro</span><br>(<i>teie-konto</i> asemel teie Posteri konto nimi) ja vajutage „Paigalda“ („Install“). Avaneb seadistusabi. Teine võimalus: <span class="kbd">kds.posterpos.ee</span> → Ühenda Posteri kaudu («Подключить через Poster»).</li>
+    <li><b>Vastake seadistusabi küsimustele.</b> Asutuse tüüp (baar, restoran, kiirtoit) ja kuidas valmisolekut märkida. Enamikule sobib: üks puudutus, ilma PIN-ita («одно касание, без PIN»).</li>
+    <li><b>Pange rakendus tahvelarvutisse.</b> Android: APK lehelt <span class="kbd">kds.posterpos.ee/downloads/</span>. Windows: paigaldusfail samal lehel. Mis tahes muu seade: brauser, aadress <span class="kbd">kds.posterpos.ee/kds/</span>.</li>
+    <li><b>Ühendage tahvelarvuti.</b> Seadistusabi sammul Ekraanid («Экраны») vajutage jaama juures Hangi kood («Получить код»). Sisestage tahvelarvutis kuuekohaline kood või skannige QR-kood. Seadistusabi näitab Ühendatud («Подключён»). Korrake iga jaamaga.</li>
+    <li><b>Kontrollige.</b> Vajutage Saada proovitellimus («Отправить пробный заказ») ja puudutage tahvelarvutis „Valmis“. Seadistusabi kirjutab Kõik töötab («Всё работает»).</li>
+    <li><b>Soovi korral: kassa.</b> Kassa kood («Код для кассы») sammul „Ekraanid“ → avage Posteri kassas rakendus KDS ja sisestage kood. Ettekandja näeb tellimuses nuppu „Seis“.</li>
+  </ol>
+  <div class="box"><b>Valmis, võite tööd alustada.</b> Sisestage tellimusi nagu tavaliselt: read ilmuvad ise oma jaama ekraanile, kokk märgib valmis toidu puudutusega. Kõik muu (käigud, kiired tellimused, ettetellimused, aruanded) seadistatakse hiljem halduspaneelis ja on kirjeldatud allpool.</div>
+</section>
+
+<section class="page">
+  <h2>Põhjalikult</h2>
+  <p class="muted">Edasi tuleb käsiraamat: kuidas kõik töötab, seaded ja funktsioonid.</p>
+  <ol class="toc">
+    <li>Mis see on ja kuidas töötab</li>
+    <li>Ühendamine kümne minutiga</li>
+    <li>Tahvelarvuti jaamas</li>
+    <li>Kuidas ekraan töötab</li>
+    <li>Kullerid ja veebitellimused: Bolt, Wolt, koduleht</li>
+    <li>Köök ja ettekandja ühenduses: vastused, stopp-nimekiri, „ootab väljastust“</li>
+    <li>Posteri kassa: mida ettekandja näeb</li>
+    <li>Halduspaneel: jaotised ja peamised seaded</li>
+    <li>Aruanded</li>
+    <li>Korduma kippuvad küsimused</li>
+  </ol>
+
+  <h2 style="margin-top:18pt">1. Mis see on ja kuidas töötab</h2>
+  <p class="lead">Paprika KDS asendab paberist köögitšekid ekraanidega. Ettekandja või kassiir sisestab tellimuse Posteri kassas nagu tavaliselt ja read ilmuvad ise õige jaama tahvelarvutisse: joogid baari, soojad road kööki. Kokk märgib valmis toidu ühe puudutusega, väljastus näeb tellimust tervikuna ja ettekandja saab teate „Laud 5 on valmis“.</p>
+  <div class="box"><b>Kassiir ei pea midagi uut tegema.</b> Süsteem võtab tšekid Posterist ise iga paari sekundi järel. Kassas pole vaja nuppe, printereid ega seadistusi.</div>
+  <h3>Kolm sammu tšekist külaliseni</h3>
+  <ol>
+    <li><b>Kassa.</b> Rida on tšekki sisestatud. Mõne sekundi pärast on see ekraanil.</li>
+    <li><b>Jaam.</b> Iga rida läheb oma jaama ekraanile Posteris määratud tsehhi järgi. Kaardil on laud, ettekandja, kommentaarid, modifikaatorid ja see, kui kaua tellimus on oodanud. Kui tellimus ootab liiga kaua, muutub kaart kollaseks, seejärel punaseks.</li>
+    <li><b>Valmis.</b> Puudutus real: rida on valmis. Puudutus kaardi päisel: kogu tellimus on valmis. Väljastus märgib „Väljastatud“. Kõik vahetuse jooksul tehtu jääb ekraanil arhiivi ja halduspaneeli aruannetesse.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h2>2. Ühendamine kümne minutiga</h2>
+  <ol class="steps">
+    <li><b>Ühendage Posteri kaudu.</b> On kaks võimalust, tulemus on sama:
+      <ul>
+        <li><b>Posterist.</b> Avage brauseris <span class="kbd url">https://<i>teie-konto</i>.joinposter.com/manage/applications/info/kds-pro</span> (<i>teie-konto</i> asemel teie Posteri konto nimi) ja vajutage „Paigalda“ („Install“). KDS-i halduspaneel avaneb otse Posteris jaotises „Rakendused“ („Applications“).</li>
+        <li><b>Kodulehelt.</b> Avage <span class="kbd">kds.posterpos.ee</span> ja vajutage Ühenda Posteri kaudu («Подключить через Poster»). Poster palub juurdepääsu kinnitada.</li>
+      </ul>
+      Sisselogimine käib sama kontoga mis Posteris, eraldi parooli pole vaja.</li>
+    <li><b>Asutus.</b> Seadistusabi («Мастер настройки») küsib asutuse tüüpi (baar, restoran, kiirtoit) ja seda, kuidas valmisolekut märkida: klassikaline KDS (üks puudutus, ilma PIN-ita, sobib enamikule) või töötajate arvestusega (igaüks logib sisse PIN-iga, näha on, kes mida valmistas).</li>
+    <li><b>Ekraanid («Экраны»).</b> Vajutage iga jaama juures Hangi kood («Получить код»). Ilmuvad kuuekohaline kood ja QR-kood. Avage tahvelarvutis rakendus Paprika KDS ja sisestage kood või skannige QR-kood kaameraga: avaneb ekraani leht ja kood täitub ise. Kui tahvelarvuti on ühendatud, näitab seadistusabi Ühendatud («Подключён»).</li>
+    <li><b>Kontroll («Проверка»).</b> Vajutage Saada proovitellimus («Отправить пробный заказ»). Igale ekraanile ilmub kaart „TEST“. Märkige see tahvelarvutis valmis ja seadistusabi kirjutab Kõik töötab («Всё работает»). Tahvelarvuteid võib kontrollida ükshaaval, ülejäänuid hiljem.</li>
+    <li><b>Kassa (soovi korral).</b> Sammul „Ekraanid“ on nupp Kassa kood («Код для кассы»). Avage Posteri kassas rakendus KDS ja sisestage kood: ettekandja näeb tellimuses nuppu „Seis“ ja jaotises „Funktsioonid“ jaama ekraani.</li>
+  </ol>
+  <figure class="small"><img src="wiz-2.png" alt=""><figcaption>Samm „Ekraanid“: iga jaama kood, QR-kood ja ühenduse olek reaalajas.</figcaption></figure>
+</section>
+
+<section class="page">
+  <div class="two">
+    <figure class="small"><img src="wiz-tablet.png" alt=""><figcaption>Proovitellimus tahvelarvutis. Puudutus nupul „Valmis“ lõpetab kontrolli.</figcaption></figure>
+    <figure class="small"><img src="wiz-3.png" alt=""><figcaption>Samm „Kontroll“: milline ekraan vastas ja millise jaama tahvelarvuti pole veel ühendatud.</figcaption></figure>
+  </div>
+  <div class="box"><b>Kood kehtib 15 minutit ja töötab ühe korra.</b> Pärast ühendamist jätab tahvelarvuti ekraani meelde, koodi pole enam vaja. Kui tahvelarvuti vahetati, saate uue koodi halduspaneeli jaotisest Ekraanid ja kassad («Экраны и кассы»).</div>
+
+  <h2 style="margin-top:14pt">3. Tahvelarvuti jaamas</h2>
+  <h3>Millistel seadmetel töötab</h3>
+  <table>
+    <tr><td>Android-tahvel</td><td>Põhivariant köögile ja baarile. Rakendus Paprika KDS (APK), Android 5.1 või uuem; parem Android 9+ ja vähemalt 10-tolline ekraan. Sobivad ka Androidiga telerikastid.</td></tr>
+    <tr><td>Windowsiga arvuti</td><td>Windows 10 või 11: lauaarvuti, monoblokk, puuteekraaniga monitor, Windowsiga tahvelarvuti. Rakendus Paprika KDS: täisekraanil, käivitub koos Windowsiga.</td></tr>
+    <tr><td>iPad</td><td>Eraldi rakenduseta: Safari → <span class="kbd">kds.posterpos.ee/kds/</span> → „Jaga“ → „Lisa avakuvale“. Et tahvelarvuti ei läheks teistesse rakendustesse, lülitage sisse „Juhendatud juurdepääs“.</td></tr>
+    <tr><td>Mis tahes brauser</td><td>Värske Chrome, Edge, Safari või Firefox mis tahes seadmes: leht <span class="kbd">kds.posterpos.ee/kds/</span>. Sobib proovimiseks ja varuekraaniks.</td></tr>
+    <tr><td>Teler</td><td>Väljastuse kohal või külastajatele (tellimuste numbritega väljastusekraan): brauseriga Smart TV, telerikast või HDMI-ga miniarvuti. Ekraani puudutada pole vaja.</td></tr>
+    <tr><td>Puuteekraanita</td><td>USB-klaviatuur või bump bar: klahvid 1–9 sulgevad järjekorras selle numbriga tellimuse, Enter esimese tellimuse, Backspace toob tagasi viimase valmis tellimuse.</td></tr>
+    <tr><td>Posteri kassa</td><td>Midagi pole vaja paigaldada: nupud „KDS“ ja „Seis“ ilmuvad Posteri kassasse samas seadmes, kus see juba töötab.</td></tr>
+    <tr><td>Halduspaneel</td><td>Avaneb Posteris („Rakendused“ → Paprika KDS) arvutis või telefonis.</td></tr>
+  </table>
+  <p class="muted">Vaja on internetti: Wi-Fi või kaabel. Kui ühendus katkeb, ekraanil tehtud märked ei kao ja saadetakse kohe, kui ühendus taastub. Hoidke tahvelarvutit laadijas.</p>
+  <h3>Paigaldamine</h3>
+  <ul>
+    <li><b>Android.</b> Laadige APK alla lehelt <span class="kbd">kds.posterpos.ee/downloads/</span>, paigaldage, avage ja sisestage ekraani kood. Rakendus käivitub tahvelarvuti sisselülitamisel ise, töötab täisekraanil ega lase ekraanil kustuda.</li>
+    <li><b>Windows.</b> Samal lehel on paigaldusfail arvutile või Windowsiga telerikastile. Esimesel käivitamisel hoiatab Windows tundmatu väljaandja eest: „Lisateave“ → „Käivita ikkagi“.</li>
+    <li><b>Brauser.</b> Mis tahes seade: avage <span class="kbd">kds.posterpos.ee/kds/</span> ja sisestage kood. Tahvelarvutis lisage leht avakuvale ja lülitage automaatne lukustus välja.</li>
+  </ul>
+  <h3>Seaded ekraanil endal (nupp ⚙ päises)</h3>
+  <table>
+    <tr><td>Keel</td><td>Vene, eesti, inglise, rumeenia. Tahvelarvuti võtab ise seadme keele; keelt muudetakse igas tahvelarvutis eraldi.</td></tr>
+    <tr><td>Teksti suurus</td><td>Neli suurust: käeulatuses tahvelarvutile ja väljastuse kohal olevale telerile.</td></tr>
+    <tr><td>Heli ja signaal</td><td>Kuus uue tellimuse helinat, helitugevus, heli väljalülitamine. Hilinenud tellimuste signaali kordamine seadistatakse halduspaneelis jaama juures.</td></tr>
+    <tr><td>Ühenda see ekraan lahti</td><td>Tahvelarvuti ühendatakse lahti. Uueks ühendamiseks on vaja koodi.</td></tr>
+  </table>
+  <h3>Kui midagi on valesti</h3>
+  <ul>
+    <li><b>„Serveriga pole ühendust“</b> päises: kontrollige tahvelarvuti Wi-Fit. Ühenduseta tehtud märked salvestatakse ja saadetakse, kui ühendus taastub.</li>
+    <li><b>„Kassaga pole ühendust“</b>: server ei saanud Posteriga ühendust. Tavaliselt läheb see ise üle; kui püsib, kontrollige internetti ja halduspaneeli jaotist Ühendus Posteriga («Связь с Poster»).</li>
+    <li><b>Tühi ekraan tekstiga „Ühendatud: …“</b>: kõik on korras, tellimusi veel pole. Sisestage kassas tšekk või saatke halduspaneelist proovitellimus.</li>
+    <li><b>„Ekraan pole ühendatud“</b>: sisestage halduspaneelist uus kood.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>4. Kuidas ekraan töötab</h2>
+  <figure><img src="flow-cards.png" alt=""><figcaption>Järjekord vasakult paremale: kiire tellimus esimesena, päis muutub aja jooksul kollaseks ja punaseks, Bolti või Wolti logo külalise nime all, lisandid tulbana: „+“ lisab, punane „− ILMA“ eemaldab, „2×“ kahe rea asemel.</figcaption></figure>
+  <table>
+    <tr><td>Kaart</td><td>Üks tellimus. Päises on laud, tellimuse number või kullertellimuse puhul külalise nimi ja ooteaeg. Selle all ettekandja, külaliste arv ja kullerteenuse logo. Allpool tellimuse kommentaar ja read. Tšeki number ja kassa ei võta kaardil ruumi, need on arhiivis „Tehtud“.</td></tr>
+    <tr><td>Päise värv</td><td>Hall: kõik korras. Kollane: tellimus ootab tavalisest kauem. Punane: hilinenud. Punane triibuline: kiire. Roheline: kõik valmis. Kollane tähendab ekraanil ainult aega.</td></tr>
+    <tr><td>Lisandid</td><td>Roa all tulbana, üks real: „+ Cheddar ×2“ lisab, punane „− ILMA SIBULATA“ eemaldab. Külalise soov rea kohta on viimasel real kollases raamis: „✎ küpsusaste medium“. Kui selles on allergia või pähklid, on rida punane ja märgiga „⚠“. Vaikimisi variante, näiteks „tavaline“, ei näidata.</td></tr>
+    <tr><td>Tellimuse kommentaar</td><td>Plokk kollase ribaga vasakul kohe päise all. Allergia punasega.</td></tr>
+    <tr><td>Puudutus real</td><td>Valmis. Töötajate arvestusega režiimis on esimene puudutus „võtsin“, teine „valmis“. Valmis rea saab viie minuti jooksul uue puudutusega tagasi võtta.</td></tr>
+    <tr><td>Puudutus päisel / „Kõik valmis“</td><td>Kogu tellimus valmis ühe liigutusega.</td></tr>
+    <tr><td>Nupp „i“</td><td>Ainult ridadel, millel on tehnoloogiline kaart, foto või märkus. Retsept Posteri tehnoloogiliselt kaardilt portsjonite arvu järgi ümber arvutatuna, foto ja asutuse märkus.</td></tr>
+    <tr><td>✓ Tehtud</td><td>Ekraani ülaosas. Kõrval on viimane valmis tellimus: puudutus sellel paneb selle tagasi töösse. Nupp ise avab kogu vahetuse arhiivi: aeg, kui kiiresti valmis, read, kes tegi. Otsing laua ja rea järgi, nupp „Tagasi töösse“.</td></tr>
+    <tr><td>Σ Kokkuvõte</td><td>Kui palju kokku teha kõigi tellimuste peale („Mojito ×5“) ja koostisosade summa tehnoloogiliste kaartide järgi.</td></tr>
+    <tr><td>KIIRE</td><td>Tellimus esimesena kõigis jaamades punase märgiga. Märgitakse sõnaga „kiire“ tšeki kommentaaris, nupuga kassas või kaardi päise menüüst.</td></tr>
+    <tr><td>Käigud</td><td>Eelroad enne, soojad road pärast. Soe roog ootab hallina märgiga „Käik 2 · ootab käsku“. Käsu annab nupp kaardil, väljastus, kassa või taimer.</td></tr>
+    <tr><td>alusta m:ss pärast</td><td>Kiiresti valmiv rida annab märku, millal alustada, et saada valmis koos kaua valmivaga.</td></tr>
+    <tr><td>Ettetellimused</td><td>Kellaajaks tellitud kullertellimus ootab eraldi ribal all ja käivitub ise N minutit enne tähtaega. Nupp „Alusta kohe“.</td></tr>
+    <tr><td>Rea allhoidmine</td><td>Anda rida teisele jaamale, kui teie oma on ülekoormatud.</td></tr>
+    <tr><td>Kaardi päise allhoidmine</td><td>Tellimuse menüü: vastus ettekandjale („hilineb 10 min“, „otsas…“, „küsi külaliselt“) ja „Kiire“.</td></tr>
+    <tr><td>Väljastus</td><td>Näeb iga tellimust tervikuna kõigist jaamadest ja märgib „Väljastatud“. Read on rühmitatud jaamade kaupa: „Köök“, „Baar“. Valmis jaam linnukesega liigub alla, üleval on see, mida väljastus veel ootab.</td></tr>
+    <tr><td>Numbrid üleval</td><td>Mitu tellimust on töös, mitu hilinenud, keskmine ja pikim ooteaeg, stopp-nimekiri. „veel 3 ↓“ tähendab, et kolm kaarti on ekraani servast allpool.</td></tr>
+    <tr><td>Uus tellimus allpool</td><td>Kui kaart ei mahtunud ekraanile, vilgub all riba „Uus tellimus allpool: Laud 5 ↓“. Puudutus kerib selleni. Kui tellimusi on rohkem, kui mahub, muutuvad kaardid ise kompaktsemaks. Kui tellimusi on vähe, suuremaks.</td></tr>
+  </table>
+  <div class="two" style="margin-top:12pt">
+    <figure class="small"><img src="flow-split.png" alt=""><figcaption>Jagatud vaade: kaardid külaliste kaupa vasakul, partiid paremal, ettetellimused all.</figcaption></figure>
+    <figure class="small"><img src="done-card.png" alt=""><figcaption>Arhiiv „✓ Tehtud“: tellimuse kaart iga portsjoni valmimisajaga.</figcaption></figure>
+  </div>
+  <h3>Jaama režiimid (määratakse halduspaneelis)</h3>
+  <ul>
+    <li><b>Kaardid («Карточки»).</b> Üks tellimus, üks kaart. Köögile ja baarile.</li>
+    <li><b>Partiid («Партии»).</b> Üks rida iga roa kohta kõigi tellimuste peale: „6 · Friikartulid · tellimused: Laud 1 ×2, Laud 2“. Nupud „Tegin 1“ ja „Kõik“. Friikartulitele ja grillile.</li>
+    <li><b>Kaardid ja partiid («Карточки и партии»).</b> Mõlemad vaated ühel ekraanil.</li>
+  </ul>
+
+</section>
+
+<section class="page">
+  <h2>5. Kullerid ja veebitellimused: Bolt, Wolt, koduleht</h2>
+  <p class="lead">Posteri integratsioonidest Bolt Foodi, Wolti, Glovo, Foodora, Fudy ning teie kodulehe või rakendusega tulevad tellimused ekraanile kohe, nagu tavaline tšekk. Eraldi pole vaja midagi ühendada.</p>
+  <table>
+    <tr><td>Külalise nimi pealkirjas</td><td>Kullertellimusel pole lauda, seepärast on kaardi pealkiri külalise nimi: „Kristina K.“. Nii küsib kuller ka tellimust.</td></tr>
+    <tr><td>Teenuse logo</td><td>Bolti, Wolti, Glovo või „APP“ logo nime all olevas reas ja värviline riba vasakul. Juba kaugelt on näha, milline kuller tuleb.</td></tr>
+    <tr><td>Külalise soovid</td><td>Integratsiooni rida „11:33 Bolt / Nimi“ ei kordu kommentaarina. Soov roa kohta („ilma tomatiteta“) läheb selle roa reale, mitte kogu tellimuse kohale.</td></tr>
+    <tr><td>Lisandid</td><td>Kulleriäpis valitud roa lisandid võetakse Posteri tšeki ajaloost ja näidatakse kataloogi järgi: „+ Red Bull Sugar free 0,25“, „+ Cheddar juustukaste“.</td></tr>
+    <tr><td>Tellimus kellaajaks</td><td>Kui kommentaaris on PREORDER ja kellaaeg, on nime all „kell 20.52“ ja taimer loeb tähtajani. Eraldi ribale ettetellimuseks läheb ainult tellimus, mille tähtaeg on kaugemal kui N minutit (vaikimisi 90). Lähima tunni tellimus valmistatakse kohe.</td></tr>
+  </table>
+  <div class="box"><b>Oma teenus või koduleht.</b> Halduspaneelis Seaded → Kullerteenused («Настройки» → «Агрегаторы доставки»): nimi, sõnad, mida tšeki kommentaarist otsida, ja värv. Näiteks «Сайт / App» sõnade „app, сайт, site“ järgi.</div>
+
+  <h2 style="margin-top:14pt">6. Köök ja ettekandja ühenduses</h2>
+  <table>
+    <tr><td>Vastus ettekandjale</td><td>Hoidke kaardi päist all ja valige „Kelnerile“: „Hilineb 5 / 10 / 15 min“, „Otsas…“ või „Küsi külaliselt“. Ettekandja Posteri kassas ilmub teade laua numbriga, kaardile jääb märk „✉ +10 min“.</td></tr>
+    <tr><td>Stopp-nimekiri</td><td>„Otsas…“ paneb rea stopp-nimekirja. See on näha kõigi ekraanide ülaosas ja ettekandjate kassas. Puudutus stopp-nimekirja real toob selle tagasi müüki. Hommikul tühjeneb stopp-nimekiri ise.</td></tr>
+    <tr><td>„Ootab väljastust“</td><td>Tellimus on valmis, kuid seda pole N minuti jooksul (vaikimisi 5) ära viidud. Kaart vilgub väljastuses punaselt kirjaga „ootab väljastust“ ja ajaga, ettekandja saab kassasse meeldetuletuse.</td></tr>
+    <tr><td>Teade „Laud 5 on valmis“</td><td>Kui kõik tellimuse read on valmis, näitab kassa teadet ettekandjale, kes tellimuse vastu võttis.</td></tr>
+    <tr><td>Teata probleemist</td><td>⚙ tahvelarvutis → „Teata probleemist“: „Tellimus ei jõudnud ekraanile“, „Ei saa valmis märkida“, „Ekraan on aeglane või hangub“. Ekraani oleku hetktõmmis läheb ise kasutajatoele.</td></tr>
+  </table>
+  <h2 style="margin-top:14pt">7. Posteri kassa: mida ettekandja näeb</h2>
+  <p>Kui kassa on koodiga ühendatud (seadistusabi samm Ekraanid («Экраны») või halduspaneelis Ekraanid ja kassad («Экраны и кассы»)), ilmub Posteri kassasse rakendus KDS.</p>
+  <table>
+    <tr><td>„Seis“ tellimuses</td><td>Mitu rida on iga jaama kohta valmis ja kes valmistab. Siin on ka nupud „Kiire“ ja „Serveeri 2. käik“, kullertellimuse tähtaeg ja külaliste numbrid.</td></tr>
+    <tr><td>„KDS“ funktsioonides</td><td>Jaama ekraan otse kassas, kui baarmen töötab selle taga. Sisselogimine ilma PIN-ita: kassa teab, kes selle taga on.</td></tr>
+    <tr><td>Teade „Laud 5 on valmis“</td><td>Kui kõik tellimuse read on valmis, näitab kassa teadet ettekandjale, kes tellimuse vastu võttis.</td></tr>
+    <tr><td>Köögi vastused ja stopp</td><td>„Laud 5: hilineb 10 min“, „Otsas: burger“, „Laud 8 ootab väljastamist 6 min“. Stopp-nimekiri on kassas KDS-i aknas ribana näha.</td></tr>
+    <tr><td>„Ekraanid ja mis neile läheb“</td><td>Asutuse tahvelarvutite nimekiri, igaühel lülitid Posteri tsehhide kaupa, tunnus „võrgus“, „Kontrolli ühendust“ ja „Proovikaart“. Tsehh läheb ühele tahvelarvutile; kaks samade tsehhidega tahvelarvutit näitavad sama.</td></tr>
+  </table>
+  <div class="box warn"><b>Kas köögiprinterit on vaja?</b> Ei. Režiimis Kohe pärast tšekki sisestamist («Сразу, как пробили в чек», vaikimisi) pole kassas nuppu „Saada tsehhi“ vaja: read jõuavad ekraanile ise. Režiim Pärast tsehhi saatmist («После «Отправить бегунок»») vajab Posteri kassas köögitšekkide seadet (printer või Kitchen Kit) ja on vajalik ainult saalile, kus tellimus pannakse kokku pika aja jooksul.</div>
+</section>
+
+<section class="page">
+  <h2>8. Halduspaneel: jaotised ja peamised seaded</h2>
+  <p>Halduspaneel avaneb aadressil <span class="kbd">kds.posterpos.ee/admin/</span> (sisselogimine Posteri kaudu või asutuse nime ja parooliga) ning Posteris rakenduses Paprika KDS.</p>
+  <figure><img src="admin-home.png" alt=""><figcaption>Ülevaade («Обзор»): ühendus Posteriga, võrgus olevad ekraanid, portsjonid praegu ja päeva jooksul, nimekiri „mida seadistada“.</figcaption></figure>
+  <table>
+    <tr><td>Ülevaade («Обзор»)</td><td>Asutuse seis ja järgmine seadistussamm. Nupp Seadistusabi («Мастер настройки») käivitab seadistusabi uuesti.</td></tr>
+    <tr><td>Ekraanid ja kassad<br>(«Экраны и кассы»)</td><td>Seadmete ühendamine koodiga, kes on võrgus, millist jaama tahvelarvuti näitab, link külastajatele mõeldud väljastuse telerile.</td></tr>
+    <tr><td>Jaamad («Станции»)</td><td>Millised Posteri tsehhid lähevad millisesse jaama. Igal jaamal: ekraani vaade, üks või kaks puudutust, tellimuste järjekord, heli, ülevool varujaama ülekoormuse korral, vihje „alusta … pärast“, fotod ridadel.</td></tr>
+    <tr><td>Töötajad («Сотрудники»)</td><td>Vajalik ainult töötajate arvestuse korral: kes ekraanidel töötab ja igaühe PIN.</td></tr>
+    <tr><td>Read ja normid<br>(«Позиции и нормы»)</td><td>Portsjoni ajanorm (võetakse Posteri tehnoloogiliselt kaardilt, saab määrata ise või täita tegelike andmete järgi («заполнить по факту»)), tükitasu portsjoni eest, märkus kokale.</td></tr>
+    <tr><td>Seaded («Настройки»)</td><td>Vt tabelit allpool.</td></tr>
+    <tr><td>Ühendus Posteriga<br>(«Связь с Poster»)</td><td>Kas ühendus töötab, tegevuste logi, müügiajaloo laadimine.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h3 style="margin-top:0">Peamised seaded</h3>
+  <table>
+    <tr><td>Millal tellimus ilmub<br>(«Когда заказ появляется»)</td><td>Kohe pärast tšekki sisestamist («Сразу, как пробили в чек», vaikimisi) või pärast tsehhi saatmist («После «Отправить бегунок»»).</td></tr>
+    <tr><td>Tellimuse read ühel kaardil<br>(«Позиции одного заказа в одной карточке»)</td><td>90 sekundi jooksul sisestatud read koondatakse ühele kaardile. Hiljem lisatu saab eraldi kaardiks „LISATELLIMUS“.</td></tr>
+    <tr><td>Ettetellimused<br>(«Предзаказы»)</td><td>Ettetellimuseks loetakse tellimust, mille tähtaeg on kaugemal kui N minutit (vaikimisi 90). See ootab ribal ja käivitub ise M minutit enne tähtaega (vaikimisi 20).</td></tr>
+    <tr><td>Kullerteenused<br>(«Агрегаторы доставки»)</td><td>Teenused ja nende värvid: Wolt, Bolt Food, Glovo, Foodora, Fudy, «Сайт / App». Saab lisada oma.</td></tr>
+    <tr><td>Lisandid: ära näita<br>(«Добавки: не показывать»)</td><td>Posteri vaikimisi variantide nimed, mille ekraan peidab, näiteks „tavaline, standard, regular“.</td></tr>
+    <tr><td>„Ootab väljastust“ pärast, min<br>(«„Ждёт выдачи“ через, мин»)</td><td>Mitme minuti pärast hakkab valmis, kuid väljastamata tellimus väljastuses vilkuma ja ettekandjale meelde tuletama. 0 lülitab välja.</td></tr>
+    <tr><td>Käigud kategooriate kaupa<br>(«Подачи по категориям»)</td><td>„Eelroad = 1, Soojad road = 2“. Käik, mille ettekandja valis Posteris köögitšeki saatmisel, on tähtsam. Automaatne käsk: järgmine käik N minutit pärast eelmise valmimist.</td></tr>
+    <tr><td>Kiired tellimused<br>(«Срочные заказы»)</td><td>Sõnad tšeki kommentaaris, mis muudavad tellimuse kiireks: „срочно, rush, vip, kiire, urgent“.</td></tr>
+    <tr><td>Kollane ja punane pärast, min<br>(«Жёлтая и красная через, мин»)</td><td>Millal kaart värvi muudab. Väljastuse eesmärk aruande „Päeva tundide kaupa“ jaoks.</td></tr>
+    <tr><td>Töötajate arvestus<br>(«Учёт по сотрудникам»)</td><td>Klassikaline KDS või PIN-iga ja arvestusega, kes võttis ja kes valmistas.</td></tr>
+    <tr><td>Asutuse formaat<br>(«Формат заведения»)</td><td>Saal laudadega või kiirtoit tellimuste numbrite ja väljastuse teleriga.</td></tr>
+    <tr><td>Halduspaneeli parool<br>(«Пароль админки»)</td><td>Sisselogimiseks ilma Posterita.</td></tr>
+  </table>
+  <figure class="small"><img src="admin-devices.png" alt=""><figcaption>Ekraanid ja kassad («Экраны и кассы»): ühendamise vorm ja seadmete tabel tunnusega «в сети» (võrgus).</figcaption></figure>
+
+  <h2 style="margin-top:14pt">9. Aruanded</h2>
+  <p>Periood: täna, eile, 7 päeva, kuu, oma valik. Iga tabeli saab eksportida Excelisse.</p>
+  <table>
+    <tr><td>Kes valmistas<br>(«Кто приготовил»)</td><td>Portsjonid, tükitasu kokku, keskmine valmistamisaeg ja külalise ooteaeg, normi piires valmistatute osakaal.</td></tr>
+    <tr><td>Jaamad<br>(«Станции»)</td><td>Portsjonid, keskmine aeg, aeg, millest 90% tellimusi on kiiremad, töötajad.</td></tr>
+    <tr><td>Väljastus<br>(«Раздача»)</td><td>Kes tellimused väljastas, ooteaeg väljastuses.</td></tr>
+    <tr><td>Müük<br>(«Продажи»)</td><td>Kes sisestas ja müüs, Posteri suletud tšekkide põhjal.</td></tr>
+    <tr><td>Read<br>(«Позиции»)</td><td>Portsjonite arv, keskmine aeg, norm, normi piires valmistatute osakaal.</td></tr>
+    <tr><td>Päeva tundide kaupa<br>(«По часам дня»)</td><td>Tšekid, portsjonid, aeg, väljastuse eesmärgi piires valminud tellimuste osakaal.</td></tr>
+    <tr><td>Ettevalmistus<br>(«Заготовки»)</td><td>Mitu portsjonit igast reast läheb valitud nädalapäeval tavaliselt iga tunni kohta. Vihje, kui palju avamiseks ja tipptunniks ette valmistada.</td></tr>
+    <tr><td>Kadude kontroll<br>(«Контроль потерь»)</td><td>Valmistatud ja tšekist kustutatud read, rippuma jäänud tellimused, ülevõtmised, käsitsi parandused.</td></tr>
+  </table>
+
+  <h2 style="margin-top:18pt">10. Korduma kippuvad küsimused</h2>
+  <p><b>Mitu asutust ühes Posteri kontos.</b> Jaamad ja tahvelarvutid seotakse konkreetse asutusega, kassa näeb ainult oma asukoha tšekke. Seadistusabi läbitakse iga asutuse jaoks eraldi.</p>
+  <p><b>Internet kadus.</b> Tahvelarvutid ja kassa suhtlevad serveri kaudu, seega ühenduse puudumisel uusi tellimusi ei tule. Ühenduseta tehtud märked salvestatakse ja saadetakse hiljem. Pilootperioodiks hoidke köögiprinter käepärast.</p>
+  <p><b>Tahvelarvuti vahetati.</b> Vajutage jaotises Ekraanid ja kassad («Экраны и кассы») selle ekraani juures Uus kood («Новый код») ja sisestage see uues tahvelarvutis: vana ühendatakse lahti.</p>
+  <p><b>Rida läheb valesse jaama.</b> Märkige jaotises Jaamad («Станции») soovitud jaama juures Posteri tsehh. Kui tsehhe pole märgitud, valitakse jaam nime järgi.</p>
+  <p><b>Tahan kontrollida, et kõik töötab, kassat puutumata.</b> Seadistusabi → Kontroll → Saada proovitellimus («Мастер настройки» → «Проверка» → «Отправить пробный заказ»). Sama saab teha kassast ühe tahvelarvuti jaoks.</p>
+  <p><b>Bolti tellimus tuli ilma lisanditeta.</b> Lisandid võetakse Posteri tšeki ajaloost. Kui Posteris pole roa tehnoloogilisel kaardil neid lisandeid, näitab ekraan seda, mida integratsioon edastas. Kontrollige, et lisandid on Posteris roa juures olemas.</p>
+  <p><b>Ekraanil on üleliigne variant, näiteks „Tavaline portsjon“.</b> Lisage selle nimi: Seaded → Lisandid → Ära näita ekraanil («Настройки» → «Добавки» → «Не показывать на экране»).</p>
+  <p><b>Kuidas muuta tahvelarvuti keelt.</b> Nupp ⚙ ekraani päises, esimene rida „Keel“.</p>
+  <p><b>Kust leida rakendus Posteris.</b> Posteri haldus → „Rakendused“ → Paprika KDS või otselink<br><span class="kbd url">teie-konto.joinposter.com/manage/applications/info/kds-pro</span>. Samas saab rakenduse ka välja lülitada.</p>
+  <div class="footer-note">Kasutajatugi: nupp Teata probleemist («Сообщить о проблеме») halduspaneeli päises. Kirjeldage, mis juhtus, ekraanide ja Posteri ühenduse seis lisatakse ise. Kui ühendasite partneri kaudu, näeb partner sõnumit oma kontol.</div>
+</section>
+
+</body>
+</html>

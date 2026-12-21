@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paprika KDS — guide for venues</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font: 11pt/1.5 "Carlito", "DejaVu Sans", sans-serif; color: #1b1f24; margin: 0; }
+  h1 { font-size: 26pt; margin: 0 0 6pt; line-height: 1.15; }
+  h2 { font-size: 17pt; margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid #2563eb; color: #0f1b3d; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14pt 0 4pt; color: #1f2a44; break-after: avoid; }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .brand { font-size: 13pt; letter-spacing: .12em; text-transform: uppercase; color: #2563eb; font-weight: 700; margin-bottom: 18pt; }
+  .cover .sub { font-size: 14pt; color: #4b5563; margin-top: 8pt; max-width: 130mm; }
+  .cover .meta { margin-top: 40pt; color: #6b7280; font-size: 10pt; }
+  .page { break-before: page; }
+  .lead { font-size: 12pt; color: #374151; }
+  .box { background: #f3f6fb; border-left: 4px solid #2563eb; padding: 8pt 11pt; margin: 8pt 0 10pt; border-radius: 4px; }
+  .box.warn { background: #fff7ed; border-color: #f59e0b; }
+  .box b { color: #0f1b3d; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps li { counter-increment: s; position: relative; padding-left: 30pt; margin-bottom: 9pt; }
+  .steps li ul { margin: 4pt 0 4pt 0; padding-left: 14pt; list-style: disc; }
+  .steps li ul li { counter-increment: none; padding-left: 0; margin-bottom: 3pt; }
+  .steps li ul li::before { content: none; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: 1pt; width: 20pt; height: 20pt; border-radius: 50%; background: #2563eb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10.5pt; }
+  .steps li b { display: block; font-size: 11.5pt; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 88mm; border: 1px solid #d9dee7; border-radius: 6px; display: block; margin: 0 auto; }
+  figure.small img { max-height: 64mm; }
+  figcaption { font-size: 9.5pt; color: #6b7280; margin-top: 4pt; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 5pt 7pt; border-bottom: 1px solid #e3e6eb; }
+  th { background: #f3f6fb; font-weight: 700; color: #0f1b3d; }
+  td:first-child { font-weight: 700; white-space: nowrap; width: 34%; }
+  .kbd.url { white-space: nowrap; font-size: 9.5pt; }
+  .kbd { font-family: "DejaVu Sans Mono", monospace; background: #eef0f3; padding: 1pt 5pt; border-radius: 3px; font-size: 10pt; }
+  .muted { color: #6b7280; }
+  .toc li { margin-bottom: 4pt; }
+  .footer-note { margin-top: 20pt; font-size: 9.5pt; color: #6b7280; border-top: 1px solid #e3e6eb; padding-top: 6pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">Paprika KDS</div>
+  <h1>Order screens for the kitchen, bar and fast food</h1>
+  <div class="sub">A guide for venues. First the short version: what to do and how to set it up. Then the details: settings and every feature.</div>
+  <div class="meta">Version of 21 December 2026 · kds.posterpos.ee</div>
+</section>
+
+<section class="page">
+  <h2>In short: what to do</h2>
+  <p class="lead">Half an hour, no developer needed. Cashiers change nothing, and you don’t need a kitchen ticket printer.</p>
+  <h3>What you need</h3>
+  <ul>
+    <li>A Poster account with a register.</li>
+    <li>For each station: an Android tablet, a TV box or a Windows computer. A regular browser also works.</li>
+    <li>Wi-Fi in the venue and an internet connection.</li>
+  </ul>
+  <h3>Setup step by step</h3>
+  <ol class="steps">
+    <li><b>Install the app in Poster.</b> Open in your browser<br><span class="kbd url">https://<i>your-account</i>.joinposter.com/manage/applications/info/kds-pro</span><br>(replace <i>your-account</i> with your Poster account name) and press “Install”. The setup wizard opens. Another way: <span class="kbd">kds.posterpos.ee</span> → Connect via Poster («Подключить через Poster»).</li>
+    <li><b>Answer the wizard.</b> Venue type (bar, restaurant, fast food) and how to mark orders ready. For most venues: one tap, no PIN («одно касание, без PIN»).</li>
+    <li><b>Put the app on the tablet.</b> Android: the APK from <span class="kbd">kds.posterpos.ee/downloads/</span>. Windows: the installer is on the same page. Any other device: a browser at <span class="kbd">kds.posterpos.ee/kds/</span>.</li>
+    <li><b>Connect the tablet.</b> At the Screens («Экраны») step of the wizard, press Get code («Получить код») next to the station. On the tablet, enter the six-digit code or scan the QR code. The wizard shows Connected («Подключён»). Repeat for each station.</li>
+    <li><b>Test it.</b> Press Send test order («Отправить пробный заказ»), then tap “Ready” on the tablet. The wizard says All working («Всё работает»).</li>
+    <li><b>Optional: the register.</b> Code for register («Код для кассы») at the Screens step → in the Poster register, open the KDS app and enter the code. Waiters get a “Status” button in the order.</li>
+  </ol>
+  <div class="box"><b>Done, you can start working.</b> Ring up orders as usual: items appear on their station’s screen by themselves, and the cook marks them ready with a tap. Everything else (courses, rush orders, scheduled orders, reports) is set up later in the admin panel and described below.</div>
+</section>
+
+<section class="page">
+  <h2>In detail</h2>
+  <p class="muted">What follows is a reference: how it all works, the settings and the features.</p>
+  <ol class="toc">
+    <li>What it is and how it works</li>
+    <li>Connecting in ten minutes</li>
+    <li>The tablet at the station</li>
+    <li>How the screen works</li>
+    <li>Delivery and online orders: Bolt, Wolt, your website</li>
+    <li>Kitchen and waiters in touch: replies, stop list, “waiting on the pass”</li>
+    <li>Poster register: what the waiter sees</li>
+    <li>Admin panel: sections and main settings</li>
+    <li>Reports</li>
+    <li>Frequently asked questions</li>
+  </ol>
+
+  <h2 style="margin-top:18pt">1. What it is and how it works</h2>
+  <p class="lead">Paprika KDS replaces paper kitchen tickets with screens. A waiter or cashier rings up the order in the Poster register as usual, and the items appear on the right station’s tablet by themselves: drinks at the bar, hot dishes in the kitchen. The cook marks items ready with one tap, the pass sees the whole order, and the waiter gets a “Table 5 ready” notification.</p>
+  <div class="box"><b>Cashiers don’t need to do anything new.</b> The system picks up checks from Poster every few seconds. No buttons, printers or settings on the register.</div>
+  <h3>Three steps from check to guest</h3>
+  <ol>
+    <li><b>Register.</b> The item is rung up on the check. A few seconds later it is on the screen.</li>
+    <li><b>Station.</b> Each item goes to its station’s screen based on the workshop set in Poster. The card shows the table, waiter, comments, modifiers and how long the order has been waiting. The card turns yellow, then red, if it waits too long.</li>
+    <li><b>Ready.</b> Tap an item: it’s ready. Tap the card header: the whole order is ready. The pass marks it “Served”. Everything done during the shift stays in the archive on the screen and in the admin reports.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h2>2. Connecting in ten minutes</h2>
+  <ol class="steps">
+    <li><b>Connect via Poster.</b> There are two ways, with the same result:
+      <ul>
+        <li><b>From Poster.</b> Open <span class="kbd url">https://<i>your-account</i>.joinposter.com/manage/applications/info/kds-pro</span> in your browser (<i>your-account</i> is your Poster account name) and press “Install”. The KDS admin panel opens inside Poster, under “Applications”.</li>
+        <li><b>From the website.</b> Open <span class="kbd">kds.posterpos.ee</span> and press Connect via Poster («Подключить через Poster»). Poster asks you to confirm access.</li>
+      </ul>
+      You sign in with the same account as in Poster; no separate password is needed.</li>
+    <li><b>Venue.</b> The wizard asks the venue type (bar, restaurant, fast food) and how to mark orders ready: classic KDS (one tap, no PIN, suits most) or with staff tracking (each person signs in with a PIN; you see who cooked what).</li>
+    <li><b>Screens.</b> Next to each station, press Get code («Получить код»): a six-digit code and a QR code appear. On the tablet, open the Paprika KDS app and enter the code, or scan the QR with the camera: the screen page opens with the code filled in. Once the tablet connects, the wizard shows Connected («Подключён»).</li>
+    <li><b>Test.</b> Press Send test order («Отправить пробный заказ»). A test card («ТЕСТ») appears on every screen. Mark it ready on the tablet and the wizard says All working («Всё работает»). You can test one tablet now, the rest later.</li>
+    <li><b>Register (optional).</b> At the Screens («Экраны») step, press Code for register («Код для кассы»). In the Poster register, open the KDS app and enter the code: waiters get a “Status” button in the order and the station screen in “Functions”.</li>
+  </ol>
+  <figure class="small"><img src="wiz-2.png" alt=""><figcaption>The Screens step: code, QR code and live connection status for each station.</figcaption></figure>
+</section>
+
+<section class="page">
+  <div class="two">
+    <figure class="small"><img src="wiz-tablet.png" alt=""><figcaption>A test order on the tablet. Tapping “Ready” completes the test.</figcaption></figure>
+    <figure class="small"><img src="wiz-3.png" alt=""><figcaption>The Check step («Проверка»): which screen answered and which station has no tablet connected yet.</figcaption></figure>
+  </div>
+  <div class="box"><b>The code is valid for 15 minutes and works once.</b> After connecting, the tablet remembers its screen, so you won’t need the code again. If you replace the tablet, get a new code in the admin panel under Screens and registers («Экраны и кассы»).</div>
+
+  <h2 style="margin-top:14pt">3. The tablet at the station</h2>
+  <h3>Which devices it works on</h3>
+  <table>
+    <tr><td>Android tablet</td><td>The main option for kitchen and bar. The Paprika KDS app (APK), Android 5.1 or newer; Android 9+ and a screen of 10 inches or more is better. Android TV boxes also work.</td></tr>
+    <tr><td>Windows computer</td><td>Windows 10 or 11: PC, all-in-one, touch monitor, Windows tablet. The Paprika KDS app: full screen, starts with Windows.</td></tr>
+    <tr><td>iPad</td><td>No separate app: Safari → <span class="kbd">kds.posterpos.ee/kds/</span> → “Share” → “Add to Home Screen”. To keep the tablet from switching to other apps, turn on “Guided Access”.</td></tr>
+    <tr><td>Any browser</td><td>An up-to-date Chrome, Edge, Safari or Firefox on any device: the page <span class="kbd">kds.posterpos.ee/kds/</span>. Good for testing and as a backup screen.</td></tr>
+    <tr><td>TV</td><td>Above the pass or for guests (the “Order pickup” screen with order numbers): a Smart TV with a browser, a TV box or a mini PC over HDMI. No need to touch the screen.</td></tr>
+    <tr><td>No touch screen</td><td>A USB keyboard or bump bar: keys 1–9 close the order with that number in the queue, Enter closes the first order, Backspace brings back the last ready one.</td></tr>
+    <tr><td>Poster register</td><td>Nothing to install: the “KDS” and “Status” buttons appear in the Poster register on the same device where it already runs.</td></tr>
+    <tr><td>Admin panel</td><td>Opens inside Poster (“Applications” → Paprika KDS) on a computer or phone.</td></tr>
+  </table>
+  <p class="muted">You need internet: Wi-Fi or cable. If the connection drops, marks on the screen are not lost and are sent as soon as it comes back. Keep the tablet on the charger.</p>
+  <h3>Installation</h3>
+  <ul>
+    <li><b>Android.</b> Download the APK from <span class="kbd">kds.posterpos.ee/downloads/</span>, install it, open it and enter the screen code. The app starts by itself when the tablet turns on, runs full screen and keeps the screen from going dark.</li>
+    <li><b>Windows.</b> The same page has an installer for a computer or a Windows TV box. On first launch Windows warns about an unknown publisher: “More info” → “Run anyway”.</li>
+    <li><b>Browser.</b> Any device: open <span class="kbd">kds.posterpos.ee/kds/</span> and enter the code. On a tablet, add the page to the home screen and turn off auto-lock.</li>
+  </ul>
+  <h3>Settings on the screen itself (the ⚙ button in the header)</h3>
+  <table>
+    <tr><td>Language</td><td>Russian, Estonian, English, Romanian. The tablet uses the device language by default; it is set on each tablet separately.</td></tr>
+    <tr><td>Text size</td><td>Four sizes: for a tablet within arm’s reach and for a TV above the pass.</td></tr>
+    <tr><td>New order sound</td><td>Six new-order sounds, volume, sound off. Repeating the alert for overdue orders is set per station in the admin panel.</td></tr>
+    <tr><td>Disconnect this screen</td><td>Unpairs the tablet. To connect it again you need a code.</td></tr>
+  </table>
+  <h3>If something is wrong</h3>
+  <ul>
+    <li><b>“No connection to server”</b> in the header: check the tablet’s Wi-Fi. Marks made while offline are saved and sent when the connection is back.</li>
+    <li><b>“No connection to POS”</b>: the server could not reach Poster. It usually clears up by itself; if it persists, check the internet and the Poster connection («Связь с Poster») section in the admin panel.</li>
+    <li><b>Empty screen with the text “Connected: …”</b>: all is fine, there are just no orders yet. Ring up a check at the register or send a test order from the admin panel.</li>
+    <li><b>“Screen not paired”</b>: enter a new code from the admin panel.</li>
+  </ul>
+</section>
+
+<section class="page">
+  <h2>4. How the screen works</h2>
+  <figure><img src="flow-cards.png" alt=""><figcaption>The queue runs left to right: the rush order first, the header turns yellow and red over time, the Bolt or Wolt logo under the guest’s name, modifiers in a column: “+” to add, red “− WITHOUT” to remove, “2×” instead of two lines.</figcaption></figure>
+  <table>
+    <tr><td>Card</td><td>One order. The header shows the table, the order number or the delivery guest’s name, and the waiting time. Below: the waiter, number of guests, the delivery service logo. Then the order comment and the items. The check number and register take no space on the card; they are in the “✓ Done” archive.</td></tr>
+    <tr><td>Header colour</td><td>Grey: all fine. Yellow: the order is waiting longer than usual. Red: overdue. Red striped: rush. Green: all ready. Yellow on the screen only ever means time.</td></tr>
+    <tr><td>Modifiers</td><td>In a column under the dish, one per line: “+ Cheddar ×2” to add, red “− WITHOUT ONION” to remove. The guest’s request for the item is the last line, in a yellow frame: “✎ cooked medium”. If it mentions an allergy or nuts, the line is red with “⚠”. Default options such as “regular portion” are not shown.</td></tr>
+    <tr><td>Order comment</td><td>A block with a yellow stripe on the left, right under the header. Allergies in red.</td></tr>
+    <tr><td>Tap on an item</td><td>Ready. In staff tracking mode the first tap means “taken”, the second “ready”. A ready item can be undone with another tap within five minutes.</td></tr>
+    <tr><td>Tap on the header / “All ready”</td><td>The whole order is ready in one move.</td></tr>
+    <tr><td>The “i” button</td><td>Only on items with a recipe, photo or note. The recipe from Poster, scaled to the number of portions, the photo and the venue note.</td></tr>
+    <tr><td>✓ Done</td><td>At the top of the screen. Next to it, the last ready order: tap it to put it back in progress. The button itself opens the whole shift’s archive: time, how long it took, items, who. Search by table and item, and a “Put back in progress” button.</td></tr>
+    <tr><td>Σ Summary</td><td>How much to make across all orders (“Mojito ×5”) and the total ingredients from recipes.</td></tr>
+    <tr><td>RUSH</td><td>The order goes first on every station with a red label. Set it with a rush word such as “rush” in the check comment, with a button on the register, or from the menu on the card header.</td></tr>
+    <tr><td>Courses</td><td>Starters first, mains later. Mains wait in grey marked “Course 2 · waiting to fire”. They are fired by a button on the card, by the pass, by the register or by a timer.</td></tr>
+    <tr><td>Start in m:ss</td><td>A quick item tells you when to start so it is ready together with a slow one.</td></tr>
+    <tr><td>Scheduled orders</td><td>Delivery for a set time waits in a separate strip at the bottom and starts by itself N minutes before it is due. A “Start now” button.</td></tr>
+    <tr><td>Hold a row</td><td>Hand the item to another station if yours is overloaded.</td></tr>
+    <tr><td>Hold the card header</td><td>The order menu: a reply to the waiter (“10 min late”, “Out of…”, “Ask the guest”) and “Rush”.</td></tr>
+    <tr><td>The pass</td><td>Sees every order in full, from all stations, and marks it “Served”. Items are grouped by station: “Kitchen”, “Bar”. A finished station gets a tick and moves down; at the top is what the pass is still waiting for.</td></tr>
+    <tr><td>Numbers at the top</td><td>How many orders are in progress, how many are overdue, the average and the longest wait, the stop list. “3 more ↓” means three cards are below the edge of the screen.</td></tr>
+    <tr><td>New order below the edge</td><td>If a card did not fit, a banner blinks at the bottom: “New order below: Table 5 ↓”. Tap it to scroll there. When there are more orders than fit, cards get more compact by themselves. When there are few orders, they get bigger.</td></tr>
+  </table>
+  <div class="two" style="margin-top:12pt">
+    <figure class="small"><img src="flow-split.png" alt=""><figcaption>Split view: cards by guest on the left, batches on the right, scheduled orders at the bottom.</figcaption></figure>
+    <figure class="small"><img src="done-card.png" alt=""><figcaption>The “✓ Done” archive: an order card with the ready time of each portion.</figcaption></figure>
+  </div>
+  <h3>Station modes (set in the admin panel)</h3>
+  <ul>
+    <li><b>Cards («Карточки»).</b> One order, one card. For the kitchen and bar.</li>
+    <li><b>Batches («Партии»).</b> One row per item across all orders: “6 · Fries · for: Table 1 ×2, Table 2”. “Made 1” and “All” buttons. For fries and the grill.</li>
+    <li><b>Cards and batches («Карточки и партии»).</b> Both views on one screen.</li>
+  </ul>
+
+</section>
+
+<section class="page">
+  <h2>5. Delivery and online orders: Bolt, Wolt, your website</h2>
+  <p class="lead">Orders from Poster’s integrations with Bolt Food, Wolt, Glovo, Foodora, Fudy and your own website or app reach the screen right away, like a normal check. Nothing extra to connect.</p>
+  <table>
+    <tr><td>Guest’s name in the header</td><td>A delivery order has no table, so the card is titled with the guest’s name: “Kristina K.”. That is how the courier asks for the order.</td></tr>
+    <tr><td>Service logo</td><td>The Bolt, Wolt or Glovo logo, or “APP”, in the line under the name, plus a coloured stripe on the left. You can see from afar which courier is coming.</td></tr>
+    <tr><td>Guest requests</td><td>The integration line “11:33 Bolt / Name” is not repeated as a comment. A request for a dish (“no tomatoes”) goes on that dish’s line instead of hanging over the whole order.</td></tr>
+    <tr><td>Modifiers</td><td>Modifiers chosen in the delivery app are taken from the Poster check history and shown by catalogue name: “+ Red Bull Sugar free 0,25”, “+ Cheddar juustukaste”.</td></tr>
+    <tr><td>Order for a set time</td><td>If the comment has PREORDER and a time, the card shows “due 20:52” under the name, and the timer counts down to that time. Only an order more than N minutes away (90 by default) becomes a scheduled order in the separate strip. An order for the next hour is prepared right away.</td></tr>
+  </table>
+  <div class="box"><b>Your own service or website.</b> In the admin panel, Settings → Delivery aggregators («Настройки» → «Агрегаторы доставки»): a name, words to look for in the check comment, and a colour. For example, «Сайт / App» for the words “app, сайт, site”.</div>
+
+  <h2 style="margin-top:14pt">6. Kitchen and waiters in touch</h2>
+  <table>
+    <tr><td>Reply to the waiter</td><td>Hold the card header and choose “To waiter”: “5 / 10 / 15 min late”, “Out of…” or “Ask the guest”. The waiter gets a pop-up with the table in the Poster register, and the card keeps a “✉ +10 min” tag.</td></tr>
+    <tr><td>Stop list</td><td>“Out of…” puts the item on the stop list. It is shown at the top of all screens and on waiters’ registers. Tap an item in the stop list to put it back on sale. The stop list clears itself in the morning.</td></tr>
+    <tr><td>“Waiting on the pass”</td><td>The order is ready but nobody has picked it up for more than N minutes (5 by default). The card on the pass blinks red with “on the pass” and the time, and the waiter gets a reminder on the register.</td></tr>
+    <tr><td>“Table 5 ready” to the waiter</td><td>When all items in the order are ready, the register shows a notification to the waiter who took it.</td></tr>
+    <tr><td>Report a problem</td><td>⚙ on the tablet → “Report a problem”: “An order did not reach the screen”, “Cannot mark as ready”, “The screen is slow or freezes”. A snapshot of the screen’s state goes to support by itself.</td></tr>
+  </table>
+  <h2 style="margin-top:14pt">7. Poster register: what the waiter sees</h2>
+  <p>Once the register is connected with a code (the Screens («Экраны») step in the wizard, or Screens and registers («Экраны и кассы») in the admin panel), the KDS app appears in the Poster register.</p>
+  <table>
+    <tr><td>“Status” in the order</td><td>How many items are ready at each station and who is cooking. Here too: the “Rush” and “Fire course 2” buttons, the delivery time and guest numbers.</td></tr>
+    <tr><td>“KDS” in Functions</td><td>The station screen right on the register, if the bartender works at it. No PIN: the register knows who is signed in.</td></tr>
+    <tr><td>“Table 5 ready” notification</td><td>When all items in the order are ready, the register shows a notification to the waiter who took the order.</td></tr>
+    <tr><td>Kitchen replies and stop list</td><td>“Table 5: 10 min late”, “Out of: Burger”, “Table 8 is waiting on the pass” (6 min). The stop list is shown as a banner in the KDS window on the register.</td></tr>
+    <tr><td>“Screens and what goes to them”</td><td>The venue’s tablets, each with switches for Poster workshops, an “online” indicator, “Check link” and “Test card”. A workshop goes to one tablet; two tablets with the same workshops show the same thing.</td></tr>
+  </table>
+  <div class="box warn"><b>Do you need a kitchen ticket printer?</b> No. In the Right when rung up («Сразу, как пробили в чек») mode (the default), you don’t need the “Send to kitchen” button on the register: items reach the screen by themselves. The After “Send to kitchen” («После «Отправить бегунок»») mode needs a kitchen ticket device in the Poster register (a printer or Kitchen Kit), and is only for dining rooms where orders take a long time to put together.</div>
+</section>
+
+<section class="page">
+  <h2>8. Admin panel: sections and main settings</h2>
+  <p>The admin panel opens at <span class="kbd">kds.posterpos.ee/admin/</span> (sign in via Poster, or with the venue name and password) and inside Poster in the Paprika KDS app.</p>
+  <figure><img src="admin-home.png" alt=""><figcaption>Overview: Poster connection, screens online, portions now and today, and a “what to set up” list.</figcaption></figure>
+  <table>
+    <tr><td>Overview</td><td>(«Обзор») The venue’s status and the next setup step. The Setup wizard («Мастер настройки») button runs the wizard again.</td></tr>
+    <tr><td>Screens and registers</td><td>(«Экраны и кассы») Pairing devices with a code, who is online, which station a tablet shows, the link for the guest pickup TV.</td></tr>
+    <tr><td>Stations</td><td>(«Станции») Which Poster workshops go to which station. For each station: screen view, one or two taps, order sorting, sound, overflow to a backup station when overloaded, the “start in” hint, photos on rows.</td></tr>
+    <tr><td>Staff</td><td>(«Сотрудники») Only needed for staff tracking: who works on the screens and each person’s PIN.</td></tr>
+    <tr><td>Items and norms</td><td>(«Позиции и нормы») Time norm per portion (taken from the Poster recipe; you can set it or use Fill in from actual times («заполнить по факту»)), rate per portion for piece-rate pay, a note for the cook.</td></tr>
+    <tr><td>Settings</td><td>(«Настройки») See the table below.</td></tr>
+    <tr><td>Poster connection</td><td>(«Связь с Poster») Whether the connection is alive, the action log, loading sales history.</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h3 style="margin-top:0">Main settings</h3>
+  <table>
+    <tr><td>When an order appears</td><td>(«Когда заказ появляется») Right when rung up («Сразу, как пробили в чек»), the default, or After “Send to kitchen” («После «Отправить бегунок»»).</td></tr>
+    <tr><td>One order’s items in one card</td><td>(«Позиции одного заказа в одной карточке») Items rung up within 90 seconds are gathered into one card. Anything added later becomes a separate “ADD-ON” card.</td></tr>
+    <tr><td>Scheduled orders</td><td>(«Предзаказы») An order more than N minutes away (90 by default) counts as scheduled. It waits in the strip and starts by itself M minutes before it is due (20 by default).</td></tr>
+    <tr><td>Delivery aggregators</td><td>(«Агрегаторы доставки») Services and their colours: Wolt, Bolt Food, Glovo, Foodora, Fudy, «Сайт / App». You can add your own.</td></tr>
+    <tr><td>Modifiers: do not show</td><td>(«Добавки: не показывать») Poster default option names the screen hides, such as «обычная порция, стандарт, без изменений».</td></tr>
+    <tr><td>“Waiting on the pass” after, min</td><td>(«“Ждёт выдачи” через, мин») How many minutes until a ready but not served order starts blinking on the pass and reminding the waiter. 0 turns it off.</td></tr>
+    <tr><td>Courses by category</td><td>(«Подачи по категориям») “Starters = 1, Mains = 2”. The course the waiter picks in Poster when sending the kitchen ticket takes priority. Auto-fire: the next course N minutes after the previous one is ready.</td></tr>
+    <tr><td>Rush orders</td><td>(«Срочные заказы») Words in the check comment that make an order rush: «срочно, rush, vip, kiire, urgent».</td></tr>
+    <tr><td>Yellow and red after, min</td><td>(«Жёлтая и красная через, мин») When the card changes colour. The serving target for the “By hour” report.</td></tr>
+    <tr><td>Staff tracking</td><td>(«Учёт по сотрудникам») Classic KDS, or with PINs and a record of who took and who cooked.</td></tr>
+    <tr><td>Venue format</td><td>(«Формат заведения») A dining room with tables, or fast food with order numbers and a pickup TV.</td></tr>
+    <tr><td>Admin password</td><td>(«Пароль админки») For signing in without Poster.</td></tr>
+  </table>
+  <figure class="small"><img src="admin-devices.png" alt=""><figcaption>Screens and registers: the pairing form and the device table with the “online” indicator.</figcaption></figure>
+
+  <h2 style="margin-top:14pt">9. Reports</h2>
+  <p>Period: today, yesterday, 7 days, month, custom. Any table exports to Excel.</p>
+  <table>
+    <tr><td>Who cooked</td><td>(«Кто приготовил») Portions, pay by rates, average cooking time and guest waiting time, share within the norm.</td></tr>
+    <tr><td>Stations</td><td>(«Станции») Portions, average time, time within which 90% of orders are done, staff.</td></tr>
+    <tr><td>Pass</td><td>(«Раздача») Who served the orders, waiting time at the pass.</td></tr>
+    <tr><td>Sales</td><td>(«Продажи») Who rang up and sold, from closed Poster checks.</td></tr>
+    <tr><td>Items</td><td>(«Позиции») How many portions, average time, norm, share within the norm.</td></tr>
+    <tr><td>By hour of day</td><td>(«По часам дня») Checks, portions, time, share of orders within the serving target.</td></tr>
+    <tr><td>Prep</td><td>(«Заготовки») How many portions of each item usually go out by each hour on the chosen weekday. A hint for how much to prep for opening and for the peak.</td></tr>
+    <tr><td>Loss control</td><td>(«Контроль потерь») Cooked and then deleted from the check, stuck orders, take-overs, manual corrections.</td></tr>
+  </table>
+
+  <h2 style="margin-top:18pt">10. Frequently asked questions</h2>
+  <p><b>Several venues in one Poster account.</b> Stations and tablets are tied to a specific venue, and the register sees checks only from its own location. Run the wizard for each venue.</p>
+  <p><b>The internet is down.</b> Tablets and the register talk through the server, so new orders won’t arrive while there is no connection. Marks made offline are saved and sent later. During the pilot, keep a ticket printer nearby.</p>
+  <p><b>The tablet was replaced.</b> In Screens and registers («Экраны и кассы») press New code («Новый код») next to that screen and enter it on the new tablet: the old one is disconnected.</p>
+  <p><b>An item goes to the wrong station.</b> In Stations («Станции»), tick the Poster workshop for the right station. If no workshops are ticked, the station is matched by name.</p>
+  <p><b>I want to check that everything works without touching the register.</b> Setup wizard → Check → Send test order («Мастер настройки» → «Проверка» → «Отправить пробный заказ»). You can do the same from the register for one tablet.</p>
+  <p><b>A Bolt order arrived without modifiers.</b> Modifiers are taken from the Poster check history. If the dish in Poster has no such modifiers in its recipe, the screen shows what the integration sent. Check that the modifiers are set up for the dish in Poster.</p>
+  <p><b>The screen shows an extra option such as “Regular portion”.</b> Add its name in Settings → Modifiers → Do not show on screen («Настройки» → «Добавки» → «Не показывать на экране»).</p>
+  <p><b>How to change the tablet’s language.</b> The ⚙ button in the screen header, first row “Language”.</p>
+  <p><b>Where to find the app in Poster.</b> Poster admin → “Applications” → Paprika KDS, or the direct link<br><span class="kbd url">your-account.joinposter.com/manage/applications/info/kds-pro</span>. You can also disconnect the app there.</p>
+  <div class="footer-note">Support: the Report a problem («Сообщить о проблеме») button in the admin panel header. Describe what happened; the state of the screens and the Poster connection is attached automatically. If you connected through a partner, they will see the message in their dashboard.</div>
+</section>
+
+</body>
+</html>
