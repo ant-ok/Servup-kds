@@ -72,6 +72,20 @@ test('a new order appears on the open screen by itself, with table and waiter', 
   await page.close();
 });
 
+test('allergy notes in Estonian and English are red too; a dish name that only contains the letters is not', async () => {
+  const v = await setupVenue();
+  const page = await openScreen(v, 'Бар');
+  await page.waitForSelector('#empty:not(.hidden)');
+  for (const [table, comment] of [['1', 'Allergia: pähklid'], ['2', 'No nuts please'], ['3', 'Extra donuts to go']]) {
+    v.fake.add(v.fake.open({ table, comment }), 10, 1);
+  }
+  await v.engine.pollOpen();
+  await page.waitForFunction(() => document.querySelectorAll('.ticket').length === 3, null, { timeout: 5000 });
+  assert.equal(await page.locator('.comment.alert').count(), 2);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test('PIN, take, ready: the order leaves the board and lands in the done strip', async () => {
   const v = await setupVenue();
   const page = await openScreen(v, 'Бар');
