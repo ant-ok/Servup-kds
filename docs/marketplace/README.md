@@ -61,3 +61,11 @@ node scripts/marketplace-video.mjs /tmp/kds-video   # → /tmp/kds-video/paprika
 ```
 
 Ролик в репозиторий не кладём (6 МБ): он живёт на YouTube.
+
+## Страницы-описания для поля «Ссылка на описание»
+
+- https://kds.posterpos.ee/about/ru/
+- https://kds.posterpos.ee/about/en/
+- https://kds.posterpos.ee/about/et/
+
+На каждой странице текст из `listing-<язык>.md`, скриншоты на языке страницы, демо-видео, подключение и устройства. После правки описания пересоберите страницы командой `node scripts/about-pages.mjs` и выложите. Скриншоты лежат в `public/about/img/`, ролик в `public/about/paprika-kds-demo-ru.mp4`.
