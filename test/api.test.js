@@ -943,6 +943,20 @@ test('static pages are served', async () => {
   }
 });
 
+test('guide page: every language it links to is a PDF that is served', async () => {
+  const c = s.client();
+  const page = await c('/guide/', { raw: true });
+  assert.equal(page.status, 200);
+  const links = [...page.data.matchAll(/href="([^"]+\.pdf)"/g)].map((m) => m[1]);
+  assert.deepEqual(links.map((l) => l.match(/guide-(\w+)\.pdf/)[1]).sort(), ['en', 'et', 'ro', 'ru']);
+  for (const l of links) {
+    const res = await c.fetch(`/guide/${l}`);
+    assert.equal(res.status, 200, l);
+    assert.match(res.headers.get('content-type'), /pdf/, l);
+    assert.equal(Buffer.from(await res.arrayBuffer()).subarray(0, 5).toString(), '%PDF-', l);
+  }
+});
+
 test('the screen installs as an app: manifest with PNG icons that exist, icon for iPhone', async () => {
   const c = s.client();
   const m = (await c('/manifest.json')).data;

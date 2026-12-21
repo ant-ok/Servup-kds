@@ -894,7 +894,8 @@ const fmt = (sec) => {
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // Comments that must not be missed.
-const ALERT = /аллерг|allerg|непереносим|без глютен|без лактоз|орех/i;
+// Russian, English and Estonian: guests write notes in the language of the venue.
+const ALERT = /аллерг|allerg|непереносим|intoleran|talumatu|без глютен|gluten|gluteen|без лактоз|lactose|laktoos|орех|\bnuts?\b|peanut|pähkl|pähkel/i;
 // A line's add-ons, one per line under the dish, read top to bottom like a checklist:
 // "+ Cheddar ×2" for an addition, "− WITHOUT ONION" in red for a removal. The guest's
 // note comes last on its own line, red when it is about an allergy. The pass gets the
