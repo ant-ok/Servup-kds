@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 400" width="1400" height="400">
+  
+  <svg x="40" y="40" width="320" height="320" viewBox="0 0 512 512"><clipPath id="r"><rect width="512" height="512" rx="112"/></clipPath><g clip-path="url(#r)">
+  <rect width="512" height="512" fill="#12161D"/>
+  <path d="M256 186
+  C226 168 170 164 146 196
+  C124 226 126 292 140 342
+  C150 382 170 420 198 422
+  C214 423 222 412 228 402
+  C236 416 246 426 256 426
+  C266 426 276 416 284 402
+  C290 412 298 423 314 422
+  C342 420 362 382 372 342
+  C386 292 388 226 366 196
+  C342 164 286 168 256 186Z" fill="#F0502F"/>
+  <path d="M176 222c-12 34-8 82 6 120" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="16" stroke-linecap="round"/>
+  <path d="M206 192c16-18 32-24 50-24s34 6 50 24" fill="none" stroke="#2EBD72" stroke-width="22" stroke-linecap="round"/>
+  <path d="M256 172c0-34 12-56 36-70" fill="none" stroke="#2EBD72" stroke-width="24" stroke-linecap="round"/>
+  <path d="M206 306l36 36 70-74" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</g></svg>
+  <text x="400" y="232" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="150" letter-spacing="-4" fill="#12161D">Paprika <tspan fill="#F0502F">KDS</tspan></text>
+  <text x="406" y="306" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="44" fill="#12161D" fill-opacity=".62">Kitchen display for Poster</text>
+</svg>
